@@ -431,21 +431,36 @@ On Windows, a custom KMDF kernel driver (`emusbk_usb.sys`) under the
 user-mode parts:
 
 ```
-DAW / any ASIO host                             emusbk_hubd.exe (service)
-        │ ASIO COM API                                  │ hosts the ROUTING HUB
-        ▼                                               │ (mixer, SRC, capture,
-emusbk_asio.dll ──── shared-memory rings ───────────────┤  mixer→hardware out,
-        │                (audio between processes)      │  bridge + Vaux agents)
-        │ DeviceIoControl(EMUSBK_IOCTL_*)               │
-        ▼                                               ▼
-emusbk_usb.sys                ← this project (KMDF, derived from libusbK)
+ DAW / any ASIO host        Windows audio apps       another computer
+   emusbk_asio.dll                 │ WASAPI           a Netplay or a hub
+   hardware, virtual and           ▼ ▲                       ▲
+   aggregate entries         emusbk_bridge.sys               │
+    │          ▲                   ▲                         │
+    │          │ shared-memory     │ IOCTL                   │ RTP over UDP
+    │          │ rings             │                         │
+    │          ▼                   ▼                         ▼
+    │    ┌─────────────────────────────────────────────────────────┐
+    │    │ emusbk_hubd.exe: the hub service, no window             │
+    │    │ mixer · SRC · captures · aggregates · bridge and Vaux   │
+    │    │ agents · box controls · recorder                        │
+    │    └─────────────────────────────────────────────────────────┘
+    │                 │ iso OUT / IN             ▲ shared memory
+    │ DeviceIoControl │                          ▼
+    ▼                 ▼                  emusbk_asiohelper.exe
+ emusbk_usb.sys (KMDF)                   (a third-party ASIO driver)
+    │ USB iso
+    ▼
+ E-MU 0202 · 0204 · 0404 · Tracker Pre
 
-emusbk_panel.exe (tray) ── status block + command pipe ──▶ the service
-        controls and monitors it; runs no audio itself
-        │ WdfRequestSend → URB
-        ▼
-USBD / usbxhci.sys → device
+ emusbk_panel.exe (tray, all UI) ── status blocks + command pipe ──▶ the service
+    runs no audio, loads no DLL
 ```
+
+A DAW's virtual entries meet each other and the service through the
+rings; a box's own entry, and a virtual's direct route to a box, open the
+box from the DAW itself. Everything else that plays runs in the service.
+Drawn in full, to open in a browser: [who runs what](docs/hub-flow.html)
+and [the direct routes](docs/mesh-flow.html).
 
 **Every part does one job** (the suite's split, completed 2026-11-02):
 

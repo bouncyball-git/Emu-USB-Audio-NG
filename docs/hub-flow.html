@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>emusbk on Windows — who runs what</title>
+<style>
+  :root {
+    --bg: #f7f8f7;
+    --fg: #1c211d;
+    --muted: #5a645c;
+    --accent: #1f8a4c;
+    --amber: #a8701a;
+    --card: #ffffff;
+    --card2: #eef2ef;
+    --line: #b9c2bb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141815;
+      --fg: #e4e9e5;
+      --muted: #9aa69d;
+      --accent: #4fbf7f;
+      --amber: #d69a3a;
+      --card: #1d231f;
+      --card2: #242c26;
+      --line: #445048;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141815;
+    --fg: #e4e9e5;
+    --muted: #9aa69d;
+    --accent: #4fbf7f;
+    --amber: #d69a3a;
+    --card: #1d231f;
+    --card2: #242c26;
+    --line: #445048;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    margin: 0;
+    padding: 28px 24px 48px;
+  }
+  main { max-width: 1240px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 22px; line-height: 1.6; }
+  .sub code, td code, li code, p code, figcaption code {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 0.92em;
+    background: var(--card2);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  figure { margin: 0 0 10px; }
+  .diagram-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+  .diagram-scroll svg { display: block; min-width: 1150px; max-width: 100%; height: auto; }
+  figcaption { color: var(--muted); font-size: 12.5px; margin: 10px 2px 0; line-height: 1.5; }
+  h2 { font-size: 15px; margin: 30px 0 10px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  td.yes { color: var(--accent); font-weight: 600; }
+  td.no { color: var(--muted); }
+  ul { font-size: 13.5px; line-height: 1.65; padding-left: 20px; margin: 8px 0; }
+  a { color: var(--accent); }
+  .foot { color: var(--muted); font-size: 12px; margin-top: 26px; }
+</style>
+
+<main>
+<h1>emusbk on Windows — who runs what</h1>
+<p class="sub">Every part does one job. <code>emusbk_asio.dll</code> is the ASIO driver a DAW loads and nothing else.
+<code>emusbk_hubd.exe</code>, the <b>hub service</b>, runs all the audio the suite runs itself: the mixer and its four mixes,
+resampling, hardware capture, playing to the boxes, the hub side of aggregates, the bridges, the Vauxes, the box controls and
+the recorder. The hub's code is linked into it; it loads no DLL and has no window. <code>emusbk_panel.exe</code> is all the user
+interface and runs <b>no audio at all</b>. The routes that skip the mixer are drawn lane by lane in
+<a href="mesh-flow.html">the direct routes</a>.</p>
+
+<figure>
+<div class="diagram-scroll">
+<svg viewBox="0 0 1400 860" role="img" aria-label="Process diagram. A DAW loads emusbk_asio.dll; its virtual and aggregate entries write shared rings that the hub service reads, and its hardware entry opens a box itself through emusbk_usb.sys. Windows audio applications reach the service through the bridge driver. The hub service mixes, resamples, captures, places aggregate members and plays to the boxes through emusbk_usb.sys; it publishes the MixerOut, capture and Vaux rings that another DAW's virtual entry reads, and runs the Vaux agents, whose far side is a Windows audio device, the ASIO helper process for a third-party ASIO driver, or a Netplay or hub on another computer. The control panel reaches the service only through status blocks, the command pipe and the registry, and carries no audio.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+    <marker id="arra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--amber)"/>
+    </marker>
+  </defs>
+
+  <!-- ======== direct virtual -> virtual (top) ======== -->
+  <polyline points="370,160 370,40 1255,40 1255,102" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.6" marker-end="url(#arr)"/>
+  <text x="812" y="32" font-size="12" text-anchor="middle" fill="currentColor" opacity="0.75">direct virtual → virtual: DAW to DAW through the ring — neither the service nor the panel is involved</text>
+
+  <!-- ======== column headers ======== -->
+  <text x="20" y="96" font-size="11" fill="var(--muted)" letter-spacing="1">DAW PROCESSES</text>
+  <text x="290" y="150" font-size="11" fill="var(--muted)" letter-spacing="1">RINGS IN</text>
+  <text x="920" y="296" font-size="11" fill="var(--muted)" letter-spacing="1">RINGS OUT</text>
+  <text x="1130" y="92" font-size="11" fill="var(--muted)" letter-spacing="1">A DAW READING</text>
+
+  <!-- ======== DAW A ======== -->
+  <rect x="20" y="110" width="230" height="230" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="32" y="134" font-size="13" font-weight="600" fill="currentColor">DAW A — any ASIO host</text>
+  <text x="32" y="150" font-size="10.5" fill="var(--muted)">loads emusbk_asio.dll</text>
+
+  <rect x="32" y="160" width="206" height="50" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="42" y="181" font-size="12" font-family="Consolas, monospace" fill="currentColor">Vasio1 — virtual entry</text>
+  <text x="42" y="198" font-size="10.5" fill="var(--muted)">writes its output ring</text>
+
+  <rect x="32" y="218" width="206" height="50" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="42" y="239" font-size="12" font-family="Consolas, monospace" fill="currentColor">aggregate entry</text>
+  <text x="42" y="256" font-size="10.5" fill="var(--muted)">writes a ring per member pair</text>
+
+  <rect x="32" y="276" width="206" height="52" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="42" y="297" font-size="12" font-family="Consolas, monospace" fill="currentColor">hardware entry</text>
+  <text x="42" y="314" font-size="10.5" fill="var(--muted)">opens its box itself; the hub yields</text>
+
+  <!-- ======== Windows audio app ======== -->
+  <rect x="20" y="370" width="230" height="86" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="32" y="394" font-size="13" font-weight="600" fill="currentColor">Windows audio app</text>
+  <rect x="32" y="404" width="206" height="42" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="42" y="421" font-size="11" font-family="Consolas, monospace" fill="currentColor">Emusbk Audio Bridge1</text>
+  <text x="42" y="437" font-size="10.5" fill="var(--muted)">WASAPI shared or exclusive</text>
+
+  <!-- ======== rings in ======== -->
+  <rect x="290" y="160" width="160" height="50" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="370" y="181" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">Vasio1 ring</text>
+  <text x="370" y="198" font-size="10.5" text-anchor="middle" fill="var(--muted)">broadcast · many readers</text>
+
+  <rect x="290" y="218" width="160" height="50" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="370" y="239" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">pair rings</text>
+  <text x="370" y="256" font-size="10.5" text-anchor="middle" fill="var(--muted)">the aggregate's outputs</text>
+
+  <rect x="290" y="392" width="160" height="66" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="370" y="413" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">emusbk_bridge.sys</text>
+  <text x="370" y="430" font-size="10.5" text-anchor="middle" fill="var(--muted)">ACX render + capture</text>
+  <text x="370" y="446" font-size="10.5" font-family="Consolas, monospace" text-anchor="middle" fill="var(--muted)">\\.\EmusbkBridge</text>
+
+  <line x1="238" y1="185" x2="286" y2="185" stroke="currentColor" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="238" y1="243" x2="286" y2="243" stroke="currentColor" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="238" y1="425" x2="286" y2="425" stroke="currentColor" stroke-width="1.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+
+  <!-- rings in -> the service -->
+  <polyline points="450,185 472,185 472,216 496,216" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <polyline points="450,243 482,243 482,384 496,384" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <line x1="450" y1="425" x2="496" y2="440" stroke="var(--accent)" stroke-width="1.6" marker-start="url(#arrg)" marker-end="url(#arrg)"/>
+
+  <!-- ======== HUB SERVICE ======== -->
+  <rect x="500" y="96" width="370" height="434" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="512" y="120" font-size="13" font-weight="700" fill="var(--accent)">emusbk_hubd.exe — the hub service</text>
+  <text x="512" y="136" font-size="10.5" fill="var(--muted)">the hub linked in · loads no DLL · no window</text>
+  <text x="512" y="150" font-size="10.5" fill="var(--muted)">started by the shell at logon · ABOVE_NORMAL · MMCSS Pro Audio</text>
+
+  <rect x="516" y="158" width="338" height="26" rx="6" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+  <text x="685" y="175" font-size="10.5" text-anchor="middle" fill="var(--muted)">supervisor — reads the config, runs the workers</text>
+
+  <rect x="516" y="194" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="596" y="213" font-size="11.5" text-anchor="middle" fill="currentColor">member cursors</text>
+  <text x="596" y="229" font-size="10.5" text-anchor="middle" fill="var(--muted)">cushion · drift servo</text>
+  <rect x="694" y="194" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="774" y="213" font-size="11.5" text-anchor="middle" fill="currentColor">r8brain SRC</text>
+  <text x="774" y="229" font-size="10.5" text-anchor="middle" fill="var(--muted)">members off the bus rate</text>
+  <line x1="676" y1="216" x2="690" y2="216" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="596" y1="238" x2="596" y2="246" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="774" y1="238" x2="774" y2="246" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <rect x="516" y="250" width="338" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="685" y="269" font-size="12" font-weight="600" text-anchor="middle" fill="currentColor">Σ four mixes — double sum → int32</text>
+  <text x="685" y="285" font-size="10.5" text-anchor="middle" fill="var(--muted)">strips · masters · meters · each sink plays the mix its cell selects</text>
+  <line x1="596" y1="294" x2="596" y2="302" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="774" y1="294" x2="774" y2="302" stroke="currentColor" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <rect x="516" y="306" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="596" y="325" font-size="11.5" text-anchor="middle" fill="currentColor">OUT engines</text>
+  <text x="596" y="341" font-size="10.5" text-anchor="middle" fill="var(--muted)">one per box · output delay</text>
+  <rect x="694" y="306" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="774" y="325" font-size="11.5" text-anchor="middle" fill="currentColor">MixerOut publish</text>
+  <text x="774" y="341" font-size="10.5" text-anchor="middle" fill="var(--muted)">one ring per mix</text>
+
+  <rect x="516" y="362" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="596" y="381" font-size="11.5" text-anchor="middle" fill="currentColor">aggregate placement</text>
+  <text x="596" y="397" font-size="10.5" text-anchor="middle" fill="var(--muted)">members behind the pair rings</text>
+  <rect x="694" y="362" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="774" y="381" font-size="11.5" text-anchor="middle" fill="currentColor">capture workers</text>
+  <text x="774" y="397" font-size="10.5" text-anchor="middle" fill="var(--muted)">one per box · 24 → 32 bit</text>
+
+  <rect x="516" y="418" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="596" y="437" font-size="11.5" text-anchor="middle" fill="currentColor">bridge agents</text>
+  <text x="596" y="453" font-size="10.5" text-anchor="middle" fill="var(--muted)">pumps · clock servo · direct routes</text>
+  <rect x="694" y="418" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="774" y="437" font-size="11.5" text-anchor="middle" fill="currentColor">Vaux agents</text>
+  <text x="774" y="453" font-size="10.5" text-anchor="middle" fill="var(--muted)">direct routes · listening port</text>
+
+  <rect x="516" y="474" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="596" y="493" font-size="11.5" text-anchor="middle" fill="currentColor">box control</text>
+  <text x="596" y="509" font-size="10.5" text-anchor="middle" fill="var(--muted)">every box's controls · 250 ms</text>
+  <rect x="694" y="474" width="160" height="44" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="774" y="493" font-size="11.5" text-anchor="middle" fill="currentColor">recorder · Identify</text>
+  <text x="774" y="509" font-size="10.5" text-anchor="middle" fill="var(--muted)">WAV writer · Identify's voice</text>
+
+  <!-- ======== rings out ======== -->
+  <rect x="920" y="306" width="160" height="44" rx="8" fill="var(--card)" stroke="var(--accent)"/>
+  <text x="1000" y="325" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">MixerOut rings</text>
+  <text x="1000" y="341" font-size="10.5" text-anchor="middle" fill="var(--muted)">one per mix</text>
+
+  <rect x="920" y="362" width="160" height="44" rx="8" fill="var(--card)" stroke="var(--accent)"/>
+  <text x="1000" y="381" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">hw_&lt;hash&gt; rings</text>
+  <text x="1000" y="397" font-size="10.5" text-anchor="middle" fill="var(--muted)">a box's capture · N readers</text>
+
+  <rect x="920" y="418" width="160" height="44" rx="8" fill="var(--card)" stroke="var(--accent)"/>
+  <text x="1000" y="437" font-size="12" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">Vaux1 ring</text>
+  <text x="1000" y="453" font-size="10.5" text-anchor="middle" fill="var(--muted)">the far side's input</text>
+
+  <line x1="870" y1="328" x2="916" y2="328" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <line x1="870" y1="384" x2="916" y2="384" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <line x1="870" y1="440" x2="916" y2="440" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+
+  <!-- ======== DAW B ======== -->
+  <rect x="1130" y="106" width="250" height="150" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="1142" y="130" font-size="13" font-weight="600" fill="currentColor">DAW B — any ASIO host</text>
+  <rect x="1142" y="140" width="226" height="104" rx="6" fill="var(--card2)" stroke="var(--line)"/>
+  <text x="1152" y="161" font-size="12" font-family="Consolas, monospace" fill="currentColor">Vasio2 — virtual entry</text>
+  <text x="1152" y="180" font-size="10.5" fill="var(--muted)">reads the ONE ring its column names:</text>
+  <text x="1152" y="196" font-size="10.5" fill="var(--muted)">a mix, a box's capture, a bridge,</text>
+  <text x="1152" y="212" font-size="10.5" fill="var(--muted)">a Vaux or another Vasio</text>
+  <text x="1152" y="232" font-size="10.5" fill="var(--muted)">cushioned · clock follows the source</text>
+
+  <polyline points="1080,328 1098,328 1098,190 1126,190" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <polyline points="1080,384 1108,384 1108,210 1126,210" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <polyline points="1080,440 1118,440 1118,230 1126,230" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+
+  <!-- ======== the Vaux's far sides ======== -->
+  <polyline points="870,455 895,455 895,575 1312,575" fill="none" stroke="var(--amber)" stroke-width="1.6"/>
+  <line x1="990" y1="575" x2="990" y2="586" stroke="var(--amber)" stroke-width="1.6" marker-start="url(#arra)" marker-end="url(#arra)"/>
+  <line x1="1155" y1="575" x2="1155" y2="586" stroke="var(--amber)" stroke-width="1.6" marker-start="url(#arra)" marker-end="url(#arra)"/>
+  <line x1="1312" y1="575" x2="1312" y2="586" stroke="var(--amber)" stroke-width="1.6" marker-start="url(#arra)" marker-end="url(#arra)"/>
+  <text x="1100" y="566" font-size="10.5" text-anchor="middle" fill="var(--muted)">a Vaux's far side, both ways</text>
+
+  <rect x="920" y="590" width="140" height="70" rx="8" fill="var(--card)" stroke="var(--amber)"/>
+  <text x="990" y="611" font-size="12" text-anchor="middle" fill="currentColor">Windows audio</text>
+  <text x="990" y="627" font-size="10.5" text-anchor="middle" fill="var(--muted)">a device of this PC</text>
+  <text x="990" y="643" font-size="10.5" text-anchor="middle" fill="var(--muted)">WASAPI, in the service</text>
+
+  <rect x="1076" y="590" width="158" height="70" rx="8" fill="var(--card)" stroke="var(--amber)"/>
+  <text x="1155" y="611" font-size="11.5" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">emusbk_asiohelper.exe</text>
+  <text x="1155" y="627" font-size="10.5" text-anchor="middle" fill="var(--muted)">one per third-party ASIO</text>
+  <text x="1155" y="643" font-size="10.5" text-anchor="middle" fill="var(--muted)">driver · shared memory</text>
+
+  <rect x="1246" y="590" width="134" height="70" rx="8" fill="var(--card)" stroke="var(--amber)"/>
+  <text x="1313" y="611" font-size="12" text-anchor="middle" fill="currentColor">another computer</text>
+  <text x="1313" y="627" font-size="10.5" text-anchor="middle" fill="var(--muted)">a Netplay or a hub</text>
+  <text x="1313" y="643" font-size="10.5" text-anchor="middle" fill="var(--muted)">TCP · RTP over UDP</text>
+
+  <!-- ======== service -> kernel ======== -->
+  <line x1="560" y1="530" x2="560" y2="606" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <line x1="640" y1="606" x2="640" y2="534" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arrg)"/>
+  <line x1="800" y1="534" x2="800" y2="606" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="568" y="574" font-size="10.5" fill="var(--muted)">iso OUT</text>
+  <text x="648" y="574" font-size="10.5" fill="var(--muted)">iso IN</text>
+  <text x="808" y="574" font-size="10.5" fill="var(--muted)">controls</text>
+
+  <!-- ======== kernel + boxes ======== -->
+  <rect x="500" y="610" width="370" height="54" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="685" y="633" font-size="12.5" font-family="Consolas, monospace" text-anchor="middle" fill="currentColor">emusbk_usb.sys</text>
+  <text x="685" y="651" font-size="10.5" text-anchor="middle" fill="var(--muted)">KMDF USB transport · iso URBs · one claim per pipe</text>
+
+  <line x1="685" y1="664" x2="685" y2="706" stroke="currentColor" stroke-width="1.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="695" y="690" font-size="10.5" fill="var(--muted)">USB iso</text>
+
+  <rect x="500" y="710" width="370" height="54" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="685" y="733" font-size="12.5" font-weight="600" text-anchor="middle" fill="currentColor">E-MU 0202 · 0204 · 0404 · Tracker Pre</text>
+  <text x="685" y="751" font-size="10.5" text-anchor="middle" fill="var(--muted)">line · phones · S/PDIF</text>
+
+  <!-- ======== DAW-hosted path to a box ======== -->
+  <polyline points="250,302 268,302 268,637 496,637" fill="none" stroke="currentColor" stroke-width="1.6" opacity="0.6" marker-end="url(#arr)"/>
+  <text x="280" y="614" font-size="10.5" fill="var(--muted)">a box's own entry, or a virtual's</text>
+  <text x="280" y="629" font-size="10.5" fill="var(--muted)">direct route to a box</text>
+
+  <!-- ======== config + control plane ======== -->
+  <rect x="20" y="490" width="230" height="64" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="5 4"/>
+  <text x="32" y="512" font-size="11.5" font-family="Consolas, monospace" fill="currentColor">HKCU\Software\emusbk</text>
+  <text x="32" y="529" font-size="10.5" fill="var(--muted)">Routing\ · Mixer\ · Vaux\ · each box's settings</text>
+  <text x="32" y="545" font-size="10.5" fill="var(--muted)">the panel writes · the service and entries read</text>
+
+  <rect x="20" y="660" width="230" height="122" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="32" y="684" font-size="13" font-weight="600" fill="currentColor">emusbk_panel.exe</text>
+  <text x="32" y="701" font-size="10.5" fill="var(--muted)">all the UI — runs no audio, loads no DLL</text>
+  <text x="32" y="721" font-size="10.5" fill="var(--muted)">· reads the status blocks</text>
+  <text x="32" y="737" font-size="10.5" fill="var(--muted)">· sends commands on the pipe</text>
+  <text x="32" y="753" font-size="10.5" fill="var(--muted)">· each box's settings page</text>
+  <text x="32" y="769" font-size="10.5" fill="var(--muted)">· Start / Restart / Stop the service</text>
+
+  <line x1="135" y1="656" x2="135" y2="559" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6" marker-end="url(#arr)"/>
+
+  <polyline points="250,720 488,720 488,500 496,500" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="280" y="712" font-size="10.5" fill="var(--muted)">status blocks · command pipe</text>
+
+  <polyline points="250,522 462,522 462,171 496,171" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.6" marker-end="url(#arr)"/>
+  <text x="280" y="514" font-size="10.5" fill="var(--muted)">the config → the service</text>
+
+  <!-- ======== legend ======== -->
+  <line x1="20" y1="818" x2="56" y2="818" stroke="var(--accent)" stroke-width="2"/>
+  <text x="64" y="822" font-size="11" fill="var(--muted)">audio in the hub service</text>
+  <line x1="230" y1="818" x2="266" y2="818" stroke="currentColor" stroke-width="2"/>
+  <text x="274" y="822" font-size="11" fill="var(--muted)">audio in a DAW or an app</text>
+  <line x1="450" y1="818" x2="486" y2="818" stroke="var(--amber)" stroke-width="2"/>
+  <text x="494" y="822" font-size="11" fill="var(--muted)">audio outside the suite (a Vaux's far side)</text>
+  <line x1="760" y1="818" x2="796" y2="818" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.7"/>
+  <text x="804" y="822" font-size="11" fill="var(--muted)">control / status / config — carries no audio</text>
+</svg>
+</div>
+<figcaption>Green paths run inside the hub service: the mix members' cursors and converters, the four mixes, the OUT engines,
+the <code>MixerOut</code> rings, the captures, the aggregate members' placement, the bridge agents and the Vaux agents (each either
+a mix member or a direct route to a box). Neutral paths run in a DAW or an application: the top line is a virtual feeding another
+virtual, the line on the left a DAW opening a box itself, through a box's own entry or a virtual's direct route. Amber is the far
+side of a Vaux. Dashed lines carry no audio: cut every one and the audio keeps playing; stop the service and everything green
+stops.</figcaption>
+</figure>
+
+<h2>Who runs what</h2>
+<table>
+  <tr><th>Path</th><th>The audio runs in</th><th>Needs the service</th></tr>
+  <tr><td>virtual → virtual</td><td>the destination DAW's virtual entry reads the source's ring</td><td class="no">no</td></tr>
+  <tr><td>virtual → box (direct)</td><td>the source DAW's virtual entry opens the box (into an aggregate: every member, for the clock)</td><td class="no">no</td></tr>
+  <tr><td>a box's own (hardware) entry</td><td>the DAW opens the box; the hub steps aside for it</td><td class="no">no</td></tr>
+  <tr><td>an aggregate's entry</td><td>the DAW writes one ring per member pair and reads each member's capture ring; the service places and plays the members and captures them</td><td class="yes">yes</td></tr>
+  <tr><td>Mixer In → Mixer Out</td><td>the service: member cursors, SRC, the mix, then an OUT engine per box or a <code>MixerOut</code> ring</td><td class="yes">yes</td></tr>
+  <tr><td>a box's capture → anywhere</td><td>the service's capture worker → <code>hw_&lt;hash&gt;</code> ring → every reader</td><td class="yes">yes</td></tr>
+  <tr><td>Windows audio (a bridge)</td><td><code>emusbk_bridge.sys</code> ↔ the service's bridge agent, into the mix or straight to a box</td><td class="yes">yes</td></tr>
+  <tr><td>a Vaux</td><td>the service's Vaux agent; its far side is a Windows device (in the service), the ASIO helper, or another computer</td><td class="yes">yes</td></tr>
+  <tr><td>recorder, box controls, Identify's voice</td><td>the service</td><td class="yes">yes</td></tr>
+</table>
+<p class="sub" style="margin-top:8px">The panel is needed for none of them.</p>
+
+<h2>The four planes</h2>
+<table>
+  <tr><th>Plane</th><th>Carrier</th><th>Direction</th></tr>
+  <tr><td>audio</td><td>shared-memory broadcast rings between processes (<code>Local\emusbk_virtual_state_v3_&lt;hash&gt;</code>); iso URBs through <code>emusbk_usb.sys</code>; ACX buffers through <code>emusbk_bridge.sys</code>; shared memory to the ASIO helper; RTP over UDP between computers</td><td>producer → consumer</td></tr>
+  <tr><td>status</td><td><code>Local\emusbk_hub_status_v1</code> (seqlock, heartbeat, the direct routes' rows, the Vaux rows), <code>Local\emusbk_bridge_status_v2</code>, <code>Local\emusbk_box_status_v2</code>, each box's device block</td><td>service → panel, mapped read-only</td></tr>
+  <tr><td>commands</td><td><code>\\.\pipe\emusbk_hub_v1_&lt;session&gt;</code> plus a supervisor wake event; <code>emusbk_hubd.exe --stop</code></td><td>panel → service</td></tr>
+  <tr><td>config</td><td><code>HKCU\Software\emusbk</code>: <code>Routing\</code>, <code>Mixer\</code>, <code>Vaux\</code>, each box's settings</td><td>panel writes; the service and every entry read</td></tr>
+</table>
+
+<h2>Beside the three</h2>
+<ul>
+  <li><code>emusbk_bridgedev.exe</code>, started elevated, adds and removes the bridge devices.</li>
+  <li><code>emusbk_asiohelper.exe</code> hosts one third-party ASIO driver for a Vaux, one process per driver: the driver's
+  <code>bufferSwitch</code> is the clock, shared memory carries the audio, and a crash or hang ends only the helper.</li>
+  <li>The <b>Netplay</b> (<code>emusbk_netplayd.exe</code>) is a separate program on any computer: it listens, plays what a Vaux
+  sends to a device of its own, and sends that device's input back.</li>
+  <li>A DAW's settings button asks the panel to show that box's page, starting the panel if it is not running; the driver itself
+  has no user interface.</li>
+</ul>
+
+<h2>Why the audio lives in a service</h2>
+<ul>
+  <li>A <b>measurement, not a preference</b>: Windows throttles the timers of a process whose windows are covered, and attributes a
+  child process to the app that launched it. With the hub inside the tray panel a covered panel meant a throttled pump — <b>0.365×</b>
+  in the two-box case. A windowless process started by the <i>shell</i> is not throttled: 0 slips in 72 covered seconds.</li>
+  <li>So the service starts from its own <code>HKCU\…\Run</code> value, <code>emusbk Hub Service</code> — never launched by the panel.
+  One instance, guarded by the named mutex <code>Local\emusbk_hubd_v1</code>.</li>
+  <li><code>ABOVE_NORMAL</code>, HighQoS and "always honour timer requests" are the first thing <code>main</code> does; audio threads
+  join MMCSS <i>Pro Audio</i> through the engine, and a refusal is counted and shown in the panel as a PROBLEM line.</li>
+  <li><b>No fallback</b>: a stopped service means silence, and the Status tab says so and offers Start / Restart / Stop. It
+  distinguishes <i>running</i> (claim held, heartbeat fresh), <i>not responding</i> (claim held, heartbeat stale) and
+  <i>stopped</i> (no claim).</li>
+  <li>The DAW loads only the driver: no mixer, no resampler, no network code and no user interface run inside it.</li>
+</ul>
+
+<h2>The rule, and how to re-check it</h2>
+<p class="sub" style="margin-bottom:8px">While audio plays, the panel process must hold <b>no</b> device handle, <b>no</b> bridge driver
+handle and <b>no</b> MMCSS thread. <code>windows/tools/probe/handles &lt;pid&gt;</code> asserts exactly that — exit&nbsp;0 means no AUDIO
+handle. Verified against a DAW: it held the box and 21 such handles, the panel none. The exceptions are utilities the user
+starts, not audio: the Devices tab's descriptor dump and <i>Reset device</i> (one request each), the firmware update, and the
+latency calibration, which opens the box's own ASIO entry as a DAW would.</p>
+
+<p class="foot">The Windows suite. The routes that skip the mixer, lane by lane: <a href="mesh-flow.html">the direct routes</a>.</p>
+</main>
