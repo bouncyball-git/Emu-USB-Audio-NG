@@ -49,6 +49,7 @@ in **[docs/findings.md](docs/findings.md)**.
   - [Build the control panel](#build-the-control-panel)
   - [Building everything at once](#building-everything-at-once)
   - [Install the kernel driver](#install-the-kernel-driver)
+  - [Build and run the user-mode tests](#build-and-run-the-user-mode-tests)
   - [macOS](#macos)
   - [Linux](#linux)
 - [Status](#status)
@@ -646,6 +647,55 @@ E-mu 0204 USB (emusbk) OK     emusbk  CM_PROB_NONE
 USB Composite Device   OK     usbccgp CM_PROB_NONE
 ```
 
+### Build and run the user-mode tests
+
+Three kinds, by what they need.
+
+**No hardware.** On Linux, `meson test -C build` runs `os_test` (the OS
+layer and the settings store) and `ident_test` (the device identity rule);
+on the Mac, `make test` runs those two and `midi_test`'s USB-MIDI codec
+tests. On Windows, the resampler against signals whose output is known:
+
+```
+windows\tools\harness\build.ps1
+windows\tools\harness\srctest.exe       # several minutes; ends "all passed"
+```
+
+**One box attached, driver installed.** The transport and the engine
+alone, with no ASIO and no hub: the first thing to run when something does
+not play. `stream_test` is the same program on Linux and the Mac.
+
+```
+cd windows\tools\smoke
+build.ps1
+emusbk_smoke.exe                         # validate IOCTL surface
+emusbk_stream.exe --help                 # see streaming options
+emusbk_stream.exe --alt=8 --rate-id=3    # play 96 kHz tone
+emusbk_stream.exe --record --alt=8 --rate-id=3 --seconds=5 --output=cap.wav
+inspect.ps1                              # analyse cap.wav (stereo only)
+
+cd ..\dumper
+build.ps1
+dump.exe --list                          # the bound boxes
+dump.exe --device 0404 > 0404.txt        # descriptors, firmware, units; SVG beside it
+```
+
+**Measurement** (Windows):
+
+```
+windows\tools\harness\asiohost.exe --list                       # registered ASIO drivers
+windows\tools\harness\asiohost.exe --name <AsioName> --loopback # round trip, line out -> line in
+windows\tools\harness\fbtest.exe                                # the feedback word, live
+windows\tools\test-spdif-clock\build.ps1
+windows\tools\test-spdif-clock\test-spdif-clock.exe --snapshot  # the 0404's clock and S/PDIF units
+```
+
+`asiohost` is a scriptable ASIO host: `--loopback` measures the offset a
+DAW corrects recordings with, which is how the latency the driver reports
+was checked. `test-spdif-clock --apply` **writes** to the box; use it only
+for a control whose meaning is known (see
+[docs/findings.md](docs/findings.md)).
+
 ### macOS
 
 Needs the Xcode Command Line Tools (clang and swiftc); no Xcode.
@@ -653,6 +703,7 @@ Needs the Xcode Command Line Tools (clang and swiftc); no Xcode.
 ```
 cd macos
 make            # everything, universal (arm64 + x86_64), ad-hoc signed
+make test       # the OS layer, the identity rule and the MIDI codec
 make pkg        # the installer: build/E-MU-USB-<version>.pkg
 ```
 
@@ -673,6 +724,7 @@ Widgets, DBus) are optional, and without Qt the app is not built.
 cd linux
 meson setup build
 meson compile -C build
+meson test -C build                 # os_test, ident_test
 sudo meson install -C build
 systemctl --user enable --now emusbk-hubd
 ```
