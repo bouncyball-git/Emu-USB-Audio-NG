@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1043" height="386" viewBox="0 0 1043 386">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI', 'Helvetica', sans-serif; fill: #1e293b; }
+    .ttl  { font-size: 18px; font-weight: 600; }
+    .sub  { font-size: 11px; fill: #475569; }
+    .lbl  { font-size: 12px; }
+    .box  { stroke: #475569; stroke-width: 1.5; }
+    .edge { fill: none; stroke: #64748b; stroke-width: 1.6; }
+  </style>
+  <rect width="100%" height="100%" fill="#f8fafc"/>
+  <text x="30" y="30" class="ttl">E-mu 0204 USB — AudioControl Topology</text>
+  <text x="30" y="50" class="sub">USB VID 0x041E PID 0x3F19 — 10 nodes across 6 levels</text>
+  <path class="edge" marker-end="url(#arrow)" d="M 229,88 L 259,88 L 259,88 L 287,88"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 124,148 L 212,148 L 212,88 L 287,88"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 747,88 L 777,88 L 777,148 L 805,148"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 747,88 L 777,88 L 777,88 L 805,88"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 747,88 L 777,88 L 777,208 L 805,208"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 124,148 L 471,148 L 471,268 L 805,268"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 579,88 L 609,88 L 609,88 L 637,88"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 341,88 L 371,88 L 371,88 L 399,88"/>
+  <path class="edge" marker-end="url(#arrow)" d="M 460,88 L 490,88 L 490,88 L 518,88"/>
+  <g>
+    <rect class="box" fill="#dcfce7" x="30" y="70" width="199" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="129" y="92" text-anchor="middle">T1 USB-IN (host playback)</text>
+  </g>
+  <g>
+    <rect class="box" fill="#dcfce7" x="30" y="130" width="94" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="77" y="152" text-anchor="middle">T2 Line in</text>
+  </g>
+  <g>
+    <rect class="box" fill="#f3e8ff" x="289" y="70" width="52" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="315" y="92" text-anchor="middle">MU 5</text>
+  </g>
+  <g>
+    <rect class="box" fill="#dbeafe" x="807" y="130" width="115" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="864" y="152" text-anchor="middle">T7 Headphones</text>
+  </g>
+  <g>
+    <rect class="box" fill="#dbeafe" x="807" y="70" width="94" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="854" y="92" text-anchor="middle">T8 Speaker</text>
+  </g>
+  <g>
+    <rect class="box" fill="#dbeafe" x="807" y="190" width="115" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="864" y="212" text-anchor="middle">T9 S/PDIF out</text>
+  </g>
+  <g>
+    <rect class="box" fill="#dbeafe" x="807" y="250" width="206" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="910" y="272" text-anchor="middle">T10 USB-OUT (host capture)</text>
+  </g>
+  <g>
+    <rect class="box" fill="#fed7aa" x="639" y="70" width="108" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="693" y="92" text-anchor="middle">EU 12 (rate)</text>
+  </g>
+  <g>
+    <rect class="box" fill="#fed7aa" x="401" y="70" width="59" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="430" y="92" text-anchor="middle">EU 13</text>
+  </g>
+  <g>
+    <rect class="box" fill="#fed7aa" x="520" y="70" width="59" height="36" rx="6" ry="6"/>
+    <text class="lbl" x="549" y="92" text-anchor="middle">EU 14</text>
+  </g>
+</svg>

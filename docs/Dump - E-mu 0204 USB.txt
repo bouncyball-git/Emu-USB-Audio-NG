@@ -1,0 +1,1526 @@
+
+##############################################################
+# Device:    VID=0x041E PID=0x3F19  E-mu 0204 USB (emusbk)  0204 USB
+# DeviceID:  USB\VID_041E&PID_3F19&MI_00\6&9dcb64&1b&0000
+# Path:      \\?\USB#VID_041E&PID_3F19&MI_00#6&9dcb64&1b&0000#{73cdf6ff-cddd-43c3-a50d-27e2382b8353}
+##############################################################
+
+=== PnP Topology ===
+  Manufacturer (PnP)  : emu-usb project
+  BusReportedDeviceDesc: E-MU 0204 | USB
+  Service (driver)    : emusbk
+  Driver Date         : 2026-05-03
+  Driver Version      : 1.0.0.5
+  Bus Number          : 0
+  Bus Address         : 3
+  Location Info       : 0000.0014.0000.003.000.000.000.000.000
+  Location Paths      :
+    PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)#USBMI(0)
+    PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)#USB(3)
+    ACPI(_SB_)#ACPI(PCI0)#ACPI(XHC_)#ACPI(RHUB)#ACPI(HS03)#USBMI(0)
+    ACPI(_SB_)#ACPI(PCI0)#ACPI(XHC_)#ACPI(RHUB)#ACPI(HS03)#USB(3)
+  Hardware IDs        :
+    USB\VID_041E&PID_3F19&REV_0100&MI_00
+    USB\VID_041E&PID_3F19&MI_00
+  Compatible IDs      :
+    USB\COMPAT_VID_041e&Class_ff&SubClass_ff&Prot_ff
+    USB\COMPAT_VID_041e&Class_ff&SubClass_ff
+    USB\COMPAT_VID_041e&Class_ff
+    USB\Class_ff&SubClass_ff&Prot_ff
+    USB\Class_ff&SubClass_ff
+    USB\Class_ff
+  Driver INF          : oem0.inf
+
+=== Device Descriptor ===
+  bLength            : 18
+  bDescriptorType    : 0x01 (DEVICE)
+  bcdUSB             : 0x0200 (USB 2.0)
+  bDeviceClass       : 0xEF
+  bDeviceSubClass    : 0x02
+  bDeviceProtocol    : 0x01
+  bMaxPacketSize0    : 64
+  idVendor           : 0x041E
+  idProduct          : 0x3F19
+  bcdDevice          : 0x0100
+  iManufacturer      : 1
+  iProduct           : 2
+  iSerialNumber      : 3
+  bNumConfigurations : 1
+    -> Manufacturer  : "E-MU Systems, Inc."
+    -> Product       : "E-MU 0204 | USB"
+    -> SerialNumber  : "E-MU-6F-3F19-07DB0510-0C12C-8740AT2A"
+
+=== Standard USB Request Snapshots ===
+  GET_STATUS (Device)        : 0x0000 (self-powered=0, remote-wakeup=0)
+  GET_CONFIGURATION          : 1
+  GET_INTERFACE iface 0      : alt 0
+  GET_INTERFACE iface 1      : alt 0
+  GET_INTERFACE iface 2      : alt 0
+
+=== Supported String Languages ===
+  LANGID 0x0409  (en-US)
+
+=== Device Qualifier Descriptor ===
+  bytes (10) :
+    0A 06 00 02 EF 02 01 40 01 00 
+
+=== Other Speed Configuration Descriptor ===
+  bytes (256) :
+    09 07 1A 02 03 01 00 80 FA 08 0B 00 03 FF FF FF 
+    00 09 04 00 00 01 FF 01 00 00 0A 24 01 00 01 83 
+    00 02 01 02 0C 24 02 01 01 01 00 04 33 00 00 00 
+    0C 24 02 02 01 06 00 02 03 00 00 00 10 24 04 05 
+    02 01 02 04 33 00 00 00 00 00 00 00 0F 24 08 0D 
+    02 E3 01 05 04 33 00 00 01 03 00 0F 24 08 0E 03 
+    E3 01 0D 04 33 00 00 01 FF 00 0F 24 08 0C 01 E3 
+    01 0E 04 33 00 00 01 07 00 09 24 03 08 01 03 00 
+    0C 00 09 24 03 07 02 03 00 0C 00 09 24 03 09 02 
+    06 00 0C 00 09 24 03 0A 01 01 00 02 00 07 05 83 
+    03 02 00 0A 09 04 01 00 00 FF 02 00 00 09 04 01 
+    01 02 FF 02 00 00 07 24 01 01 00 01 00 0B 24 02 
+    01 02 02 10 01 44 AC 00 07 05 01 05 B4 00 01 07 
+    25 01 00 00 00 00 07 05 81 11 03 00 01 09 04 01 
+    02 02 FF 02 00 00 07 24 01 01 00 01 00 0B 24 02 
+    01 02 03 18 01 44 AC 00 07 05 01 05 0E 01 01 07 
+
+=== BOS Descriptor ===
+  (not supported / device returned STALL)
+
+=== Configuration Descriptor (wTotalLength=1352) ===
+--- CONFIGURATION ---
+  wTotalLength        : 1352
+  bNumInterfaces      : 3
+  bConfigurationValue : 1
+  iConfiguration      : 0
+  bmAttributes        : 0x80
+  bMaxPower           : 250 (500 mA)
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 0
+    bAlternateSetting  : 0
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x01 (AUDIOCONTROL)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AC HEADER)
+      bcdADC           : 0x0100
+      wTotalLength     : 131
+      bInCollection    : 2
+      baInterfaceNr[0] : 1
+      baInterfaceNr[1] : 2
+      raw bytes        :
+        0A 24 01 00 01 83 00 02 01 02 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (AC INPUT_TERMINAL)
+      bTerminalID      : 1
+      wTerminalType    : 0x0101
+      bAssocTerminal   : 0
+      bNrChannels      : 4
+      wChannelConfig   : 0x0033
+      iChannelNames    : 0
+      iTerminal        : 0
+      raw bytes        :
+        0C 24 02 01 01 01 00 04 33 00 00 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (AC INPUT_TERMINAL)
+      bTerminalID      : 2
+      wTerminalType    : 0x0601
+      bAssocTerminal   : 0
+      bNrChannels      : 2
+      wChannelConfig   : 0x0003
+      iChannelNames    : 0
+      iTerminal        : 0
+      raw bytes        :
+        0C 24 02 02 01 06 00 02 03 00 00 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x04 (AC MIXER_UNIT)
+      bUnitID          : 5
+      bNrInPins        : 2
+      baSourceID[0]    : 1
+      baSourceID[1]    : 2
+      raw bytes        :
+        10 24 04 05 02 01 02 04 33 00 00 00 00 00 00 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x08 (AC EXTENSION_UNIT)
+      bUnitID          : 13
+      wExtensionCode   : 0xE302
+      bNrInPins        : 1
+      baSourceID[0]    : 5
+      bNrChannels      : 4
+      wChannelConfig   : 0x0033
+      iChannelNames    : 0
+      bControlSize     : 1
+      bmControls       : 0x03    <-- bit positions = control selectors for SET_CUR
+      raw bytes        :
+        0F 24 08 0D 02 E3 01 05 04 33 00 00 01 03 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x08 (AC EXTENSION_UNIT)
+      bUnitID          : 14
+      wExtensionCode   : 0xE303
+      bNrInPins        : 1
+      baSourceID[0]    : 13
+      bNrChannels      : 4
+      wChannelConfig   : 0x0033
+      iChannelNames    : 0
+      bControlSize     : 1
+      bmControls       : 0xFF    <-- bit positions = control selectors for SET_CUR
+      raw bytes        :
+        0F 24 08 0E 03 E3 01 0D 04 33 00 00 01 FF 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x08 (AC EXTENSION_UNIT)
+      bUnitID          : 12  *** UNIT 12 - sample-rate Extension Unit per ALSA ***
+      wExtensionCode   : 0xE301
+      bNrInPins        : 1
+      baSourceID[0]    : 14
+      bNrChannels      : 4
+      wChannelConfig   : 0x0033
+      iChannelNames    : 0
+      bControlSize     : 1
+      bmControls       : 0x07    <-- bit positions = control selectors for SET_CUR
+      raw bytes        :
+        0F 24 08 0C 01 E3 01 0E 04 33 00 00 01 07 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x03 (AC OUTPUT_TERMINAL)
+      bTerminalID      : 8
+      wTerminalType    : 0x0301
+      bAssocTerminal   : 0
+      bSourceID        : 12
+      iTerminal        : 0
+      raw bytes        :
+        09 24 03 08 01 03 00 0C 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x03 (AC OUTPUT_TERMINAL)
+      bTerminalID      : 7
+      wTerminalType    : 0x0302
+      bAssocTerminal   : 0
+      bSourceID        : 12
+      iTerminal        : 0
+      raw bytes        :
+        09 24 03 07 02 03 00 0C 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x03 (AC OUTPUT_TERMINAL)
+      bTerminalID      : 9
+      wTerminalType    : 0x0602
+      bAssocTerminal   : 0
+      bSourceID        : 12
+      iTerminal        : 0
+      raw bytes        :
+        09 24 03 09 02 06 00 0C 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x03 (AC OUTPUT_TERMINAL)
+      bTerminalID      : 10
+      wTerminalType    : 0x0101
+      bAssocTerminal   : 0
+      bSourceID        : 2
+      iTerminal        : 0
+      raw bytes        :
+        09 24 03 0A 01 01 00 02 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x83 (EP 3 IN)
+      bmAttributes     : 0x03 (xfer=Interrupt, sync=NoSync, usage=Data)
+      wMaxPacketSize   : 2
+      bInterval        : 10
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 0
+    bNumEndpoints      : 0
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 1
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 270
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 2
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 142
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 3
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 294
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 4
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 154
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 5
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 88200 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 88 58 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 534
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 6
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 88200 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 88 58 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 274
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 7
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 96000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 77 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 582
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 8
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 96000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 77 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 298
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 9
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 176400 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 10 B1 02 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 538
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 10
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 192000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 EE 02 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 586
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 11
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 540
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 12
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 280
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 13
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 588
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 14
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 304
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 15
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 88200 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 88 58 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 544
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 1
+    bAlternateSetting  : 16
+    bNumEndpoints      : 2
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 1
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 01 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 4
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 96000 Hz
+      raw bytes        :
+        0B 24 02 01 04 03 18 01 00 77 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x01 (EP 1 OUT)
+      bmAttributes     : 0x05 (xfer=Isochronous, sync=Asynchronous, usage=Data)
+      wMaxPacketSize   : 592
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x81 (EP 1 IN)
+      bmAttributes     : 0x11 (xfer=Isochronous, sync=NoSync, usage=Feedback)
+      wMaxPacketSize   : 4
+      bInterval        : 4
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 0
+    bNumEndpoints      : 0
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 1
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 270
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 2
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 44100 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 44 AC 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 142
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 3
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 294
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 4
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 48000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 80 BB 00 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 154
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 5
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 88200 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 88 58 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 534
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 6
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 88200 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 88 58 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 274
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 7
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 96000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 77 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 582
+      bInterval        : 4
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 8
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 96000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 77 01 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 298
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 9
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 176400 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 10 B1 02 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 538
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+  --- Interface Descriptor ---
+    bInterfaceNumber   : 2
+    bAlternateSetting  : 10
+    bNumEndpoints      : 1
+    bInterfaceClass    : 0xFF (vendor-specific)
+    bInterfaceSubClass : 0x02 (AUDIOSTREAMING)
+    bInterfaceProtocol : 0x00
+    iInterface         : 0
+    --- CS_INTERFACE bDescriptorSubtype=0x01 (AS_GENERAL)
+      bTerminalLink    : 10
+      bDelay           : 0 (frames)
+      wFormatTag       : 0x0001  (PCM)
+      raw bytes        :
+        07 24 01 0A 00 01 00 
+    --- CS_INTERFACE bDescriptorSubtype=0x02 (FORMAT_TYPE)
+      bFormatType      : 1  (FORMAT_TYPE_I PCM)
+      bNrChannels      : 2
+      bSubframeSize    : 3 (bytes per sample)
+      bBitResolution   : 24
+      bSamFreqType     : 1  (discrete count)
+      tSamFreq[0]      : 192000 Hz
+      raw bytes        :
+        0B 24 02 01 02 03 18 01 00 EE 02 
+    --- Endpoint Descriptor ---
+      bEndpointAddress : 0x82 (EP 2 IN)
+      bmAttributes     : 0x25 (xfer=Isochronous, sync=Asynchronous, usage=ImplicitFeedbackData)
+      wMaxPacketSize   : 586
+      bInterval        : 3
+    --- CS_ENDPOINT bDescriptorSubtype=0x01 (UAC AS_ENDPOINT) ---
+      bmAttributes     : 0x00
+      bLockDelayUnits  : 0
+      wLockDelay       : 0
+      raw bytes        :
+        07 25 01 00 00 00 00 
+
+=== AudioControl Topology ===
+
+  Nodes (sorted by ID):
+    T  1    iface 0  Input Terminal     type=0x0101 (USB streaming)  4ch
+    T  2    iface 0  Input Terminal     type=0x0601 (Line connector)  2ch
+    MU 5    iface 0  Mixer Unit         4ch  src=1,2
+    T  7    iface 0  Output Terminal    type=0x0302 (Headphones)  src=12
+    T  8    iface 0  Output Terminal    type=0x0301 (Speaker)  src=12
+    T  9    iface 0  Output Terminal    type=0x0602 (S/PDIF)  src=12
+    T  10   iface 0  Output Terminal    type=0x0101 (USB streaming)  src=2
+    EU 12   iface 0  Extension Unit     ext=0xE301  4ch  selectors=[0x01,0x02,0x03]  src=14
+    EU 13   iface 0  Extension Unit     ext=0xE302  4ch  selectors=[0x01,0x02]  src=5
+    EU 14   iface 0  Extension Unit     ext=0xE303  4ch  selectors=[0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08]  src=13
+
+  Output-terminal back-traces:
+    T7   Headphones             : T7 <- EU12 <- EU14 <- EU13 <- MU5 <- {T1 [USB streaming], T2 [Line connector]}
+    T8   Speaker                : T8 <- EU12 <- EU14 <- EU13 <- MU5 <- {T1 [USB streaming], T2 [Line connector]}
+    T9   S/PDIF                 : T9 <- EU12 <- EU14 <- EU13 <- MU5 <- {T1 [USB streaming], T2 [Line connector]}
+    T10  USB streaming          : T10 <- T2 [Line connector]
+
+=== Live Driver State (emusbk IOCTLs) ===
+
+  Interface 0:
+    Current bAlternateSetting : 0  (driver view)
+    Alt index 0 (bNumEndpoints=1):
+      Pipe 0: 0x83 Interrupt    mps=2  bInterval=10  MaxBytesPerInterval=2
+
+  Interface 1:
+    Current bAlternateSetting : 0  (driver view)
+    Alt index 0 (bNumEndpoints=0):
+    Alt index 1 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=270  bInterval=4  MaxBytesPerInterval=270
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 2 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=142  bInterval=3  MaxBytesPerInterval=142
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 3 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=294  bInterval=4  MaxBytesPerInterval=294
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 4 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=154  bInterval=3  MaxBytesPerInterval=154
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 5 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=534  bInterval=4  MaxBytesPerInterval=534
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 6 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=274  bInterval=3  MaxBytesPerInterval=274
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 7 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=582  bInterval=4  MaxBytesPerInterval=582
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 8 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=298  bInterval=3  MaxBytesPerInterval=298
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 9 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=538  bInterval=3  MaxBytesPerInterval=538
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 10 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=586  bInterval=3  MaxBytesPerInterval=586
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 11 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=540  bInterval=4  MaxBytesPerInterval=540
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 12 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=280  bInterval=3  MaxBytesPerInterval=280
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 13 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=588  bInterval=4  MaxBytesPerInterval=588
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 14 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=304  bInterval=3  MaxBytesPerInterval=304
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 15 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=544  bInterval=3  MaxBytesPerInterval=544
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+    Alt index 16 (bNumEndpoints=2):
+      Pipe 0: 0x01 Isochronous  mps=592  bInterval=3  MaxBytesPerInterval=592
+      Pipe 1: 0x81 Isochronous  mps=4  bInterval=4  MaxBytesPerInterval=4
+
+  Interface 2:
+    Current bAlternateSetting : 0  (driver view)
+    Alt index 0 (bNumEndpoints=0):
+    Alt index 1 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=270  bInterval=4  MaxBytesPerInterval=270
+    Alt index 2 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=142  bInterval=3  MaxBytesPerInterval=142
+    Alt index 3 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=294  bInterval=4  MaxBytesPerInterval=294
+    Alt index 4 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=154  bInterval=3  MaxBytesPerInterval=154
+    Alt index 5 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=534  bInterval=4  MaxBytesPerInterval=534
+    Alt index 6 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=274  bInterval=3  MaxBytesPerInterval=274
+    Alt index 7 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=582  bInterval=4  MaxBytesPerInterval=582
+    Alt index 8 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=298  bInterval=3  MaxBytesPerInterval=298
+    Alt index 9 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=538  bInterval=3  MaxBytesPerInterval=538
+    Alt index 10 (bNumEndpoints=1):
+      Pipe 0: 0x82 Isochronous  mps=586  bInterval=3  MaxBytesPerInterval=586
+
+=== Extension Unit Probe ===
+
+  Entity 12 on interface 0  (ext=0xE301, 4ch, 3 selectors)  (ALSA sample-rate ExtensionUnit):
+    Selector 0x01:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x02:
+      CN=0 (master):
+        GET_CUR : 3F 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1:
+        GET_CUR : 3F 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=2:
+        GET_CUR : 3F 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=3:
+        GET_CUR : 3F 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=4:
+        GET_CUR : 3F 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+    Selector 0x03:
+      CN=0 (master):
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=2:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=3:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=4:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+
+  Entity 13 on interface 0  (ext=0xE302, 4ch, 2 selectors):
+    Selector 0x01:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x02:
+      CN=0 (master):
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=2:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=3:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=4:
+        GET_CUR : 01 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+
+  Entity 14 on interface 0  (ext=0xE303, 4ch, 8 selectors):
+    Selector 0x01:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x02:
+      CN=0 (master):
+        GET_CUR : 00 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1:
+        GET_CUR : 00 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=2:
+        GET_CUR : 00 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=3:
+        GET_CUR : 00 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=4:
+        GET_CUR : 00 00 00 00
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+    Selector 0x03:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x04:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x05:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x06:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x07:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>
+    Selector 0x08:
+      CN=0 (master):
+        GET_CUR : <stalled / not supported>
+        GET_MIN : <stalled / not supported>
+        GET_MAX : <stalled / not supported>
+        GET_RES : <stalled / not supported>
+      CN=1           : GET_CUR <stalled>
+      CN=2           : GET_CUR <stalled>
+      CN=3           : GET_CUR <stalled>
+      CN=4           : GET_CUR <stalled>

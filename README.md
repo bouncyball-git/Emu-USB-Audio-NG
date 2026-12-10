@@ -21,6 +21,10 @@ The Linux ALSA kernel module (`sound/usb`) supports them through four small
 quirks layered on top of generic UAC1 parsing, and this project ports three
 of them to Windows.
 
+Everything learned about the hardware on the way — spec sheets, the wire
+protocol, what was captured and reverse-engineered, and every trap — is
+in **[docs/findings.md](docs/findings.md)**.
+
 ## Contents
 
 - [Getting started](#getting-started)
@@ -37,6 +41,7 @@ of them to Windows.
   - [Troubleshooting](#troubleshooting)
 - [Architecture](#architecture)
 - [Hardware coverage](#hardware-coverage)
+  - [Findings: everything learned about the hardware](docs/findings.md)
 - [Quick start (for developers)](#quick-start-for-developers)
   - [Prerequisites](#prerequisites)
   - [Build the kernel driver](#build-the-kernel-driver)
@@ -46,6 +51,8 @@ of them to Windows.
   - [Install the kernel driver](#install-the-kernel-driver)
   - [macOS](#macos)
   - [Linux](#linux)
+- [Status](#status)
+- [Documentation](#documentation)
 - [License](#license)
 - [Heritage](#heritage)
 
@@ -439,7 +446,7 @@ emusbk_panel.exe (tray) ── status block + command pipe ──▶ the service
 USBD / usbxhci.sys → device
 ```
 
-**Every part does one job:**
+**Every part does one job** (the suite's split, completed 2026-11-02):
 
 | Part | Its job |
 |---|---|
@@ -458,8 +465,8 @@ Creative's captured URB recipe (2 packets per URB at HS-3, sequential
 exposes a small surface of IOCTLs — exactly what the user-mode side needs to
 match ALSA / Creative behavior on the wire.
 
-The drivers are test-signed, so Windows has to run in test-signing mode;
-Microsoft attestation is not being pursued for now.
+The driver is test-signed; Microsoft attestation is not being pursued for
+now (see *Status*).
 
 **The same core on three systems.** The streaming engine (`engine/`), the
 routing hub (`hub/`), the panel's model (`model/`) and the Vaux network
@@ -476,151 +483,23 @@ its host:
 ## Hardware coverage
 
 The kernel INF binds all four E-mu USB audio interfaces released by Creative
-in the late-2000s. They share firmware, descriptor layout, and the same
-control protocol; per-device differences are physical I/O (jack count, mic
-preamps, S/PDIF / MIDI presence) and the rate ceiling on the Tracker Pre.
+in the late 2000s. All four run 24-bit at 44.1 / 48 / 88.2 / 96 / 176.4 /
+192 kHz.
 
-| PID    | Model              | Analog I/O    | S/PDIF   | MIDI | Max rate | Status |
-|--------|--------------------|---------------|----------|------|----------|--------|
-| 0x3F19 | E-mu 0204 USB      | 2 in / 4 out  | —        | —    | 192 kHz  | ✅ Verified — all 6 rates (44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz) clean playback **and** recording at 2 ch and 4 ch; full ASIO duplex verified. |
-| 0x3F04 | E-mu 0404 USB      | 2 in / 2 out  | in + out | yes¹ | 192 kHz  | ✅ Verified — all 6 rates clean playback; **S/PDIF in AND out confirmed bit-transparent by loopback** (4-ch alts, channels 3-4); **S/PDIF proven end to end**: output transmitting and externally locked at 44.1 / 48 / 88.2 / 96 kHz (every rate its S/PDIF supports), clock source + lock + detected rate, auto-sync and manual re-sync against a real mismatch, and the Consumer / AES-professional output format confirmed on the wire via DIGICheck channel status; analog soft limiter working; multi-device and multi-destination with 0204 / Tracker Pre confirmed. |
-| 0x3F0A | E-mu Tracker Pre   | 2 in / 2 out  | —        | —    | 192 kHz  | ✅ Verified — all 6 rates clean playback; multi-device and multi-destination coexistence confirmed. |
-| 0x3F02 | E-mu 0202 USB      | 2 in / 2 out  | —        | —    | 192 kHz  | ✅ Verified 2026-10-31 on a real unit: every rate both ways, duplex, the hub's routes, ASIO latency measured by loopback. |
+| PID    | Model              | Analog I/O    | S/PDIF   | MIDI | Status |
+|--------|--------------------|---------------|----------|------|--------|
+| 0x3F19 | E-mu 0204 USB      | 2 in / 4 out  | —        | —    | ✅ Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex |
+| 0x3F04 | E-mu 0404 USB      | 2 in / 2 out  | in + out | yes¹ | ✅ Verified: every rate, S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates |
+| 0x3F0A | E-mu Tracker Pre   | 2 in / 2 out  | —        | —    | ✅ Verified: every rate, several boxes at once |
+| 0x3F02 | E-mu 0202 USB      | 2 in / 2 out  | —        | —    | ✅ Verified 2026-10-31: every rate both ways, duplex, the hub's routes, latency by loopback |
 
 ¹ The 0404's MIDI interface (iface 3, endpoints `0x05` / `0x85`) works on
 the Mac (a CoreMIDI driver, `macos/midi/`) and on Linux (the kernel's
 `snd-usbmidi`). On Windows it **will not be implemented**.
 
-The 0404 totals 4 in / 4 out when its stereo S/PDIF pair is counted alongside
-the 2 analog channels in each direction. The 0204 reaches 4-channel output
-through its dual headphone-amped front jacks (an independent AK4396 DAC —
-channels 1-2 are the line outs, 3-4 the headphone pair), not via digital
-expansion. Two 0404 caveats worth knowing: its S/PDIF tops out at 96 kHz
-(no 4-channel alts above that, so the firmware forces stereo and S/PDIF
-goes silent at 176.4 / 192 kHz), and its channel routing is strictly
-orthogonal — in 4-channel mode channels 1-2 reach the analog outs only and
-3-4 the S/PDIF only, with no mirroring.
-
-### Chaining 0404s over S/PDIF — measured, 2026-09-02
-
-Several interfaces can only be made **sample-accurate** by sharing one
-clock in hardware; software drift correction is the fallback everywhere,
-including here (see step 9, *aggregates*). The 0404 is
-the only model in this family with a clock-source register, so a chain of
-them — box 1 internal, each subsequent box locked to the one before — is
-the route to it. Four things were measured on a single 0404 with a
-TOSLINK cable looped from its own optical output back to its own optical
-input:
-
-- **A carrier is present with nothing streaming.** Idle, no host, no USB
-  audio at all, the S/PDIF output transmits at 48 kHz. An upstream box
-  therefore does not have to be playing, and does not have to give up
-  its digital pair, for the next box to have something to lock to.
-- **The S/PDIF output is clocked from the SELECTED source**, which is
-  what makes a chain of three work: a box locked to its input
-  re-transmits that clock rather than its own crystal. Shown by the
-  collapse — selecting External on a self-loop took the detected rate
-  from 48 kHz to zero, which only happens if the transmitter follows
-  the clock source.
-- **It locks in 2-channel mode**, proven against an RME Babyface Pro as
-  the upstream clock: detected rate 48 kHz, lock bit set, stable, with
-  the transmitter surviving. The control panel greys that row in
-  2-channel mode; that is a decision about the digital AUDIO pair, not a
-  hardware limit. **So a chain costs no channels** — every box keeps its
-  digital pair free.
-- **A rate change follows, but the host has to re-issue the rate.**
-  Moving the source 48 k -> 44.1 k: the 0404 detected 44.1 immediately,
-  dropped lock and flashed its Ext LED, because its own rate register
-  still said 48 k. Setting the matching rate restored lock and the LED
-  went steady. A flashing Ext LED therefore means "rate mismatch", not
-  "no signal" - and the driver's auto-sync is what normally repairs it
-  within about 750 ms.
-- **The input is coax or optical by FRONT-PANEL BUTTON** — both outputs
-  are always live in parallel, but only one input is selected. Probing
-  the coax receiver with an optical cable connected reads a completely
-  convincing `0 Hz`, which is what an entire first pass of this test
-  measured before the button was pressed.
-
-> **One trap worth knowing before wiring a chain: selecting External
-> with no valid input is not recoverable in software.** The transmitter
-> stops and stays stopped — through playback in either channel mode,
-> through idle, and through setting the clock source back to Internal.
-> Only a physical power cycle restored it. So an upstream box switched
-> off does not merely unsync the next one; it silences that box's own
-> S/PDIF output and everything below it in the chain.
-
-
-**The rate ceiling for a CLOCK chain is 96 kHz, and it is a RECEIVE
-limit, not a transmit one.** Measured against the RME at each rate:
-
-| rate | 0404 transmits | 0404 receives + locks |
-|---|---|---|
-| 44.1 kHz | ✓ | ✓ |
-| 48 kHz | ✓ | ✓ |
-| 96 kHz | ✓ | ✓ |
-| 176.4 kHz | not tested | not tested |
-| **192 kHz** | **✓** — the RME locked to our output | **✗** — not even DETECTED, on optical (twice) or coax |
-
-That asymmetry is worth stating plainly because it contradicts the
-obvious reading of the old note: "S/PDIF maxes at 96 kHz" is about the
-4-channel AUDIO alts, and the transmitter clearly exceeds it — a 192 kHz
-stream from the 0404 is valid enough for another vendor's converter to
-lock to. What stops at 96 kHz is the RECEIVER, and in a chain every box
-after the first has to receive. So four boxes chained is a 96 kHz
-proposition.
-
-> **Coax does not lift the ceiling either** (measured 2026-10-19 on a
-> second 0404, whose button does switch to coax). At 192 kHz the coax
-> input is not detected, the same as optical, so 96 kHz is the
-> receiver's limit whichever jack is used, not a TOSLINK limit.
->
-> **The S/PDIF button only switches the INPUT.** Both outputs always
-> transmit. On the first unit the button never switched: the Optical LED
-> stayed lit through every press, and detection followed the optical
-> jack. The second unit's button works, so that is a fault in that one
-> box. Plugging a coax cable does not take over the selection either:
-> with the optical input fed at 44.1 kHz and the coax loop carrying
-> 48 kHz, the detector stayed on 44100.
-
-> **A SELF-LOOP IS NOT A RELIABLE INSTRUMENT.** Looping the 0404's own
-> optical output back to its own input worked once, early, and then
-> stopped detecting for the rest of the session — with the transmitter
-> visibly lit and the receiver provably fine, since an external source
-> read correctly the moment it was plugged in. An hour went into
-> chasing a dead cable, a stuck button and an unidentified register
-> before the known-good source settled it. Use another device as the
-> source; keep the self-loop for a first smoke test at most.
-
-All four questions are therefore settled, and a three-box chain is
-viable on this hardware without any box giving up its digital pair.
-**Two of ours now run as one**: an aggregate of two 0404s, one clocking
-the other over S/PDIF, is what *hardware sync* is (step 9 above). It
-measured 0 ppm between the boxes and 1 frame apart in a loopback.
-
-**Three and four boxes, measured since** (2026-10-29 to 11-19). A chain
-of three syncs, but whichever box is LAST can lose both its streams for
-up to about half a second on the first start after a rate change; it is
-not the firmware, the box or the cable. Four in a chain made it worse, and
-the loss cascaded down the chain. A **star** fixes it: the master's
-S/PDIF out into a splitter, one splitter output to each other box. With
-four 0404s on a splitter no box's stream ever stopped, members started
-within ±3 frames at the same rate, and 16–59 frames apart after a rate
-change. So for three or more boxes, use a splitter rather than a chain.
-A hardware-synced aggregate also keeps its session rate on the boxes
-afterwards when it is 96 kHz or less, which limits a chain's dropout to
-the first start after a rate change.
-
-All devices use:
-- USB 2.0 high-speed, **vendor-specific** interface class (`bInterfaceClass=0xFF`)
-  — which is why Microsoft's built-in USB audio class driver doesn't bind.
-- IAD-grouped composite topology (`MI_00` is the single child PDO covering
-  the audio control, playback, and capture interfaces).
-- 24-bit signed little-endian, packed (3 bytes per sample) audio.
-- Sample-rate switching via Extension Unit 12 + alt-setting `SET_INTERFACE`,
-  not standard UAC1 endpoint sample-rate control.
-
-All four expose the full 6-rate set: 44.1 / 48 / 88.2 / 96 / 176.4 / 192 kHz.
-
+**Everything known about the hardware** — spec sheets, what differs per
+model, the wire protocol, S/PDIF clocking and chaining, latency, firmware,
+and every trap met on the way — is in **[docs/findings.md](docs/findings.md)**.
 
 ## Quick start (for developers)
 
@@ -803,6 +682,38 @@ The install puts in the daemon, its systemd user unit, the udev rule
 setting that allows the boxes' rates.
 
 
+## Status
+
+The driver is in daily use on the author's hardware. Playback, recording,
+full duplex, the control panel, virtual endpoints, routing, the mixer
+and the Vaux (a device here, or another computer over the network) all
+work, and it ships as an Inno Setup package. The kernel driver is
+self-signed, so Windows has to run in test-signing mode. Microsoft
+attestation is not being pursued for now.
+
+| Component | State |
+|---|---|
+| `emusbk_usb.sys` (kernel) | streaming at all rates, all four models bound |
+| `emusbk_asio.dll` | full duplex ASIO, verified in several DAWs and ASIO hosts; latency reported as measured by loopback, per-unit calibration; the driver only — no hub code, no UI |
+| `emusbk_hubd.exe` | the hub service: mixer, SRC, capture, mixer-to-hardware output, aggregates (software clock, or hardware sync for 0404s), the bridge agents and the Vaux agents (local devices, the network both ways, listening), at Pro Audio priority; starts at logon |
+| `emusbk_panel.exe` | tray panel: devices and their settings pages, routing matrix, mixer, aggregates, status, tray notifications, firmware update, latency calibration — all the UI, no audio |
+| `emusbk_bridge.sys` + `emusbk_bridgedev.exe` | system-audio bridge endpoints and the helper that creates their nodes; optional in setup, Windows 10 2004 or later |
+| `emusbk_netplayd.exe` (the Netplay) | the far side of a Vaux on a computer without the suite: tray program, Windows audio shared or exclusive, allowed list, two mixer strips; the *Netplay only* install type of the setup package. The Mac has it as a menu bar app, and its hub runs all three Vaux far sides |
+| Setup package | `EmuUsbAudioNG-Setup-<suite>.exe`: install types (all, routing only, + Windows audio, + E-MU, Netplay only, custom), repair, remove the bridge, uninstall; the firewall rules for a listening Vaux and for the Netplay |
+| MIDI | not implemented on Windows, and not planned (the Mac and Linux have it) |
+| macOS | the hub, the Core Audio plug-in, the 0404's MIDI, the menu bar app (devices, routing, mixer, aggregates, Vaux, status) and the Netplay, in one installer package |
+| Linux | the hub daemon with every box a PipeWire device, and a Qt 6 app (devices, routing, status); the app's mixer page and tray, and the Netplay, are still to come |
+
+
+## Documentation
+
+- **[docs/findings.md](docs/findings.md)** — everything learned about the
+  hardware in one place: the family at a glance, the costliest traps,
+  descriptors, the control surface, S/PDIF, latency, firmware and the
+  vendor's software, each finding tagged measured, captured or
+  reverse-engineered.
+
+
 ## License
 
 This project is licensed under the **GNU General Public License v3.0** — see
@@ -818,7 +729,7 @@ GPL-3.0-or-later`.
 Two parts carry their own notices: `third_party/r8brain/`, the
 r8brain-free-src resampler (MIT, its README), and the files of
 `windows/kernel/bridge/` that come from Microsoft's ACX AudioCodec sample
-(MIT, [LICENSE-Microsoft-sample.txt](windows/kernel/bridge/LICENSE-Microsoft-sample.txt)).
+(MIT, `windows/kernel/bridge/LICENSE-Microsoft-sample.txt`).
 The libusbK-derived files of the transport driver keep their original
 headers.
 
