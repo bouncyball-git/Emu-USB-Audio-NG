@@ -1,0 +1,48 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// =====================================================================
+// emusbk_asiohelper.rc — version resource for the ASIO helper, the process
+// that hosts one third-party ASIO driver for a Vaux (docs/vaux-plan.md,
+// item 9). Its own version, as emusbk_bridgedev.exe has: the number says
+// when THIS binary changed, and the About page can tell a stale one.
+// =====================================================================
+#include <windows.h>
+#include "../../engine/emusbk_version.h"
+
+#ifdef _DEBUG
+#  define EMUSBK_ASIOHELPER_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_ASIOHELPER_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_ASIOHELPER_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_PANEL_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_ASIOHELPER_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Bouncy Ball"
+            VALUE "FileDescription",  "Emusbk ASIO driver host"
+            VALUE "FileVersion",      EMUSBK_ASIOHELPER_VERSION_STR
+            VALUE "InternalName",     "emusbk_asiohelper"
+            VALUE "LegalCopyright",   "GPLv3"
+            VALUE "OriginalFilename", "emusbk_asiohelper.exe"
+            VALUE "ProductName",      "Emu USB Audio NG"
+            VALUE "ProductVersion",   EMUSBK_PANEL_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_ASIOHELPER_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

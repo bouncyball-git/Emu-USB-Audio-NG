@@ -1,0 +1,52 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// =====================================================================
+// emusbk_hubd.rc — version resource for the hub's own process.
+//
+// Its own version, like emusbk_bridgedev.exe's: built and deployed with
+// the panel, but the number says when THIS binary changed. The panel's
+// About page exists to catch a deployed file that is stale against the
+// others, and a version-less exe is the one thing it cannot see.
+// =====================================================================
+#include <windows.h>
+#include "../../engine/emusbk_version.h"
+
+#ifdef _DEBUG
+#  define EMUSBK_HUBD_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_HUBD_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_HUBD_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_PANEL_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_HUBD_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Bouncy Ball"
+            // Also the firewall rule's name ($script:EmuHubdFwRule in
+            // EmuSetup.psm1): Windows' own prompt names its rules after it.
+            VALUE "FileDescription",  "Emusbk routing hub"
+            VALUE "FileVersion",      EMUSBK_HUBD_VERSION_STR
+            VALUE "InternalName",     "emusbk_hubd"
+            VALUE "LegalCopyright",   "GPLv3"
+            VALUE "OriginalFilename", "emusbk_hubd.exe"
+            VALUE "ProductName",      "Emu USB Audio NG"
+            VALUE "ProductVersion",   EMUSBK_PANEL_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_HUBD_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

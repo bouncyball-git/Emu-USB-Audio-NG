@@ -1,0 +1,12 @@
+# emu-usb: the four E-mu USB boxes (0202, 0404, Tracker Pre, 0204).
+#
+# power/control=on: never let the kernel suspend one. Measured 2026-09-12:
+# USB autosuspend hung the Tracker Pre's firmware on resume twice out of
+# three times (all LEDs lit, every control transfer timing out, a port
+# reset loop; only a cable pull revives it), and puts the 0204 to sleep
+# with its power LED dark. Our own drivers never suspend a box.
+#
+# uaccess: the logged-in seat user gets the usbfs node, so the hub daemon
+# (docs/linux-plan.md) can detach the kernel driver and stream without
+# root.
+SUBSYSTEM=="usb", ATTR{idVendor}=="041e", ATTR{idProduct}=="3f02|3f04|3f0a|3f19", ATTR{power/control}="on", TAG+="uaccess"

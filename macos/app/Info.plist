@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.emusbk.panel</string>
+	<key>CFBundleName</key>
+	<string>E-MU USB</string>
+	<key>CFBundleDisplayName</key>
+	<string>E-MU USB</string>
+	<key>CFBundleExecutable</key>
+	<string>emusbk-panel</string>
+	<!-- The Windows panel's icon (windows/panel/emusbk_icon.svg), built by the Makefile. -->
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<!-- "Calibrate latency" records the box's Input 1: macOS asks the user once,
+	     with this text, and gives an app that has not asked silence. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Calibrate latency records the box's Input 1 to measure how long sound takes through the box.</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<!-- A menu bar app: no Dock icon; its window opens from the menu bar item. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>To find Netplays and listening Vauxes on your network (Scan network, Find endpoints) and connect Vauxes to them.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

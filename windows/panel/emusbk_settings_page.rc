@@ -1,0 +1,161 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// emusbk_settings_page.rc - the settings page's dialog templates, included by
+// emusbk_panel.rc. From windows/asio/emusbk_asio.rc (suite split 5b-2): the
+// main dialog, the device page and the About page, as they were.
+
+#include "emusbk_settings_page_resource.h"
+
+// =====================================================================
+// Main dialog: tab control on top, OK/Cancel at the bottom.
+//
+// A NORMAL window (owner, 2026-11-01), not always-on-top as it was while it
+// ran inside a DAW, where nothing could bring it back once it fell behind:
+// the DAW's settings button now finds it and brings it to the front.
+// =====================================================================
+IDD_SETPAGE DIALOGEX 0, 0, 260, 304
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Emusbk ASIO Settings"
+FONT 8, "Segoe UI"
+BEGIN
+    CONTROL  "", IDC_SETPAGE_TAB, "SysTabControl32",
+             WS_TABSTOP | WS_CLIPSIBLINGS | TCS_TABS,
+    // Height tracks IDD_PAGE_DEVICE's content: the page is stretched to this
+    // control's TCM_ADJUSTRECT area at runtime, so slack here shows up as
+    // dead space under the last group, not as a taller page.
+             6, 6, 248, 274
+
+    PUSHBUTTON    "Apply",  IDC_APPLY,  88, 284,  50, 14, WS_DISABLED
+    DEFPUSHBUTTON "OK",     IDOK,      144, 284,  50, 14
+    PUSHBUTTON    "Cancel", IDCANCEL,  200, 284,  50, 14
+END
+
+// =====================================================================
+// Device tab page (child dialog of the tab control).
+// =====================================================================
+IDD_PAGE_DEVICE DIALOGEX 0, 0, 240, 258
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 8, "Segoe UI"
+BEGIN
+    // ----- I/O group (host buffer + channels) -----
+    // SS_NOTIFY on every LTEXT below: makes the static control claim mouse
+    // events (default LTEXT is HTTRANSPARENT and the cursor passes through
+    // to the parent), so TTF_SUBCLASS tooltips actually fire on hover.
+    GROUPBOX  "I/O",                    IDC_GRP_ASIO,           4,   2, 232,  54
+    // Right-hand column (Soft Limit over Force) constrains the combo width.
+    // The group's inner edge is x=236; the checkboxes stop at 230 so their
+    // text does not run into the border, and "Soft Limit" needs ~46 DLU.
+    // That caps the combos at 102 (76..178 + a 6 DLU gap). Widening a combo
+    // here means shortening a checkbox label first, not moving the border.
+    //
+    // 102 comfortably clears the longest entry either list can hold:
+    // "2 in / 4 out" and "12288 (278.68 ms)" — the buffer format lives in
+    // emusbk_asio.cpp, so keep it in step with this width.
+    LTEXT     "Channels:",              IDC_CHMODE_LABEL,      12,  14,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_CHMODE_COMBO,      76,  12, 102, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    // 0404 only — hidden on every other model (no 0xE304 unit exists there).
+    AUTOCHECKBOX "Soft Limit",           IDC_SOFTLIMIT,       184,  13,  46, 10, WS_TABSTOP
+    LTEXT     "Buffer size:",           IDC_BUFFER_LABEL,      12,  28,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_BUFFER_COMBO,      76,  26, 102, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    AUTOCHECKBOX "Force",                IDC_BUFFER_FORCE,    184,  27,  46, 10, WS_TABSTOP
+    // 0204 ONLY - hidden elsewhere. Points the headphone jack at either the
+    // main pair or the Aux pair; without it the 0204's channels 3-4 are
+    // inaudible. Never gate this on channel mode or rate: the vendor offers
+    // it even at 192 kHz, where no 4-channel alt exists.
+    LTEXT     "Headphones:",            IDC_HPSRC_LABEL,       12,  42,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_HPSRC_COMBO,       76,  40, 152, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    // ----- Clock group (timing: sample rate + clock source) -----
+    // One extra row over the basic layout, conditionally shown when
+    // clock source = S/PDIF on a multi-clock device:
+    //   row at y=100: Auto-sync checkbox
+    // The S/PDIF detected-rate / lock READOUT is not here — it is a status
+    // value, not a setting, so it lives at the bottom of the Info group.
+    GROUPBOX  "Clock",                  IDC_GRP_CLOCK,          4,  60, 232,  68
+    LTEXT     "Sample rate:",           IDC_RATE_LABEL,        12,  72,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_RATE_COMBO,        76,  70, 100, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    // Unlocks the rate combo while the device is streaming. Same shape as
+    // the buffer group's "Force": the panel normally greys a control the
+    // engine currently owns, and this is the deliberate override.
+    AUTOCHECKBOX "Manual",              IDC_RATE_MANUAL,      182,  72,  48, 10, WS_TABSTOP
+    LTEXT     "Clock source:",          IDC_CLOCK_LABEL,       12,  86,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_CLOCK_COMBO,       76,  84, 152, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    // No "Sync now": Apply on External, while not locked, is the one
+    // attempt at lock (CLAUDE1.md, "Who owns the rate").
+    AUTOCHECKBOX "Auto-sync rate",      IDC_AUTOSYNC_CHECK,    76, 100,  84, 10, WS_TABSTOP
+    // 0404 ONLY - greyed elsewhere. Wire values 0x01 S/PDIF, 0x03 AES PRO.
+    LTEXT     "S/PDIF format:",         IDC_SPDIFFMT_LABEL,    12, 116,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_SPDIFFMT_COMBO,    76, 114, 152, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    // ----- USB engine group (driver-side iso pipeline) -----
+    GROUPBOX  "USB engine",             IDC_GRP_ENGINE,         4, 132, 232,  44
+    LTEXT     "USB poll:",              IDC_POLL_LABEL,        12, 144,  60, 10, SS_NOTIFY
+    AUTORADIOBUTTON "0.5 ms",           IDC_POLL_05MS,         76, 144,  50, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "1 ms",             IDC_POLL_1MS,         132, 144,  50, 10
+
+    LTEXT     "URB depth:",             IDC_URB_LABEL,         12, 160,  60, 10, SS_NOTIFY
+    COMBOBOX                            IDC_URB_COMBO,         76, 158, 152, 80,
+        CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    // ----- Info group (latency readout + driver state) -----
+    // S/PDIF status is the LAST row: it is a live readout like the others,
+    // and it is the only one that can be absent (non-0404, or 2-ch mode),
+    // so putting it last means nothing below it shifts when it is greyed.
+    // Row pitch is 12 here, not the 14 used by the setting groups above.
+    // These are read-only one-line readouts with no combos or checkboxes to
+    // clear, so the looser pitch only added dead space.
+    GROUPBOX  "Info",                   IDC_GRP_LATENCY,        4, 180, 232,  74
+    LTEXT     "Output latency:",        IDC_OUT_LATENCY_LABEL, 12, 192,  60, 10, SS_NOTIFY
+    LTEXT     "-",                      IDC_OUT_LATENCY_VALUE, 76, 192, 152, 10, SS_NOTIFY
+    LTEXT     "Input latency:",         IDC_IN_LATENCY_LABEL,  12, 204,  60, 10, SS_NOTIFY
+    LTEXT     "-",                      IDC_IN_LATENCY_VALUE,  76, 204, 152, 10, SS_NOTIFY
+    LTEXT     "Status:",                IDC_STATUS_LABEL,      12, 216,  60, 10, SS_NOTIFY
+    LTEXT     "-",                      IDC_STATUS_VALUE,      76, 216, 152, 10, SS_NOTIFY
+    LTEXT     "Dropouts:",             IDC_DROPOUT_LABEL,     12, 228,  60, 10, SS_NOTIFY
+    LTEXT     "0",                     IDC_DROPOUT_VALUE,     76, 228, 152, 10, SS_NOTIFY
+    LTEXT     "S/PDIF:",               IDC_SPDIF_STATUS_LABEL, 12, 240,  60, 10, SS_NOTIFY
+    LTEXT     "-",                     IDC_SPDIF_STATUS,       76, 240, 152, 10, SS_NOTIFY
+END
+
+// =====================================================================
+// About tab page.
+// =====================================================================
+IDD_SETPAGE_ABOUT DIALOGEX 0, 0, 240, 192
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 8, "Segoe UI"
+BEGIN
+    LTEXT  "Driver:",   IDC_STATIC_DRIVER,       8,  10,  50, 10
+    LTEXT  "-",         IDC_ABOUT_NAME,         60,  10, 168, 10
+
+    LTEXT  "Version:",  IDC_STATIC_VERSION,      8,  24,  50, 10
+    LTEXT  "-",         IDC_SETPAGE_ABOUT_VERSION,      60,  24, 168, 10
+
+    LTEXT  "Date:",     IDC_STATIC_DATE,         8,  38,  50, 10
+    LTEXT  "-",         IDC_ABOUT_DATE,         60,  38, 168, 10
+
+    LTEXT  "CLSID:",    IDC_STATIC_CLSID,        8,  52,  50, 10
+    LTEXT  "-",         IDC_ABOUT_CLSID,        60,  52, 168, 10
+
+    LTEXT  "Module:",   IDC_STATIC_MODULE,       8,  66,  50, 10
+    LTEXT  "-",         IDC_ABOUT_PATH,         60,  66, 168, 20
+
+    // THE BOX, not the driver. Everything above describes this DLL;
+    // these two describe the hardware it is bound to. Firmware is a
+    // vendor read (engine/emusbk_fwinfo.h) issued once when the panel
+    // opens - it cannot change while the box is plugged in.
+    LTEXT  "Device:",   IDC_STATIC_DEVICE,       8,  90,  50, 10
+    LTEXT  "-",         IDC_ABOUT_DEVICE,       60,  90, 168, 10
+
+    LTEXT  "Firmware:", IDC_FIRMWARE_LABEL,      8, 104,  50, 10
+    LTEXT  "-",         IDC_FIRMWARE_VALUE,     60, 104, 168, 10
+
+    LTEXT  "User-mode ASIO COM driver for the E-mu USB family (0202 / 0404 / 0204 / Tracker Pre USB).", IDC_ABOUT_NOTES, 8, 124, 224, 60
+END

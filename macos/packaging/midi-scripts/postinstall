@@ -1,0 +1,10 @@
+#!/bin/sh
+# Copyright (C) 2026 bouncyball
+# Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# postinstall (E-MU MIDI: emusbk.plugin) - MIDIServer loads drivers at its
+# start. It runs per user, on demand, and starts again with the next MIDI
+# client.
+killall MIDIServer 2>/dev/null || true
+exit 0

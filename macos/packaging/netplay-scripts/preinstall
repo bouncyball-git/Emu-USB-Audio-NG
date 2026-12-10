@@ -1,0 +1,24 @@
+#!/bin/sh
+# Copyright (C) 2026 bouncyball
+# Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# preinstall (the Netplay choice) - before the payload lands: every
+# running Netplay of the console user quits, as the Windows setup runs
+# `emusbk_netplayd --quit` first; and whether this is a first install is
+# noted for postinstall (Start at login on a first install only). The
+# package id is the retired separate package's, so a Mac that had that one
+# is not a first install.
+set -u
+first=/private/tmp/com.emusbk.netplay.pkg.first
+rm -f "$first"
+pkgutil --pkg-info com.emusbk.netplay.pkg >/dev/null 2>&1 || touch "$first"
+
+app="/Applications/emusbk Netplay.app/Contents/MacOS/emusbk-netplayd"
+user=$(stat -f%Su /dev/console 2>/dev/null)
+if [ -x "$app" ] && [ -n "$user" ] && [ "$user" != root ] && [ "$user" != loginwindow ]; then
+    launchctl asuser "$(id -u "$user")" sudo -u "$user" "$app" --quit 2>/dev/null || true
+fi
+# One an older program could not ask to quit (or of another user).
+pkill -x emusbk-netplayd 2>/dev/null || true
+exit 0

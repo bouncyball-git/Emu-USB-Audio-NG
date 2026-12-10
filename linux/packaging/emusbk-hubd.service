@@ -1,0 +1,22 @@
+# emusbk-hubd - the E-MU hub daemon: every E-MU box a PipeWire device,
+# the virtual endpoints, the mixer. A systemd user service, started
+# with the session's PipeWire.
+#
+#   systemctl --user enable --now emusbk-hubd
+
+[Unit]
+Description=E-MU USB audio hub (PipeWire)
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+
+[Service]
+Type=dbus
+BusName=org.emusbk.Hub1
+ExecStart=/usr/bin/emusbk-hubd
+Restart=on-failure
+RestartSec=2
+# The USB thread asks RTKit for its priority; nothing here needs root.
+Slice=session.slice
+
+[Install]
+WantedBy=default.target

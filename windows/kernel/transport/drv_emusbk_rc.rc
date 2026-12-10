@@ -1,0 +1,44 @@
+#include <windows.h>
+#include "drv_version.h"
+
+// Build flag — adds VS_FF_DEBUG to FILEFLAGS on debug builds so File
+// Explorer / sigcheck / the panel's About page show the binary as
+// debug. Production builds get a clean flags field.
+//
+// DBG, not _DEBUG: the WDK defines DBG=1 for the resource compiler in a
+// Debug configuration and never _DEBUG, so the flag was never set here
+// while the bridge driver, which tests DBG, always carried it.
+#if defined(DBG) && DBG
+#  define EMUSBK_SYS_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_SYS_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    RC_VERSION
+ PRODUCTVERSION RC_VERSION
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_SYS_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_DRV
+ FILESUBTYPE    VFT2_DRV_SYSTEM
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "emu-usb project"
+            VALUE "FileDescription",  "emusbk WDF USB driver for E-mu USB family"
+            VALUE "FileVersion",      RC_VERSION_STR
+            VALUE "InternalName",     RC_FILENAME_STR
+            VALUE "LegalCopyright",   "Derived from libusbK (\251 T. Robinson 2010-2012, BSD/GPLv3); emusbk modifications 2026"
+            VALUE "OriginalFilename", RC_FILENAME_STR
+            VALUE "ProductName",      "emusbk"
+            VALUE "ProductVersion",   RC_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

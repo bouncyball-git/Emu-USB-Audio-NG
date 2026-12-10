@@ -1,0 +1,113 @@
+;
+; emusbk_bridge.inf - emusbk system-audio bridge (ACX, no hardware).
+;
+; GENERATED from emusbk_bridge.inf.in by build.cmd. Edit the .in file.
+;
+; Derived from Microsoft's AudioCodec ACX sample INF. The device
+; description is what Device Manager shows. Sound Settings shows the
+; per-node friendly name the panel's helper sets ("Emusbk Audio Bridge1"),
+; so the INF strings carry no build number: each endpoint's cache entry
+; is keyed by that stable per-node name.
+;
+
+[Version]
+Signature="$WINDOWS NT$"
+Class=MEDIA
+ClassGuid={4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider=%ProviderName%
+DriverVer=
+CatalogFile=emusbk_bridge.cat
+PnpLockDown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[Manufacturer]
+%StdMfg%=Standard,NT$ARCH$.10.0...19041
+
+[Standard.NT$ARCH$.10.0...19041]
+%Bridge.DeviceDesc%=Bridge_Device, ROOT\emusbk_bridge
+
+[Bridge_Device.NT]
+CopyFiles=Bridge_Device.NT.Copy
+
+[Bridge_Device.NT.Copy]
+emusbk_bridge.sys
+
+[Bridge_Device.NT.Services]
+AddService = emusbk_bridge, %SPSVCINST_ASSOCSERVICE%, Bridge_Service_Inst
+
+[Bridge_Service_Inst]
+DisplayName    = %Bridge.DeviceDesc%
+ServiceType    = 1               ; SERVICE_KERNEL_DRIVER
+StartType      = 3               ; SERVICE_DEMAND_START
+ErrorControl   = 1               ; SERVICE_ERROR_NORMAL
+ServiceBinary  = %13%\emusbk_bridge.sys
+
+[SourceDisksNames]
+1 = %DiskId1%,,,""
+
+[SourceDisksFiles]
+emusbk_bridge.sys  = 1,,
+
+[Bridge_Device.NT.Wdf]
+KmdfService = emusbk_bridge, Bridge_wdfsect
+[Bridge_wdfsect]
+KmdfLibraryVersion = $KMDFVERSION$
+
+;
+; render interface
+;
+[Bridge_Device.I.Speaker]
+AddReg=Bridge_Device.I.Speaker.AddReg
+[Bridge_Device.I.Speaker.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Bridge.Render.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+
+;
+; capture interface
+;
+[Bridge_Device.I.Microphone]
+AddReg=Bridge_Device.I.Microphone.AddReg
+[Bridge_Device.I.Microphone.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%Bridge.Capture.szPname%
+HKR,EP\0,%PKEY_AudioEndpoint_Association%,,%KSNODETYPE_ANY%
+HKR,EP\0,%PKEY_AudioEndpoint_Supports_EventDriven_Mode%,0x00010001,0x1
+
+[Bridge_Device.NT.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,    %KSNAME_Speaker%,  Bridge_Device.I.Speaker
+AddInterface=%KSCATEGORY_RENDER%,   %KSNAME_Speaker%,  Bridge_Device.I.Speaker
+AddInterface=%KSCATEGORY_REALTIME%, %KSNAME_Speaker%,  Bridge_Device.I.Speaker
+
+AddInterface=%KSCATEGORY_AUDIO%,    %KSNAME_Microphone%, Bridge_Device.I.Microphone
+AddInterface=%KSCATEGORY_CAPTURE%,  %KSNAME_Microphone%, Bridge_Device.I.Microphone
+AddInterface=%KSCATEGORY_REALTIME%, %KSNAME_Microphone%, Bridge_Device.I.Microphone
+
+[Strings]
+; Must match DriverSettings.h (renderCircuitName / captureCircuitName).
+KSNAME_Speaker="Speaker0"
+KSNAME_Microphone="Microphone0"
+
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ProviderName = "Emu USB Audio Opensource Project"
+
+Proxy.CLSID         = "{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+KSCATEGORY_AUDIO    = "{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSCATEGORY_RENDER   = "{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_CAPTURE  = "{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_REALTIME = "{EB115FFC-10C8-4964-831D-6DCB02E6F23F}"
+
+KSNODETYPE_ANY      = "{00000000-0000-0000-0000-000000000000}"
+
+PKEY_AudioEndpoint_Association               = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},2"
+PKEY_AudioEndpoint_Supports_EventDriven_Mode = "{1DA5D803-D492-4EDD-8C23-E0C0FFEE7F0E},7"
+
+StdMfg = "Emu USB Audio Opensource Project"
+DiskId1 = "emusbk bridge installation disk"
+Bridge.DeviceDesc = "Emusbk Audio Bridge"
+
+Bridge.Render.szPname="Emusbk Audio Bridge Out"
+Bridge.Capture.szPname="Emusbk Audio Bridge In"

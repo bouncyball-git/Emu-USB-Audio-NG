@@ -1,0 +1,44 @@
+# compiled binaries / objects
+*.exe
+*.obj
+*.res
+*.ilk
+*.sys
+*.cat
+*.pdb
+*.dll
+*.lib
+*.exp
+
+# MSBuild / Visual Studio build trees
+x64/
+ARM64/
+Debug/
+Release/
+obj/
+*.tlog
+*.lastbuildstate
+*.cache
+*.user
+*.suo
+*.vcxproj.user
+
+# logs
+*.log
+
+# WPP trace
+*.tmh
+
+# The compiler's /analyze by-product
+*.nativecodeanalysis.xml
+
+# The Windows setup (windows/installer/build-installer.ps1): the staged
+# payload and the compiled setup exe
+windows/installer/stage/
+windows/installer/out/
+
+# meson build trees (linux/)
+linux/build*/
+
+# the Mac build tree (macos/Makefile)
+macos/build/

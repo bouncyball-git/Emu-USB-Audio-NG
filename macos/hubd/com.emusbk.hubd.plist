@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- emusbk-hubd under launchd (docs/macos-plan.md, steps 3b/3c).
+
+     Installed as /Library/LaunchDaemons/com.emusbk.hubd.plist: a DAEMON, so
+     its Mach service is in the system's namespace, where Core Audio's
+     driver helper (a system process) can look it up - a LaunchAgent's
+     service lives in the user's session, which the helper cannot see. It
+     RUNS AS THE USER (UserName): the boxes' settings are that user's
+     preferences, and the recorder writes that user's files.
+
+     @HUBD@ and @USER@ are filled in by the install script. MachServices
+     registers com.emusbk.hubd, and launchd starts hubd on the first
+     message to it as well as at load; KeepAlive brings it back after a
+     crash. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.emusbk.hubd</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@HUBD@</string>
+		<string>--stats=60</string>
+	</array>
+	<key>UserName</key>
+	<string>@USER@</string>
+	<key>MachServices</key>
+	<dict>
+		<key>com.emusbk.hubd</key>
+		<true/>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>StandardErrorPath</key>
+	<string>/tmp/emusbk-hubd.log</string>
+</dict>
+</plist>

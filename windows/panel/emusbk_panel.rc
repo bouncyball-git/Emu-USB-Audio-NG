@@ -1,0 +1,885 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// emusbk_panel.rc — Win32 dialog templates for the standalone launcher.
+
+#include <windows.h>
+#include <commctrl.h>
+#include "emusbk_panel_resource.h"
+// Single source of truth for version numbers — the About string below and
+// the VS_VERSION_INFO block both come from here, so they cannot drift
+// apart the way a hardcoded string does.
+#include "../../engine/emusbk_version.h"
+
+// This file is UTF-8 (em-dashes etc. in dialog text). Tell rc.exe so those
+// bytes compile to the correct Unicode glyphs instead of being mis-decoded
+// through the system ANSI codepage (which showed up as garbage in the dialog).
+#pragma code_page(65001)
+
+// =====================================================================
+// Side-by-side manifest — Common Controls v6 + Win10/11 supportedOS.
+// Resource ID 1 = CREATEPROCESS_MANIFEST_RESOURCE_ID (used by EXEs;
+// DLLs use ID 2). Type 24 = RT_MANIFEST.
+// =====================================================================
+1 24 "emusbk_panel.manifest"
+
+// =====================================================================
+// Application icon. Resource ID 1 (= IDI_APPICON) is the icon Windows
+// Explorer uses for the .exe file. Multi-resolution .ico contains
+// 16/24/32/48/64/128/256 sized images so the shell picks the best
+// match for each context (file list, taskbar, alt-tab, etc.).
+// =====================================================================
+IDI_APPICON ICON "emusbk_panel.ico"
+
+// =====================================================================
+// Version resource. The panel previously had none at all, so Explorer
+// and any installer saw a version-less exe — which the planned Inno
+// Setup package and the attested-signing step both care about.
+// =====================================================================
+#ifdef _DEBUG
+#  define EMUSBK_PANEL_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_PANEL_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_PANEL_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_PANEL_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_PANEL_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "emu-usb project"
+            VALUE "FileDescription",  "emusbk control panel and routing hub host"
+            VALUE "FileVersion",      EMUSBK_PANEL_VERSION_STR
+            VALUE "InternalName",     "emusbk_panel"
+            VALUE "OriginalFilename", "emusbk_panel.exe"
+            VALUE "ProductName",      "emusbk"
+            VALUE "ProductVersion",   EMUSBK_PANEL_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_PANEL_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+
+// =====================================================================
+// Main dialog: tab control on top, no buttons. Closing (X or Esc)
+// HIDES to the notification area — the panel hosts the routing hub, so
+// only Exit in the tray menu really quits.
+//
+// Window size is fixed; the pages scroll or adapt internally.
+// =====================================================================
+IDD_PANEL_MAIN DIALOGEX 0, 0, 560, 276
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Emusbk Control Panel"
+FONT 9, "Segoe UI"
+BEGIN
+    CONTROL  "", IDC_TAB, "SysTabControl32",
+             WS_TABSTOP | WS_CLIPSIBLINGS | TCS_TABS,
+             6, 6, 548, 264
+
+    // PRESETS, on the TAB STRIP rather than on a page.
+    //
+    // The whole routing and mixer setup is one thing, so its control
+    // belongs to the window and not to the Router tab: recalling a setup
+    // while looking at the Mixer or the Status pane is exactly when you
+    // want it. Sitting in the empty right-hand end of the tab strip
+    // costs no layout anywhere.
+    //
+    // LISTED AFTER THE TAB CONTROL on purpose - the dialog manager
+    // creates controls in template order and each new window goes to the
+    // top of the z-order, so these paint over the strip rather than
+    // under it.
+    //
+    // The combo is EDITABLE and does two jobs: picking an entry loads
+    // it, and typing a name then pressing save writes it. That is why
+    // there is no "Save as" - a name not already in the list IS a new
+    // preset, which is all Save as ever meant. There is no export or
+    // import either: a preset is a file in %APPDATA%\emusbk\Presets, so
+    // copying one in or out is Explorer's job. Right-click the combo to
+    // open that folder.
+    // The group is laid out FROM ITS RIGHT EDGE, so the delete button
+    // and the group frame on every page below it make one vertical line.
+    //
+    // Found in PIXELS, not dialog units, and by measuring the GROUP BOX
+    // WINDOW itself rather than computing where it ought to be. Both
+    // detours cost a pass: a page is RESIZED to fit the tab's display
+    // area, so its dialog units are not the main dialog's, and deriving
+    // the frame's edge from the page rect instead of asking the frame
+    // put this 6 px out.
+    LTEXT           "Presets:", IDC_STATIC, 405, 4, 31, 10
+    // EDITABLE, and the border that comes with it is accepted. A
+    // themed combo paints its own frame and there is no way to
+    // recolour or suppress it - the border is not WS_BORDER (none is
+    // asked for here), it is the visual style drawing the control, and
+    // the only way to stop that is to drop the theme, which swaps it
+    // for the classic sunken 3D edge. Building the same thing out of a
+    // borderless edit and a popup was tried and reverted.
+    //
+    // The `h` field is the DROPPED height; the closed box takes its
+    // height from the font, and is trimmed at run time with
+    // CB_SETITEMHEIGHT - see PresetShrinkCombo.
+    COMBOBOX        IDC_PRESET, 436, 2, 60, 200,
+                    CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_TABSTOP | WS_VSCROLL
+    // SQUARE, and the same height as the combo: 11 vertical DLU is the
+    // combo's 22 px box, and 14 horizontal DLU is the same 22 px, since
+    // a dialog unit is not square (measured: 2.00 px vertical, 1.61 px
+    // horizontal on this dialog). Sharing the y with the combo then puts
+    // every top and bottom edge on the same line by construction rather
+    // than by a nudge.
+    PUSHBUTTON      "", IDC_PRESET_LOAD, 499, 2, 14, 11
+    PUSHBUTTON      "", IDC_PRESET_SAVE, 514, 2, 14, 11
+    PUSHBUTTON      "", IDC_PRESET_DEL,  529, 2, 14, 11
+END
+
+// =====================================================================
+// Devices tab page: list of detected emusbk devices + refresh button.
+// =====================================================================
+IDD_PAGE_DEVICES DIALOGEX 0, 0, 540, 248
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX        " Detected devices (double-click to edit, right-click for more) ",
+                    IDC_STATIC, 4, 4, 532, 216
+    // MULTI-select: Forget and Reset are per-device actions people
+    // reasonably want to apply to several rows at once, and the row
+    // headers in the routing matrix already work that way.
+    CONTROL         "", IDC_DEVLIST, "SysListView32",
+                    LVS_REPORT | LVS_SHOWSELALWAYS |
+                    WS_BORDER | WS_TABSTOP | WS_VSCROLL,
+                    12, 18, 516, 196
+
+    // Edit / Forget / Dump descriptor / Reset moved to the right-click
+    // menu. They are per-row actions, so a row is the natural place to
+    // ask for them; as buttons they sat far from the row they acted on
+    // and spent most of their life greyed out.
+    PUSHBUTTON      "Refresh ASIO registrations",
+                    IDC_REFRESH_ASIO, 12, 226, 130, 16
+
+    // Off by default: the panel shows the names boxes were renamed to.
+    // Right-aligned to the list's right edge (12 + 516 = 528).
+    // 230, not the arithmetic centre 229 on the 16-high button (226..242):
+    // at 229 its glyph and text read a little high beside the button's
+    // label (owner, 2026-10-20).
+    AUTOCHECKBOX    "Show original names",
+                    IDC_SHOW_ORIG_NAMES, 440, 230, 88, 10, WS_TABSTOP
+
+    // AGGREGATE MEMBER ORDERING. Hidden unless exactly one member row
+    // is selected, because that is the only time they mean anything -
+    // and a button that appears with its subject is easier to connect
+    // to it than one that is permanently greyed.
+    //
+    // ALL THREE THE SAME WIDTH, and wider than the text needs. They are
+    // one control - "where in the order does this member sit" - so a row
+    // of equal rectangles reads as one thing, where a wide button beside
+    // two small ones reads as a button and two icons.
+    //
+    // SOLID TRIANGLES rather than the thin arrows this started with: at
+    // this size a hairline glyph reads as a speck.
+    //
+    // Right-aligned to the "Show original names" checkbox (ending 8 short
+    // of its 440), 2 apart.
+    PUSHBUTTON      "Master", IDC_AGG_MAKE_MASTER, 290, 226, 46, 16,
+                    NOT WS_VISIBLE
+    PUSHBUTTON      "▲", IDC_AGG_MOVE_UP, 338, 226, 46, 16,
+                    NOT WS_VISIBLE
+    PUSHBUTTON      "▼", IDC_AGG_MOVE_DOWN, 386, 226, 46, 16,
+                    NOT WS_VISIBLE
+END
+
+// =====================================================================
+// Routing tab page: matrix grid + add/delete-virtual buttons.
+//
+// IDC_MATRIX is a custom-window-class child registered at process start
+// (class name "EmusbkRoutingMatrix"). It owns its own WM_PAINT, click,
+// and scroll handling. The placeholder STATIC named here just reserves
+// space; the page-init code creates the real custom window over it.
+// =====================================================================
+IDD_PAGE_ROUTING DIALOGEX 0, 0, 540, 248
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX        " Routing matrix ",
+                    IDC_STATIC, 4, 4, 532, 216
+    CONTROL         "", IDC_MATRIX, "STATIC",
+                    SS_OWNERDRAW | SS_NOTIFY | WS_BORDER,
+                    12, 18, 516, 196
+
+    PUSHBUTTON      "Add endpoint",      IDC_ADD_VIRTUAL,  12, 226, 76, 16
+    PUSHBUTTON      "Rename endpoint",   IDC_REN_VIRTUAL,  94, 226, 80, 16, WS_DISABLED
+    PUSHBUTTON      "Delete endpoint",   IDC_DEL_VIRTUAL, 180, 226, 78, 16, WS_DISABLED
+    // The selected row's settings (owner, 2026-11-02), as its name's
+    // double-click: a Vasio's own page, a box's, an aggregate's.
+    PUSHBUTTON      "Open settings",     IDC_OPEN_SETTINGS, 264, 226, 66, 16, WS_DISABLED
+    // Far right, deliberately separated from the endpoint buttons:
+    // this one wipes every route, and it should not sit next to
+    // "Delete endpoint" where a mis-click costs the whole matrix.
+    // Whether routed hardware stays OPEN while nothing plays - a setting
+    // about routes, so it lives with them (moved from the Mixer tab, where
+    // it was "Reserve device when idle", 2026-10-20). The id keeps its
+    // mixer name: it is the same Mixer\HoldDevice value. Text 56 DLU
+    // measured + the box. Right after Open settings (ends 330), the gap
+    // a little wider than the buttons' 6 since this is not a button.
+    CONTROL         "Keep devices open",
+                    IDC_MIXER_HOLD_DEV, "Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 338, 229, 72, 10
+    PUSHBUTTON      "Reset routing",    IDC_RESET_ROUTING, 462, 226, 66, 16
+END
+
+// =====================================================================
+// Mixer tab page: one vertical channel strip per mixer member (drawn
+// by emusbk_panel_mixer.c over the IDC_MIXER_STRIPS placeholder), plus
+// the hub status line, the bus sample rate, and the device-hold option.
+// =====================================================================
+IDD_PAGE_MIXER DIALOGEX 0, 0, 540, 248
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    // No GROUPBOX here any more: the strips view draws its OWN two
+    // framed sections (" Channels " and " Master ") so the master can sit
+    // in a box of its own. A dialog group box could not do that — the
+    // child window paints over whatever is behind it, so its frame would
+    // have been erased wherever the two overlapped.
+    CONTROL         "", IDC_MIXER_STRIPS, "STATIC",
+                    SS_OWNERDRAW | SS_NOTIFY,
+                    4, 2, 532, 218
+
+    // Bare settings row — no group box. The live hub status that used to
+    // be framed here lives on the Status tab, so there is nothing left
+    // for a caption to introduce.
+    // SS_NOTIFY: without it a static gets no mouse messages, so a
+    // TTF_SUBCLASS tooltip attached to it would never appear.
+    //
+    // ONE ROW: the bus rate, the buffer targets (moved here from the
+    // Status tab, 2026-10-20), Filter by mix and the recorder. Text widths
+    // MEASURED (Segoe UI 9, 1 DLU = 1.75 px): "Bus sample rate:" 49,
+    // "Buffer targets:" 42, "input" 16, "output" 21, "Filter by mix" 37 +
+    // box, "00:00:00" 24 - each control below has room past its text.
+    LTEXT           "Bus sample rate:",
+                    IDC_MIXER_RATE_LABEL, 10, 228, 58, 10, SS_NOTIFY | SS_CENTERIMAGE
+    COMBOBOX        IDC_MIXER_RATE, 70, 226, 60, 120,
+                    CBS_DROPDOWNLIST | WS_TABSTOP
+    // Cushion targets: the bus's other setting, beside its rate. Two
+    // controls, not one: a capture ring ripples far harder than the
+    // MixerOut ring a destination reads, and one number measurably could
+    // not serve both. "targets", not "buffers": this is the occupancy the
+    // drift servo steers TOWARD (the Status tab's "Buffer / target"
+    // column), not the size of anything. SS_NOTIFY on the labels: a static
+    // without it gets no mouse messages, so its tooltip would never show.
+    LTEXT           "Buffer targets:", IDC_CUSHION_LABEL,
+                    140, 228, 48, 10, SS_NOTIFY | SS_CENTERIMAGE
+    LTEXT           "input", IDC_CUSHION_IN_LABEL,
+                    190, 228, 21, 10, SS_NOTIFY | SS_CENTERIMAGE
+    COMBOBOX        IDC_CUSHION_IN, 212, 226, 36, 80,
+                    CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    LTEXT           "output", IDC_CUSHION_OUT_LABEL,
+                    254, 228, 25, 10, SS_NOTIFY | SS_CENTERIMAGE
+    COMBOBOX        IDC_CUSHION_OUT, 280, 226, 36, 80,
+                    CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    // ("Reserve device when idle" was here; it is the Router tab's
+    // "Keep devices open" now - a setting about routes, 2026-10-20.)
+
+    // Recorder transport, right-aligned so it sits under the " Mix "
+    // box the strips child draws on the right-hand side. Captions are
+    // EMPTY here and set at run time (PageMixerProc): the glyphs are
+    // non-ASCII and rc.exe reads this file in the ANSI codepage, so a
+    // literal would arrive as mojibake. Same reason the About tab's
+    // version string is filled in code.
+    // Ordinary themed buttons — owner-draw was tried and looked far
+    // worse: hand-rolled chrome cannot match the system button, and
+    // GDI has no antialiasing so the circles came out jagged. The
+    // symbols stay font glyphs and only their COLOUR is ours, painted
+    // in NM_CUSTOMDRAW after Windows has drawn the real button.
+    //
+    // Captions are empty: the glyph is drawn in the custom-draw pass,
+    // so letting the theme also draw it would double-strike the same
+    // shape in two colours.
+    //
+    // Arm and Pause are TOGGLES — push-like checkboxes, so the latched
+    // state gets the native pressed look. BS_CHECKBOX, not
+    // BS_AUTOCHECKBOX: the hub owns the state, and an auto-checkbox
+    // would flip itself on click and then disagree whenever an
+    // operation was refused.
+    // Elapsed recorded time, right-aligned so it butts up against the
+    // transport rather than floating in the gap left of it.
+    CONTROL         "Filter by mix",
+                    IDC_MIXER_SHOW_MIX, "Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 326, 228, 60, 10
+    LTEXT           "--.--.--", IDC_MIXREC_TIME, 392, 228, 38, 10,
+                    SS_RIGHT | SS_NOTIFY
+    CONTROL         "", IDC_MIXREC_ARM,   "Button",
+                    BS_CHECKBOX | BS_PUSHLIKE | WS_TABSTOP, 434, 225, 24, 14
+    PUSHBUTTON      "", IDC_MIXREC_REC,   460, 225, 24, 14
+    CONTROL         "", IDC_MIXREC_PAUSE, "Button",
+                    BS_CHECKBOX | BS_PUSHLIKE | WS_TABSTOP, 486, 225, 24, 14
+    PUSHBUTTON      "", IDC_MIXREC_STOP,  512, 225, 24, 14
+    // The rate-behaviour note is the bus-rate combo's tooltip now (see
+    // PageMixerProc). As a label it only had room for one sentence, and
+    // the sentence that fitted was wrong about which side goes silent.
+END
+
+// =====================================================================
+// Status tab page: everything live, in one scrollable pane.
+//
+// A read-only multiline EDIT with a vertical scrollbar, NOT a static
+// label. The hub status outgrew the fixed 20-unit LTEXT on the Mixer
+// page and was clipped with no scrollbar and no sign anything was
+// missing — the worst way for a diagnostic to fail, since it looks
+// like the information simply is not there.
+// =====================================================================
+IDD_PAGE_STATUS DIALOGEX 0, 0, 540, 248
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    // The frame wraps the READOUT only, ending just under the text pane.
+    // The controls below it act on the mixer and on the display — not on
+    // the status text — so enclosing them made the caption claim things
+    // it does not cover.
+    GROUPBOX        " Live status ",
+                    IDC_STATIC, 4, 2, 532, 222
+    // RICHEDIT50W, not EDITTEXT: a plain edit paints every character in
+    // one colour, and this pane wants headings, data and faults to read
+    // differently at a glance. Msftedit.dll must be loaded before the
+    // dialog is created or the control silently fails to appear.
+    CONTROL         "", IDC_STATUS_TEXT, "RICHEDIT50W",
+                    ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL |
+                    WS_VSCROLL | WS_BORDER | NOT WS_TABSTOP,
+                    10, 14, 520, 204
+    // (The mixer's buffer targets were here; they moved to the Mixer tab,
+    // beside the bus rate they belong with - 2026-10-20.)
+    //
+    // Load profiling: it changes what the hub DOES - it starts and stops
+    // the measurement itself - so it sits with the settings, apart from
+    // the pause button, which only changes what you SEE.
+    //
+    // Width is MEASURED: 37 DLU of text plus 17 for the box. Sizing a
+    // checkbox from its text plus ~12 has already clipped a label on
+    // this page once.
+    //
+    // One DLU HIGHER than the labels beside it, and that is deliberate.
+    // The rect here is exactly the LTEXT rect (measured - both 20 px),
+    // but a static draws its text at the TOP of its rect while a button
+    // centres text AND glyph in its own, so identical rects render 2-3
+    // px apart. Vertical DLU is 2 px on this dialog, so one DLU up puts
+    // the centred text on the statics' top-aligned text.
+    //
+    // BS_TOP was tried and is wrong: it aligns the text but lifts the
+    // GLYPH to the rect edge, so the box no longer sits with its own
+    // label. The two must move together, which means moving the rect.
+    // (Row order, 2026-10-20: the hub service first, then Show load, and
+    // on the right Notifications... beside the pause button.)
+    // Centred on the 14-DLU buttons (230..244, middle 237): a 10-high
+    // checkbox centres its own glyph and text, so it starts at 232.
+    CONTROL         "Show load", IDC_STATUS_LOAD, "Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 206, 232, 56, 10
+
+    // The hub SERVICE, which the pane above describes: the panel never
+    // hosts the hub, so these act on emusbk_hubd.exe itself. First on the
+    // row - it is what everything in the pane depends on. Buttons 14 DLU
+    // high on the pause button's line; the label on the text line of its
+    // row. SS_NOTIFY: its tooltip (the pid) needs the mouse messages a
+    // plain static never receives. Coloured by state in PageStatusProc.
+    // The buttons' own rect and SS_CENTERIMAGE: a static draws text at
+    // the TOP of its rect, so a shorter label sat high next to them.
+    LTEXT           "Hub service:", IDC_STATUS_SVC_LABEL, 10, 230, 44, 14,
+                    SS_NOTIFY | SS_CENTERIMAGE
+    PUSHBUTTON      "Start",   IDC_STATUS_SVC_START,    56, 230, 44, 14
+    PUSHBUTTON      "Restart", IDC_STATUS_SVC_RESTART, 104, 230, 44, 14
+    PUSHBUTTON      "Stop",    IDC_STATUS_SVC_STOP,    152, 230, 44, 14
+
+    // The panel's own record of every tray notice (Windows does not keep
+    // them): opens the Recent notices window. Beside the pause button,
+    // with the other things that change what you SEE. Text 44 DLU measured,
+    // + 12 each side (8 looked tight beside Start/Restart/Stop).
+    // "Notifications", not "Show log": a "Show l..." beside "Show load" is a
+    // misclick waiting to happen, and "log" reads as a debug log.
+    PUSHBUTTON      "Notifications...", IDC_STATUS_NOTICES, 434, 230, 68, 14
+
+    // Bottom right, away from the buffer controls: it changes what you
+    // SEE, not what the mixer does, so it should not read as one more
+    // setting. Its right edge is flush with the status pane above it —
+    // both end at 430 — so that column reads as one edge rather than two
+    // that nearly agree. Owner-drawn via NM_CUSTOMDRAW: the glyphs are
+    // GDI shapes, so they need no font and cannot render as a missing
+    // character.
+    PUSHBUTTON      "", IDC_STATUS_PAUSE, 506, 230, 24, 14
+END
+
+// =====================================================================
+// About tab page: launcher metadata.
+// =====================================================================
+IDD_PAGE_ABOUT DIALOGEX 0, 0, 540, 248
+STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
+FONT 9, "Segoe UI"
+BEGIN
+    // EMPTY and set at run time: the copyright sign is non-ASCII, and a
+    // byte escape here is not valid UTF-8 under code_page(65001) - it
+    // rendered as a replacement glyph. Filled by AboutFill.
+    // Github under Project, as TWO CONTROLS at the same 10-unit pitch
+    // the third-party entries use. One control with a line break would
+    // instead give whatever leading the font asks for, which is a
+    // different gap from every other stacked pair on this page.
+    LTEXT           "Project:", IDC_ABOUT_H_PROJ,   12, 12,  30, 10
+    LTEXT           "",         IDC_ABOUT_PROJECT,   44, 12, 484, 10
+    LTEXT           "Github:",  IDC_ABOUT_H_GITHUB,  12, 22,  30, 10
+    LTEXT           "",         IDC_ABOUT_GITHUB,    44, 22, 150, 10, SS_NOTIFY
+
+    // Heads the VERSION TABLE below, not the page - which is why it sits
+    // under the project line rather than above it, and close to the rows
+    // it heads rather than centred in the gap.
+    LTEXT           "Emusbk Suite",
+                    IDC_ABOUT_TITLE, 12, 40, 260, 12
+
+    // Three columns, each its own control at a fixed x: a right-aligned
+    // label, then the FILE, then its version. Padding one string with
+    // spaces cannot align anything here - this page is Segoe UI, a
+    // PROPORTIONAL font, where a space is not the width of a digit and
+    // every row would land somewhere different.
+    //
+    // The filename is not decoration. Three of the five are found
+    // INDIRECTLY - a loaded module and two service binaries - so naming
+    // the file is the only way the page says which one it actually read.
+    LTEXT           "Filename", IDC_ABOUT_H_FILE,  68, 54, 76, 10
+    RTEXT           "Size",     IDC_ABOUT_H_SIZE, 150, 54, 30, 10
+    LTEXT           "Date",     IDC_ABOUT_H_DATE, 190, 54, 60, 10
+    LTEXT           "Version",  IDC_ABOUT_H_VER,  258, 54, 44, 10
+
+    RTEXT           "Control panel:", IDC_ABOUT_L_PANEL,  12, 67, 50, 10
+    LTEXT           "", IDC_ABOUT_F_PANEL,      68, 67, 76, 10
+    RTEXT           "", IDC_ABOUT_S_PANEL,     150, 67, 30, 10
+    LTEXT           "", IDC_ABOUT_D_PANEL,     190, 67, 60, 10
+    LTEXT           "", IDC_ABOUT_V_PANEL,     258, 67, 80, 10
+    RTEXT           "Hub service:",   IDC_ABOUT_L_HUBD,  12, 78, 50, 10
+    LTEXT           "", IDC_ABOUT_F_HUBD,       68, 78, 76, 10
+    RTEXT           "", IDC_ABOUT_S_HUBD,      150, 78, 30, 10
+    LTEXT           "", IDC_ABOUT_D_HUBD,      190, 78, 60, 10
+    LTEXT           "", IDC_ABOUT_V_HUBD,      258, 78, 80, 10
+    RTEXT           "Node helper:",   IDC_ABOUT_L_HELPER,  12, 89, 50, 10
+    LTEXT           "", IDC_ABOUT_F_HELPER,     68, 89, 76, 10
+    RTEXT           "", IDC_ABOUT_S_HELPER,    150, 89, 30, 10
+    LTEXT           "", IDC_ABOUT_D_HELPER,    190, 89, 60, 10
+    LTEXT           "", IDC_ABOUT_V_HELPER,    258, 89, 80, 10
+    RTEXT           "ASIO driver:",   IDC_ABOUT_L_ASIO,  12, 100, 50, 10
+    LTEXT           "", IDC_ABOUT_F_ASIO,       68, 100, 76, 10
+    RTEXT           "", IDC_ABOUT_S_ASIO,      150, 100, 30, 10
+    LTEXT           "", IDC_ABOUT_D_ASIO,      190, 100, 60, 10
+    LTEXT           "", IDC_ABOUT_V_ASIO,      258, 100, 80, 10
+    RTEXT           "Bridge driver:", IDC_ABOUT_L_BRIDGE,  12, 111, 50, 10
+    LTEXT           "", IDC_ABOUT_F_BRIDGE,     68, 111, 76, 10
+    RTEXT           "", IDC_ABOUT_S_BRIDGE,    150, 111, 30, 10
+    LTEXT           "", IDC_ABOUT_D_BRIDGE,    190, 111, 60, 10
+    LTEXT           "", IDC_ABOUT_V_BRIDGE,    258, 111, 80, 10
+    RTEXT           "USB transport:", IDC_ABOUT_L_SYS,  12, 122, 50, 10
+    LTEXT           "", IDC_ABOUT_F_SYS,        68, 122, 76, 10
+    RTEXT           "", IDC_ABOUT_S_SYS,       150, 122, 30, 10
+    LTEXT           "", IDC_ABOUT_D_SYS,       190, 122, 60, 10
+    LTEXT           "", IDC_ABOUT_V_SYS,       258, 122, 80, 10
+    // The Netplay (a Vaux's far side on another computer), a component
+    // the suite's setup may leave out. Hidden unless one is found -
+    // running, beside the panel, or installed by its own retired setup -
+    // so a machine without it shows no "not installed" row.
+    RTEXT           "Netplay:",       IDC_ABOUT_L_NETPLAY, 12, 133, 50, 10
+    LTEXT           "", IDC_ABOUT_F_NETPLAY,    68, 133, 76, 10
+    RTEXT           "", IDC_ABOUT_S_NETPLAY,   150, 133, 30, 10
+    LTEXT           "", IDC_ABOUT_D_NETPLAY,   190, 133, 60, 10
+    LTEXT           "", IDC_ABOUT_V_NETPLAY,   258, 133, 80, 10
+    // The ASIO helper, the last row (owner, 2026-12-09): moved up into the
+    // Netplay's place at run time when that row is hidden (AboutFill).
+    RTEXT           "ASIO helper:",   IDC_ABOUT_L_ASIOHELPER, 12, 144, 50, 10
+    LTEXT           "", IDC_ABOUT_F_ASIOHELPER,  68, 144, 76, 10
+    RTEXT           "", IDC_ABOUT_S_ASIOHELPER, 150, 144, 30, 10
+    LTEXT           "", IDC_ABOUT_D_ASIOHELPER, 190, 144, 60, 10
+    LTEXT           "", IDC_ABOUT_V_ASIOHELPER, 258, 144, 80, 10
+
+    // ONE CONTROL PER ENTRY, at a 10-unit pitch - a shade tighter than
+    // the 11 the version rows use. A single multi-line static cannot do
+    // this: its only spacing lever is a blank line, which is a whole line
+    // and read as far too airy. The price is that an entry which ever
+    // wrapped would be clipped rather than reflowed, so each is kept to
+    // one line at this width.
+    LTEXT           "Third-party code:",
+                    IDC_ABOUT_LICENSES, 12, 164, 516, 10
+    LTEXT           "", IDC_ABOUT_L1,   20, 178, 508, 10
+    LTEXT           "", IDC_ABOUT_L2,   20, 188, 508, 10
+    LTEXT           "", IDC_ABOUT_L3,   20, 198, 508, 10
+    LTEXT           "", IDC_ABOUT_L4,   20, 208, 508, 10
+
+    // Anchored to the bottom-right at run time, in PageAboutProc's
+    // WM_SIZE. It cannot be done here: the tab stretches each page to the
+    // tab's content area but leaves the controls at their template
+    // coordinates, so a button placed at the bottom of a 216-unit
+    // template would sit in the middle of a taller page.
+    PUSHBUTTON      "&Help", IDC_ABOUT_HELP, 378, 212, 50, 14
+END
+
+// =====================================================================
+// Add-virtual modal dialog. Tiny — just an edit + OK / Cancel.
+// =====================================================================
+// =====================================================================
+// Rename dialog. Reuses IDC_NAME_EDIT so the same validation helper
+// applies; no Count field — rename is inherently one endpoint.
+// =====================================================================
+// =====================================================================
+// Aggregate devices: name it, and say which member carries the clock.
+// =====================================================================
+IDD_DLG_AGGREGATE DIALOGEX 0, 0, 260, 206
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Aggregate devices"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Name", IDC_STATIC, 10, 10, 240, 10
+    EDITTEXT        IDC_AGG_NAME, 10, 22, 240, 14, ES_AUTOHSCROLL
+
+    // The list's order IS the channel order; the buttons beside it move
+    // the selected member. The Master Clock column is a radio per row,
+    // drawn as state images by AggregateDlgProc.
+    LTEXT           "Members", IDC_STATIC, 10, 44, 240, 10
+    CONTROL         "", IDC_AGG_MEMBERS, "SysListView32",
+                    LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS |
+                    LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,
+                    10, 56, 208, 64
+    PUSHBUTTON      "▲", IDC_AGG_DLG_UP,   224, 56, 26, 16
+    PUSHBUTTON      "▼", IDC_AGG_DLG_DOWN, 224, 76, 26, 16
+
+    LTEXT           "Clock source", IDC_STATIC, 10, 130, 60, 10
+    AUTORADIOBUTTON "Hardware", IDC_AGG_CLK_HW, 74, 129, 60, 10,
+                    WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "Software", IDC_AGG_CLK_SW, 138, 129, 60, 10
+
+    // What the chosen clock needs (the cabling) or why Hardware is not
+    // offered. Text set by AggregateDlgProc.
+    LTEXT           "", IDC_AGG_SYNC_NOTE, 10, 144, 240, 32
+
+    DEFPUSHBUTTON   "OK",     IDOK,     145, 184, 50, 16, WS_GROUP
+    PUSHBUTTON      "Cancel", IDCANCEL, 200, 184, 50, 16
+END
+
+// "Calibrate latency" (emusbk_panel_latcal.c). The text of IDC_LATCAL_INFO is
+// set by the code, which names the box.
+IDD_DLG_LATCAL DIALOGEX 0, 0, 340, 262
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Calibrate latency"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "", IDC_LATCAL_INFO, 10, 8, 320, 50
+    LTEXT           "Input 1 level:", IDC_STATIC, 10, 64, 56, 10
+    LTEXT           "-", IDC_LATCAL_LEVEL, 68, 64, 262, 10
+    CONTROL         "", IDC_LATCAL_LIST, "SysListView32",
+                    LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,
+                    10, 80, 320, 136
+    LTEXT           "", IDC_LATCAL_MSG, 10, 220, 320, 12
+    DEFPUSHBUTTON   "Start",          IDC_LATCAL_GO,    10,  238, 60, 16
+    PUSHBUTTON      "Save",           IDC_LATCAL_SAVE,  75,  238, 60, 16
+    PUSHBUTTON      "Reset to model", IDC_LATCAL_RESET, 140, 238, 70, 16
+    PUSHBUTTON      "Close",          IDCANCEL,         270, 238, 60, 16
+END
+
+// "Update firmware..." (emusbk_panel_fwupdate.c). The text of IDC_FW_INFO is
+// set by the code, which names the box.
+IDD_DLG_FWUPDATE DIALOGEX 0, 0, 320, 222
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Update firmware"
+FONT 9, "Segoe UI"
+BEGIN
+    CTEXT           "", IDC_FW_INFO, 10, 8, 300, 58
+    LTEXT           "Firmware file:", IDC_STATIC, 10, 70, 120, 10
+    EDITTEXT        IDC_FW_FILE, 10, 82, 244, 14, ES_AUTOHSCROLL | ES_READONLY
+    PUSHBUTTON      "Browse...", IDC_FW_BROWSE, 260, 82, 50, 14
+    LTEXT           "", IDC_FW_IMAGE, 10, 102, 300, 20
+    LTEXT           "", IDC_FW_CURRENT, 10, 126, 300, 10
+    CONTROL         "", IDC_FW_PROGRESS, "msctls_progress32", WS_BORDER, 10, 144, 300, 12
+    LTEXT           "", IDC_FW_MSG, 10, 162, 300, 30
+    DEFPUSHBUTTON   "Update", IDC_FW_GO, 10, 200, 60, 16
+    PUSHBUTTON      "Close",  IDCANCEL, 250, 200, 60, 16
+END
+
+// "Output delay..." (emusbk_panel_delay.c). Texts that carry a degree sign
+// or the box's name are set by the code.
+IDD_DLG_OUTDELAY DIALOGEX 0, 0, 300, 200
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Output delay"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "", IDC_DLY_INFO, 10, 8, 280, 20
+    AUTORADIOBUTTON "Time", IDC_DLY_MODE_TIME, 10, 37, 100, 12, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "Time-align speakers", IDC_DLY_MODE_LISTEN, 10, 55, 100, 12
+    LTEXT           "Delay:", IDC_DLY_VALUE_LBL, 120, 39, 80, 10
+    EDITTEXT        IDC_DLY_VALUE, 202, 36, 56, 14, ES_AUTOHSCROLL | WS_GROUP
+    LTEXT           "ms", IDC_DLY_UNIT, 262, 39, 28, 10
+    LTEXT           "Distance:", IDC_DLY_DIST_LBL, 120, 57, 80, 10
+    EDITTEXT        IDC_DLY_DIST, 202, 54, 56, 14, ES_AUTOHSCROLL
+    LTEXT           "", IDC_DLY_DIST_UNIT, 262, 57, 28, 10
+    LTEXT           "", IDC_DLY_RESULT, 10, 76, 280, 36
+    GROUPBOX        "For every box", IDC_STATIC, 10, 116, 280, 42
+    LTEXT           "Units:", IDC_STATIC, 20, 134, 26, 10
+    COMBOBOX        IDC_DLY_UNITS, 48, 132, 74, 60, CBS_DROPDOWNLIST | WS_TABSTOP
+    LTEXT           "Room temperature:", IDC_STATIC, 134, 134, 68, 10
+    EDITTEXT        IDC_DLY_TEMP, 204, 132, 40, 14, ES_AUTOHSCROLL
+    LTEXT           "", IDC_DLY_TEMPUNIT, 248, 134, 30, 10
+    PUSHBUTTON      "Reset", IDC_DLY_CLEAR, 10, 174, 60, 16
+    DEFPUSHBUTTON   "OK", IDOK, 172, 174, 56, 16
+    PUSHBUTTON      "Cancel", IDCANCEL, 234, 174, 56, 16
+END
+
+// "Notifications..." (Status tab): every tray notice the panel showed,
+// newest first, full text. A plain multiline EDIT wraps by itself (no
+// ES_AUTOHSCROLL), and read-only it still selects and copies. Filled by
+// NoticesDlgProc (emusbk_panel_tray.c).
+IDD_DLG_NOTICES DIALOGEX 0, 0, 380, 240
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Notifications"
+FONT 9, "Segoe UI"
+BEGIN
+    EDITTEXT        IDC_NOTICES_TEXT, 8, 8, 364, 200,
+                    ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_BORDER
+    // 14 DLU high, the Status tab's button height.
+    PUSHBUTTON      "Clear", IDC_NOTICES_CLEAR, 8, 217, 50, 14
+    DEFPUSHBUTTON   "Close", IDCANCEL, 322, 217, 50, 14
+END
+
+IDD_DLG_REN_VIRTUAL DIALOGEX 0, 0, 236, 96
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Rename endpoint"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Endpoint name",
+                    IDC_STATIC,    10, 10, 216, 10
+    EDITTEXT        IDC_NAME_EDIT, 10, 24, 216, 14, ES_AUTOHSCROLL
+    LTEXT           "Routing and mixer settings follow the new name.",
+                    IDC_STATIC,    10, 46, 216, 10
+    LTEXT           "A DAW project that selected this endpoint by its old name will lose that assignment.",
+                    IDC_STATIC,    10, 58, 216, 20
+    DEFPUSHBUTTON   "OK",          IDOK,     121, 74, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 74, 50, 16
+END
+
+IDD_DLG_REN_DEVICE DIALOGEX 0, 0, 236, 104
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Rename device"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Name in this panel",
+                    IDC_STATIC,    10, 10, 216, 10
+    EDITTEXT        IDC_NAME_EDIT, 10, 24, 216, 14, ES_AUTOHSCROLL
+    LTEXT           "",
+                    IDC_RENDEV_NOTE, 10, 46, 216, 20
+    LTEXT           "Leave it empty to go back to that name.",
+                    IDC_STATIC,    10, 66, 216, 10
+    DEFPUSHBUTTON   "OK",          IDOK,     121, 82, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 82, 50, 16
+END
+
+IDD_DLG_ADD_VIRTUAL DIALOGEX 0, 0, 236, 140
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Add endpoint"
+FONT 9, "Segoe UI"
+BEGIN
+    // TYPE first, because it changes what every field below MEANS - the
+    // default name, the ceiling on Count, and whether the thing created
+    // is an ASIO driver or a Windows audio endpoint.
+    LTEXT           "Type",
+                    IDC_TYPE_LABEL, 10, 10, 120, 10
+    COMBOBOX        IDC_TYPE_COMBO, 10, 22, 130, 80,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    // Short labels: what each field is FOR moved to the notes below,
+    // one line each. Spelled out up here it set the dialog's whole width
+    // for a sentence nobody rereads.
+    LTEXT           "Endpoint name",
+                    IDC_STATIC,    10, 46, 120, 10
+    LTEXT           "Count",
+                    IDC_AMOUNT_LABEL, 146, 46, 40, 10
+    EDITTEXT        IDC_NAME_EDIT, 10, 60, 130, 14, ES_AUTOHSCROLL
+    // ES_NUMBER: digits only, so the count cannot arrive as text that
+    // then has to be rejected after the fact.
+    EDITTEXT        IDC_AMOUNT_EDIT, 146, 60, 26, 14, ES_NUMBER | ES_AUTOHSCROLL
+    // "of N available" — filled at run time, and placed HERE rather than
+    // in the label or a footnote so the limit sits beside the field it
+    // limits. As "max N" next to the name box it read as a limit on that
+    // NAME, which is not what it counts.
+    LTEXT           "", IDC_AMOUNT_AVAIL, 176, 62, 54, 10
+
+    // One note per field, each named, so it is obvious which control the
+    // sentence belongs to.
+    LTEXT           "", IDC_AMOUNT_HINT,  10, 82, 216, 10
+    // Live preview, filled at run time — the names themselves, rather
+    // than a sentence describing how they get built.
+    LTEXT           "", IDC_AMOUNT_HINT2, 10, 94, 216, 20
+
+    DEFPUSHBUTTON   "OK",          IDOK,     121, 118, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 118, 50, 16
+END
+
+// A VASIO'S OWN SETTINGS (owner, 2026-11-02): opened by a DAW's ASIO
+// settings button, the Router row's name (double-click) and Open settings
+// (emusbk_panel_endpoints.c, EndpointSettingsOpen).
+IDD_DLG_EP_SETTINGS DIALOGEX 0, 0, 250, 128
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Endpoint settings"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Buffer size",
+                    IDC_STATIC,       10, 12, 60, 10
+    COMBOBOX        IDC_EPS_BUFFER,   74, 10, 166, 120,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "Offer only this size to programs",
+                    IDC_EPS_FORCE, "Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP, 74, 28, 166, 10
+    LTEXT           "", IDC_EPS_INFO, 10, 48, 230, 20
+    LTEXT           "", IDC_EPS_NOTE, 10, 72, 230, 28
+    PUSHBUTTON      "Apply",       IDC_DLG_APPLY,  80, 104, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "OK",          IDOK,     135, 104, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 190, 104, 50, 16
+END
+
+// A VAUX (docs/vaux-plan.md): its far side - a device of this computer, or
+// a Netplay on another one - both ways: its column plays on the far side's
+// output, its row is the far side's input. Opened by "Add endpoint" with the
+// type Vaux, and by "Edit endpoint" on a Vaux (emusbk_panel_vaux.c).
+IDD_DLG_VAUX DIALOGEX 0, 0, 280, 294
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Vaux"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Endpoint name",
+                    IDC_STATIC,       10, 10, 150, 10
+    EDITTEXT        IDC_NP_NAME,      10, 22, 150, 14, ES_AUTOHSCROLL
+
+    // THE FAR SIDE (owner, 2026-12-05: one per Vaux, item 7): a device of
+    // this computer, or a Netplay on another one. The address row below is
+    // the Netplay's alone, greyed for a device here.
+    LTEXT           "Far side",
+                    IDC_STATIC,       10, 44, 150, 10
+    COMBOBOX        IDC_NP_MODE,      10, 56, 260, 60,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    LTEXT           "Address or Net/Mask",
+                    IDC_NP_HOST_LBL,  10, 76, 102, 10
+    LTEXT           "Port",
+                    IDC_NP_PORT_LBL, 116, 76, 34, 10
+    EDITTEXT        IDC_NP_HOST,      10, 88, 102, 14, ES_AUTOHSCROLL
+    EDITTEXT        IDC_NP_PORT,     116, 88, 34, 14, ES_NUMBER | ES_AUTOHSCROLL
+    PUSHBUTTON      "Find endpoints", IDC_NP_FIND, 154, 87, 56, 16
+    // SCAN NETWORK (2026-12-08, the Mac's too): every Netplay and listening
+    // hub on the network typed as the address (192.168.1.0/24 - only then is
+    // it on; an address turns Find endpoints on instead), into the drop-down
+    // below - the dialog keeps its size however many answer. Picking one
+    // fills the address and the port and lists what it offers. Hidden while
+    // listening.
+    PUSHBUTTON      "Scan network",   IDC_NP_SCAN, 214, 87, 56, 16
+    // LISTENING (item 8): the address row hidden, this in its place - the
+    // hub's one port and allowed list, for every listening Vaux.
+    PUSHBUTTON      "Port and allowed computers...", IDC_NP_LISTEN, 10, 87, 150, 16,
+                    NOT WS_VISIBLE | WS_TABSTOP
+
+    LTEXT           "Listening hosts found",
+                    IDC_NP_FOUND_LBL, 10, 106, 260, 10
+    COMBOBOX        IDC_NP_FOUND,     10, 118, 260, 120,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    LTEXT           "Output (what its column plays)",
+                    IDC_STATIC,       10, 138, 260, 10
+    COMBOBOX        IDC_NP_OUTPUT,    10, 150, 260, 120,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Input (what its row receives)",
+                    IDC_STATIC,       10, 170, 260, 10
+    COMBOBOX        IDC_NP_INPUT,     10, 182, 260, 120,
+                    CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "", IDC_NP_STATUS, 10, 202, 260, 20
+
+    LTEXT           "Latency (ms)",
+                    IDC_STATIC,       10, 228, 60, 10
+    EDITTEXT        IDC_NP_LATENCY,   74, 226, 30, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT           "Blank: the default (20 ms).",
+                    IDC_STATIC,      110, 228, 160, 10
+
+    LTEXT           "", IDC_NP_NOTE,  10, 248, 260, 20
+
+    PUSHBUTTON      "Apply",       IDC_DLG_APPLY, 110, 272, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "OK",          IDOK,     165, 272, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 220, 272, 50, 16
+END
+
+// THE HUB'S LISTENING (item 8, owner 2026-12-06): ONE port and ONE allowed
+// list for every listening Vaux. Opened by "Port and allowed computers..."
+// in a listening Vaux's settings (emusbk_panel_vaux.c). The list works as
+// the Netplay's own does.
+IDD_DLG_VAUX_LISTEN DIALOGEX 0, 0, 262, 246
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Listening Vauxes - port and allowed computers"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "The port this computer's audio service listens on, TCP and UDP, for all its listening Vauxes. The other computer's Vaux sets the same port.",
+                    IDC_STATIC,        7, 7, 248, 18
+    EDITTEXT        IDC_VXL_PORT,      7, 28, 50, 14, ES_NUMBER | ES_AUTOHSCROLL
+    LTEXT           "", IDC_VXL_PORT_HINT, 63, 31, 190, 10
+    LTEXT           "Only these computers may connect. This computer always may.",
+                    IDC_STATIC,        7, 50, 248, 10
+    LISTBOX         IDC_VXL_LIST,      7, 62, 182, 90,
+                    LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+    PUSHBUTTON      "Remove", IDC_VXL_REMOVE, 195, 62, 60, 15, WS_DISABLED
+    LTEXT           "An address (192.168.1.20) or a network (192.168.1.0/24):",
+                    IDC_STATIC,        7, 158, 248, 10
+    EDITTEXT        IDC_VXL_ADDR,      7, 170, 182, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Add", IDC_VXL_ADD, 195, 170, 60, 15, WS_DISABLED
+    LTEXT           "", IDC_VXL_NOTE,  7, 188, 248, 28
+    PUSHBUTTON      "Apply",       IDC_DLG_APPLY,  90, 224, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "OK",          IDOK,     145, 224, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 200, 224, 50, 16
+END
+
+// A BRIDGE'S OWN SETTINGS (owner, 2026-12-05): its speaker and its mic -
+// Windows' rate against where the audio goes, who uses it, a buffer each,
+// and Windows' own Sound page. Opened by the Router's name (double-click)
+// and Open settings (emusbk_panel_bridgeset.c, BridgeSettingsOpen). The two
+// info texts are filled, and refreshed once a second, by the page.
+IDD_DLG_BRIDGE_SETTINGS DIALOGEX 0, 0, 300, 282
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Bridge settings"
+FONT 9, "Segoe UI"
+BEGIN
+    GROUPBOX        "Speaker", IDC_BRS_PLAY_HDR, 6, 4, 288, 112
+    LTEXT           "", IDC_BRS_PLAY_INFO, 14, 16, 272, 60
+    LTEXT           "Playback buffer",
+                    IDC_STATIC,       14, 83, 60, 10
+    COMBOBOX        IDC_BRS_PLAY,     76, 81, 64, 120,
+                    CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "ms, or Auto",
+                    IDC_STATIC,      144, 83, 56, 10
+    PUSHBUTTON      "Speaker in Windows...", IDC_BRS_PLAY_WIN, 204, 80, 82, 15
+    LTEXT           "Straight to an interface. Into the mixer, the Mixer tab's Input target holds it.",
+                    IDC_STATIC,       14, 100, 272, 10
+
+    GROUPBOX        "Mic", IDC_BRS_REC_HDR, 6, 120, 288, 112
+    LTEXT           "", IDC_BRS_REC_INFO, 14, 132, 272, 60
+    LTEXT           "Recording buffer",
+                    IDC_STATIC,       14, 199, 60, 10
+    COMBOBOX        IDC_BRS_REC,      76, 197, 64, 120,
+                    CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "ms, or Auto",
+                    IDC_STATIC,      144, 199, 56, 10
+    PUSHBUTTON      "Mic in Windows...", IDC_BRS_REC_WIN, 204, 196, 82, 15
+    LTEXT           "Behind whatever feeds the mic: the mixer, an interface or an endpoint.",
+                    IDC_STATIC,       14, 216, 272, 10
+
+    LTEXT           "", IDC_BRS_NOTE,  6, 238, 288, 20
+    PUSHBUTTON      "Apply",       IDC_DLG_APPLY, 134, 262, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "OK",          IDOK,     189, 262, 50, 16
+    PUSHBUTTON      "Cancel",      IDCANCEL, 244, 262, 50, 16
+END
+
+// =====================================================================
+// A box's (or an aggregate's) settings page - the ASIO driver's own dialog
+// until the suite split's step 5b, now the panel's (emusbk_settings_page.cpp).
+// =====================================================================
+#include "emusbk_settings_page.rc"

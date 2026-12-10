@@ -1,0 +1,14 @@
+#!/bin/sh
+# Copyright (C) 2026 bouncyball
+# Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# preinstall (Routing) - before the payload lands: stop what an older install runs, so
+# its files can be replaced (docs/macos-plan.md, step 6).
+launchctl bootout system/com.emusbk.hubd 2>/dev/null || true
+user=$(stat -f%Su /dev/console 2>/dev/null)
+if [ -n "$user" ] && [ "$user" != root ] && [ "$user" != loginwindow ]; then
+    launchctl bootout "gui/$(id -u "$user")/com.emusbk.panel" 2>/dev/null || true
+fi
+pkill -x emusbk-panel 2>/dev/null || true
+exit 0

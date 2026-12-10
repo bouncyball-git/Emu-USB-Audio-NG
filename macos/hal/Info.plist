@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The emusbk HAL plug-in (macos/hal/emusbk_hal.c). Installed as
+     /Library/Audio/Plug-Ins/HAL/emusbk.driver; the factory UUID is ours
+     alone, the type UUID is kAudioServerPlugInTypeUUID. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>emusbk</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.emusbk.hal</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>emusbk</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1</string>
+	<key>CFBundleVersion</key>
+	<string>0.1</string>
+	<key>CFPlugInFactories</key>
+	<dict>
+		<key>7DC77413-098D-463C-99B2-1AD0C43EC5CB</key>
+		<string>EmusbkHalFactory</string>
+	</dict>
+	<!-- The driver helper is sandboxed: this is what lets the plug-in look
+	     up hubd's Mach service (macos/hubd/hubd_xpc.h), its only way to
+	     the boxes' regions. -->
+	<key>AudioServerPlugIn_MachServices</key>
+	<array>
+		<string>com.emusbk.hubd</string>
+	</array>
+	<key>CFPlugInTypes</key>
+	<dict>
+		<!-- kAudioServerPlugInTypeUUID -->
+		<key>443ABAB8-E7B3-491A-B985-BEB9187030DB</key>
+		<array>
+			<string>7DC77413-098D-463C-99B2-1AD0C43EC5CB</string>
+		</array>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,49 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Version resource for emusbk_bridge.sys.
+//
+// MAJOR.MINOR.BUILD from engine/emusbk_version.h (shared with the DLL
+// and the panel), REVISION from emubridge_buildnum.h, which build.cmd
+// regenerates on every build. This replaced the WDK's ntverp.h/common.ver
+// pair, which stamped 10.0.10011.16384 on the file regardless.
+
+#include <windows.h>
+#include "../../../engine/emusbk_version.h"
+#include "emubridge_buildnum.h"
+
+#define VER_COMMA EMUSBK_BRIDGE_VERSION_MAJOR,EMUSBK_BRIDGE_VERSION_MINOR,EMUSBK_BRIDGE_VERSION_BUILD,EMUBRIDGE_VERSION_REV
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    VER_COMMA
+ PRODUCTVERSION VER_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+#ifdef DBG
+ FILEFLAGS      VS_FF_DEBUG
+#else
+ FILEFLAGS      0
+#endif
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_DRV
+ FILESUBTYPE    VFT2_DRV_SYSTEM
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "Emu USB Audio Opensource Project"
+            VALUE "FileDescription",  "emusbk system-audio bridge (ACX)"
+            VALUE "FileVersion",      EMUBRIDGE_VERSION_STR
+            VALUE "InternalName",     "emusbk_bridge.sys"
+            VALUE "LegalCopyright",   "GPL-3.0"
+            VALUE "OriginalFilename", "emusbk_bridge.sys"
+            VALUE "ProductName",      "E-mu USB Audio (emusbk)"
+            VALUE "ProductVersion",   EMUBRIDGE_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

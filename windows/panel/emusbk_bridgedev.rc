@@ -1,0 +1,59 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// =====================================================================
+// emusbk_bridgedev.rc — version resource for the elevated device-node
+// helper.
+//
+// It carries its OWN version, not the panel's, even though the two are
+// built by panel/build.ps1 and deployed by panel/install.ps1 together.
+// The number is meant to say when this binary changed, and this one
+// changes about once a year: borrowing the panel's would march it
+// through revisions it had no part in.
+//
+// It gets a resource at all so the About page can report it. That page
+// exists to catch a DEPLOYED file being stale against the others — the
+// failure that put the panel and the bridge driver on different versions
+// of a shared struct and stopped audio with nothing on screen saying why
+// — and this helper is a deployed file the panel executes. A version-less
+// exe is the one thing that page cannot see.
+// =====================================================================
+#include <windows.h>
+#include "../../engine/emusbk_version.h"
+
+#ifdef _DEBUG
+#  define EMUSBK_BRIDGEDEV_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_BRIDGEDEV_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_BRIDGEDEV_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_PANEL_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_BRIDGEDEV_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Bouncy Ball"
+            VALUE "FileDescription",  "Emusbk bridge device-node helper"
+            VALUE "FileVersion",      EMUSBK_BRIDGEDEV_VERSION_STR
+            VALUE "InternalName",     "emusbk_bridgedev"
+            VALUE "LegalCopyright",   "GPLv3"
+            VALUE "OriginalFilename", "emusbk_bridgedev.exe"
+            VALUE "ProductName",      "Emu USB Audio NG"
+            VALUE "ProductVersion",   EMUSBK_PANEL_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_BRIDGEDEV_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

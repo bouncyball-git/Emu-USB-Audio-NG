@@ -1,0 +1,41 @@
+#!/bin/sh
+# Copyright (C) 2026 bouncyball
+# Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# postinstall (the Netplay choice) - what the Windows setup's netplay
+# component does after its files (docs/vaux-plan.md, stage 6):
+#   - the application firewall lets other computers reach the Netplay (the
+#     Windows rule on every network: its allowed list is the gate). Recorded
+#     even while the firewall is off, so turning it on later changes nothing;
+#   - Start at login on a first install only - after that the menu decides;
+#   - the Netplay starts, for the user at the console.
+set -u
+bundle="/Applications/emusbk Netplay.app"
+app="$bundle/Contents/MacOS/emusbk-netplayd"
+first=/private/tmp/com.emusbk.netplay.pkg.first
+log() { echo "emusbk Netplay postinstall: $*"; }
+
+# The separate Netplay package (2026-12-08, retired) put its uninstall.sh
+# here; the suite's one uninstall.sh removes the Netplay now.
+rm -rf "/Library/Application Support/emusbk Netplay"
+
+fw=/usr/libexec/ApplicationFirewall/socketfilterfw
+if [ -x "$fw" ]; then
+    "$fw" --add "$bundle" >/dev/null 2>&1 || true
+    "$fw" --unblockapp "$bundle" >/dev/null 2>&1 || log "the firewall did not take the Netplay"
+fi
+
+user=$(stat -f%Su /dev/console 2>/dev/null)
+if [ -z "$user" ] || [ "$user" = root ] || [ "$user" = loginwindow ]; then
+    log "no user at the console - start the Netplay from Applications"
+    rm -f "$first"
+    exit 0
+fi
+uid=$(id -u "$user")
+if [ -e "$first" ]; then
+    launchctl asuser "$uid" sudo -u "$user" "$app" --autostart on || log "Start at login was not set"
+fi
+rm -f "$first"
+launchctl asuser "$uid" sudo -u "$user" open "$bundle" || log "the Netplay did not start"
+exit 0

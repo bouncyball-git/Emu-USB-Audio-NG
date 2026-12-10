@@ -1,0 +1,96 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// =====================================================================
+// emusbk_netplayd.rc — resources of the Netplay (emusbk_netplayd.exe):
+// its version, its manifest, its icon and the tray's two dialogs (owner,
+// 2026-12-06).
+//
+// Its own version and its own product number: the Player is installed
+// on machines that have no E-MU box and no suite.
+// =====================================================================
+#include <windows.h>
+#include "../../engine/emusbk_version.h"
+#include "emusbk_netplayd_res.h"
+
+#ifdef _DEBUG
+#  define EMUSBK_NETPLAYD_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_NETPLAYD_FILEFLAGS 0
+#endif
+
+// Common Controls v6, per-monitor DPI (as the panel's). 1 = the
+// process's manifest, 24 = RT_MANIFEST.
+1 24 "emusbk_netplayd.manifest"
+
+// The program's icon and the tray's: the suite's wave in amber (owner,
+// 2026-12-06), from emusbk_netplayd_icon.svg by make-icon.ps1.
+IDI_NP ICON "emusbk_netplayd.ico"
+
+IDD_NP_ALLOWED DIALOGEX 0, 0, 262, 212
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "emusbk Netplay - allowed computers"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "Only these computers may connect to this Netplay. This computer always may.",
+                    -1, 7, 7, 248, 18
+    LISTBOX         IDC_NP_LIST, 7, 27, 182, 104,
+                    LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+    PUSHBUTTON      "Remove", IDC_NP_REMOVE, 195, 27, 60, 15, WS_DISABLED
+    LTEXT           "An address (192.168.1.20) or a network (192.168.1.0/24):",
+                    -1, 7, 138, 248, 10
+    EDITTEXT        IDC_NP_ADDR, 7, 150, 182, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "Add", IDC_NP_ADD, 195, 150, 60, 15, WS_DISABLED
+    LTEXT           "", IDC_NP_NOTE, 7, 168, 248, 10
+    PUSHBUTTON      "Apply", IDC_NP_APPLY, 82, 190, 55, 15, WS_DISABLED
+    DEFPUSHBUTTON   "OK", IDOK, 141, 190, 55, 15
+    PUSHBUTTON      "Cancel", IDCANCEL, 200, 190, 55, 15
+END
+
+IDD_NP_PORT DIALOGEX 0, 0, 222, 96
+STYLE DS_MODALFRAME | DS_SHELLFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "emusbk Netplay - port"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT           "The port this Netplay listens on, TCP and UDP. A Vaux that plays here sets the same port in its settings.",
+                    -1, 7, 7, 208, 26
+    EDITTEXT        IDC_NP_PORTNUM, 7, 38, 50, 14, ES_NUMBER
+    LTEXT           "blank: 47000", -1, 63, 41, 150, 10
+    LTEXT           "", IDC_NP_NOTE, 7, 57, 208, 10
+    PUSHBUTTON      "Apply", IDC_NP_APPLY, 42, 74, 55, 15, WS_DISABLED
+    DEFPUSHBUTTON   "OK", IDOK, 101, 74, 55, 15
+    PUSHBUTTON      "Cancel", IDCANCEL, 160, 74, 55, 15
+END
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_NETPLAYD_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_NETPLAYD_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_NETPLAYD_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Bouncy Ball"
+            VALUE "FileDescription",  "emusbk Netplay"
+            VALUE "FileVersion",      EMUSBK_NETPLAYD_VERSION_STR
+            VALUE "InternalName",     "emusbk_netplayd"
+            VALUE "LegalCopyright",   "GPLv3"
+            VALUE "OriginalFilename", "emusbk_netplayd.exe"
+            VALUE "ProductName",      "emusbk Netplay"
+            VALUE "ProductVersion",   EMUSBK_NETPLAYD_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_NETPLAYD_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

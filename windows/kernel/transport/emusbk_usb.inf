@@ -1,0 +1,176 @@
+; emusbk_usb.inf
+;
+; Custom KMDF driver for the E-mu 0204 USB audio interface, derived from
+; libusbK 3.1.0.0 (Travis L. Robinson, BSD/GPLv3) and stripped to a
+; minimal iso transfer surface for the 0204's vendor-specific protocol.
+;
+; The 0204 uses an Interface Association Descriptor that groups its three
+; interfaces under one composite-child PDO at MI_00. usbccgp does NOT split
+; them into separate MI_01 / MI_02 PDOs — there's a single child whose
+; HardwareID contains MI_00 but whose handle exposes all endpoints in the
+; IAD function (vendor-control on iface 0, iso OUT 0x01 / iso IN 0x81 on
+; iface 1, audio in on iface 2). Bind to MI_00.
+;
+; libusbK was bound to this same MI_00 PDO during the stream-test work; we
+; replace that binding with emusbk via "Update Driver" / pnputil /install.
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %ManufacturerName%
+CatalogFile = emusbk_usb.cat
+DriverVer   = 08/15/2026,1.0.0.10
+PnpLockDown = 1
+
+[DestinationDirs]
+DefaultDestDir              = 12
+emusbk_CoInstaller_CopyFiles = 11
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+emusbk_usb.sys = 1,,
+WdfCoInstaller$KMDFCOINSTALLERVERSION$.dll = 1
+
+;*****************************************
+; Install Section
+;*****************************************
+
+[Manufacturer]
+%ManufacturerName% = emusbk_Mfg, NT$ARCH$
+
+; Bind to the MI_00 composite child (when an Interface Association
+; Descriptor groups the audio interfaces) and to the bare USB device
+; for every E-mu USB family member. ONLY the MI_00 form: every supported
+; model has an IAD, so usbccgp owns the composite parent and we bind its
+; MI_00 child. A bare USB\VID_xxxx&PID_xxxx entry used to sit beside each
+; as a "no IAD" fallback - and being a hardware-ID match it OUTRANKS
+; usbccgp's USB\COMPOSITE compatible match, so the first time a parent was
+; re-enumerated from scratch (2026-08-22) the driver took the whole
+; composite device, no MI_00 child existed, and every identity downstream
+; (hw_ hashes, ASIO slots, routing) collapsed onto the root hub. Each PID
+; gets its own install section so we
+; can write a per-PID FriendlyName into the device's HW key (overrides
+; any stale FriendlyName left by an older driver — Universal INFs
+; can't DelReg on the HW key but we CAN AddReg over the top).
+;
+;   PID 0x3F02 = E-mu 0202 USB
+;   PID 0x3F04 = E-mu 0404 USB
+;   PID 0x3F0A = E-mu Tracker Pre USB
+;   PID 0x3F19 = E-mu 0204 USB
+[emusbk_Mfg.NT$ARCH$]
+%emusbk0202.DeviceDesc%       = emusbk_0202,       USB\VID_041E&PID_3F02&MI_00
+%emusbk0404.DeviceDesc%       = emusbk_0404,       USB\VID_041E&PID_3F04&MI_00
+%emusbkTrackerPre.DeviceDesc% = emusbk_TrackerPre, USB\VID_041E&PID_3F0A&MI_00
+%emusbk0204.DeviceDesc%       = emusbk_0204,       USB\VID_041E&PID_3F19&MI_00
+
+;-------------- Per-PID install sections
+;
+; All four PIDs share the same kernel binary, service, KMDF wiring,
+; and coinstaller — only the FriendlyName AddReg differs. Sharing the
+; underlying section names (emusbk_CopyFiles / emusbk_Service_Inst /
+; emusbk_CoInstaller_* / emusbk_wdfsect) keeps the duplication minimal.
+
+[emusbk_0202.NT]
+CopyFiles = emusbk_CopyFiles
+[emusbk_0202.NT.HW]
+AddReg = emusbk_0202_HW
+[emusbk_0202.NT.Services]
+AddService = emusbk_usb, %SPSVCINST_ASSOCSERVICE%, emusbk_Service_Inst
+[emusbk_0202.NT.CoInstallers]
+AddReg    = emusbk_CoInstaller_AddReg
+CopyFiles = emusbk_CoInstaller_CopyFiles
+[emusbk_0202.NT.Wdf]
+KmdfService = emusbk_usb, emusbk_wdfsect
+
+[emusbk_0404.NT]
+CopyFiles = emusbk_CopyFiles
+[emusbk_0404.NT.HW]
+AddReg = emusbk_0404_HW
+[emusbk_0404.NT.Services]
+AddService = emusbk_usb, %SPSVCINST_ASSOCSERVICE%, emusbk_Service_Inst
+[emusbk_0404.NT.CoInstallers]
+AddReg    = emusbk_CoInstaller_AddReg
+CopyFiles = emusbk_CoInstaller_CopyFiles
+[emusbk_0404.NT.Wdf]
+KmdfService = emusbk_usb, emusbk_wdfsect
+
+[emusbk_TrackerPre.NT]
+CopyFiles = emusbk_CopyFiles
+[emusbk_TrackerPre.NT.HW]
+AddReg = emusbk_TrackerPre_HW
+[emusbk_TrackerPre.NT.Services]
+AddService = emusbk_usb, %SPSVCINST_ASSOCSERVICE%, emusbk_Service_Inst
+[emusbk_TrackerPre.NT.CoInstallers]
+AddReg    = emusbk_CoInstaller_AddReg
+CopyFiles = emusbk_CoInstaller_CopyFiles
+[emusbk_TrackerPre.NT.Wdf]
+KmdfService = emusbk_usb, emusbk_wdfsect
+
+[emusbk_0204.NT]
+CopyFiles = emusbk_CopyFiles
+[emusbk_0204.NT.HW]
+AddReg = emusbk_0204_HW
+[emusbk_0204.NT.Services]
+AddService = emusbk_usb, %SPSVCINST_ASSOCSERVICE%, emusbk_Service_Inst
+[emusbk_0204.NT.CoInstallers]
+AddReg    = emusbk_CoInstaller_AddReg
+CopyFiles = emusbk_CoInstaller_CopyFiles
+[emusbk_0204.NT.Wdf]
+KmdfService = emusbk_usb, emusbk_wdfsect
+
+;-------------- Per-PID HW-key AddReg
+;
+; HKR,,FriendlyName, in the .HW section writes
+; HKLM\SYSTEM\CurrentControlSet\Enum\<HWID>\<inst>\FriendlyName
+; — exactly the value Device Manager reads to label the device. We
+; set it explicitly per-PID so any stale FriendlyName from a previous
+; driver (older Creative driver, pre-multi-device emusbk builds) is
+; overwritten on bind. Without this, Device Manager would keep showing
+; the old "E-MU 0204 | USB" label even though our INF's DeviceDesc
+; says otherwise.
+
+[emusbk_0202_HW]
+HKR,,FriendlyName,,%emusbk0202.DeviceDesc%
+
+[emusbk_0404_HW]
+HKR,,FriendlyName,,%emusbk0404.DeviceDesc%
+
+[emusbk_TrackerPre_HW]
+HKR,,FriendlyName,,%emusbkTrackerPre.DeviceDesc%
+
+[emusbk_0204_HW]
+HKR,,FriendlyName,,%emusbk0204.DeviceDesc%
+
+;-------------- Shared sections referenced by all four PID blocks
+
+[emusbk_CopyFiles]
+emusbk_usb.sys
+
+[emusbk_Service_Inst]
+DisplayName   = %emusbk.SVCDESC%
+ServiceType   = 1               ; SERVICE_KERNEL_DRIVER
+StartType     = 3               ; SERVICE_DEMAND_START
+ErrorControl  = 1               ; SERVICE_ERROR_NORMAL
+ServiceBinary = %12%\emusbk_usb.sys
+
+[emusbk_CoInstaller_AddReg]
+HKR,,CoInstallers32,0x00010000, "WdfCoInstaller$KMDFCOINSTALLERVERSION$.dll,WdfCoInstaller"
+
+[emusbk_CoInstaller_CopyFiles]
+WdfCoInstaller$KMDFCOINSTALLERVERSION$.dll
+
+[emusbk_wdfsect]
+KmdfLibraryVersion = $KMDFVERSION$
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ManufacturerName       = "emu-usb project"
+DiskName               = "emusbk Installation Disk"
+emusbk0202.DeviceDesc       = "E-mu 0202 USB (emusbk)"
+emusbk0404.DeviceDesc       = "E-mu 0404 USB (emusbk)"
+emusbkTrackerPre.DeviceDesc = "E-mu Tracker Pre USB (emusbk)"
+emusbk0204.DeviceDesc       = "E-mu 0204 USB (emusbk)"
+emusbk.SVCDESC              = "emusbk - WDF iso driver for E-mu USB family"

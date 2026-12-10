@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Netplay's icon (owner, 2026-12-06): the project icon
+     (windows/panel/emusbk_icon.svg) in AMBER, so the Netplay's tray icon
+     is told from the panel's at 16 px. The same square and the same wave,
+     only the gradient's two colours differ. emusbk_netplayd.ico is made from
+     it by make-icon.ps1 (which draws it with windows/panel/render-icon.ps1). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="256" y2="256">
+      <stop offset="0" stop-color="#7A3410"/>
+      <stop offset="1" stop-color="#D47A1E"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="255" height="255" rx="45" fill="url(#bg)"/>
+  <path fill="none" stroke="#F2F5F7" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"
+        d="M46.509 128.919 C52.4 144.114 65.204 174.858 73.887 174.858 C82.57 174.858 95.374 144.114 101.265 128.919 C107.156 113.724 119.96 82.98 128.643 82.98 C137.326 82.98 150.13 113.724 156.021 128.919 C161.912 144.114 174.716 174.858 183.399 174.858 C192.082 174.858 204.886 144.114 210.777 128.919"/>
+</svg>

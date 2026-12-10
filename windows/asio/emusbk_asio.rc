@@ -1,0 +1,53 @@
+// Copyright (C) 2026 bouncyball
+// Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// emusbk_asio.rc - the ASIO driver's version resource, and nothing else.
+//
+// The settings dialog's templates (and the Common Controls v6 manifest that
+// themed them) moved to the control panel with the page in suite split
+// 5b-2/5b-3: windows/panel/emusbk_settings_page.rc.
+
+#include <windows.h>
+#include "../../engine/emusbk_version.h"
+
+// ---------------------------------------------------------------------
+// Version resource — populates File Explorer's Properties -> Details
+// pane and lets dependency walkers / sigcheck identify this build.
+// All numbers come from emusbk_version.h so there is exactly one place
+// to bump.
+// ---------------------------------------------------------------------
+#ifdef _DEBUG
+#  define EMUSBK_FILEFLAGS VS_FF_DEBUG
+#else
+#  define EMUSBK_FILEFLAGS 0
+#endif
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    EMUSBK_ASIO_VERSION_COMMA
+ PRODUCTVERSION EMUSBK_ASIO_VERSION_COMMA
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      EMUSBK_FILEFLAGS
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_DLL
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "emu-usb project"
+            VALUE "FileDescription",  "emusbk ASIO driver for E-mu USB family"
+            VALUE "FileVersion",      EMUSBK_ASIO_VERSION_STR
+            VALUE "InternalName",     "emusbk_asio"
+            VALUE "OriginalFilename", "emusbk_asio.dll"
+            VALUE "ProductName",      "emusbk"
+            VALUE "ProductVersion",   EMUSBK_ASIO_VERSION_STR
+            VALUE "VersionDate",      EMUSBK_ASIO_VERSION_DATE
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

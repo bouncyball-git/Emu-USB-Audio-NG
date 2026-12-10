@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="12.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <ItemGroup>
+    <Inf Include="emusbk_usb.inf" />
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{0BA0EDDC-C296-48A3-8D92-6F1EB1591ABD}</ProjectGuid>
+    <TemplateGuid>{8c0e3d8b-df43-455b-815a-4a0e72973bc6}</TemplateGuid>
+    <TargetFrameworkVersion>v4.5</TargetFrameworkVersion>
+    <MinimumVisualStudioVersion>12.0</MinimumVisualStudioVersion>
+    <Configuration>Debug</Configuration>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+    <RootNamespace>emusbk_usb</RootNamespace>
+    <ProjectName>emusbk_usb</ProjectName>
+    <TargetName>emusbk_usb</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <DriverType>KMDF</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+  </PropertyGroup>
+  <PropertyGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <DriverType>KMDF</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+  </PropertyGroup>
+  <PropertyGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <DriverType>KMDF</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+  </PropertyGroup>
+  <PropertyGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <PlatformToolset>WindowsKernelModeDriver10.0</PlatformToolset>
+    <ConfigurationType>Driver</ConfigurationType>
+    <DriverType>KMDF</DriverType>
+    <DriverTargetPlatform>Universal</DriverTargetPlatform>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <ALLOW_DATE_TIME>1</ALLOW_DATE_TIME>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <ALLOW_DATE_TIME>1</ALLOW_DATE_TIME>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <ALLOW_DATE_TIME>1</ALLOW_DATE_TIME>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
+    <TargetVersion>Windows10</TargetVersion>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <ALLOW_DATE_TIME>1</ALLOW_DATE_TIME>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <!-- Code analysis is a deliberate act (kernel/transport/prefast.ps1), not a
+       per-build tax: it roughly triples the build. The ruleset is pinned here
+       so every run compares like with like. -->
+  <PropertyGroup>
+    <RunCodeAnalysis Condition="'$(RunCodeAnalysis)' == ''">false</RunCodeAnalysis>
+    <CodeAnalysisRuleSet>$(WDKContentRoot)CodeAnalysis\DriverRecommendedRules.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <DebuggerFlavor>DbgengKernelDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <!-- /Brepro (compile and link, every configuration): the PE timestamp and
+           object stamps come from the CONTENT, not the clock, so the same
+           source gives the same bytes - which the installer's byte-identical
+           skip depends on (a rebind is a power event for a bus-powered box). -->
+      <AdditionalOptions>/D "KMDF_MAJOR_VERSION=1" /D "KMDF_MINOR_VERSION=9" /Qspectre /Brepro %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <DriverSign>
+      <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
+    </DriverSign>
+    <Link>
+      <AdditionalDependencies>%(AdditionalDependencies);usbd.lib;usbdex.lib;ntstrsafe.lib</AdditionalDependencies>
+      <AdditionalOptions>%(AdditionalOptions) /Brepro</AdditionalOptions>
+    </Link>
+    <Inf>
+      <DateStamp>10/24/2026</DateStamp>
+      <TimeStamp>1.0.0.24</TimeStamp>
+    </Inf>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <!-- /Brepro (compile and link, every configuration): the PE timestamp and
+           object stamps come from the CONTENT, not the clock, so the same
+           source gives the same bytes - which the installer's byte-identical
+           skip depends on (a rebind is a power event for a bus-powered box). -->
+      <AdditionalOptions>/D "KMDF_MAJOR_VERSION=1" /D "KMDF_MINOR_VERSION=9" /Qspectre /Brepro %(AdditionalOptions)</AdditionalOptions>
+      <!-- Release ships stripped: no PDB, no debug directory in the PE.
+           The Debug configuration keeps the WDK defaults (full symbols). -->
+      <DebugInformationFormat>None</DebugInformationFormat>
+    </ClCompile>
+    <DriverSign>
+      <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
+    </DriverSign>
+    <Link>
+      <AdditionalDependencies>%(AdditionalDependencies);usbd.lib;usbdex.lib;ntstrsafe.lib</AdditionalDependencies>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
+      <!-- The WDK links drivers with /PROFILE, which implies /DEBUG whatever
+           GenerateDebugInformation says, and adds /debugtype:pdata. Off,
+           and /DEBUG:NONE last so it wins. -->
+      <Profile>false</Profile>
+      <AdditionalOptions>%(AdditionalOptions) /Brepro /DEBUG:NONE</AdditionalOptions>
+    </Link>
+    <Inf>
+      <DateStamp>10/24/2026</DateStamp>
+      <TimeStamp>1.0.0.24</TimeStamp>
+    </Inf>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <!-- /Brepro (compile and link, every configuration): the PE timestamp and
+           object stamps come from the CONTENT, not the clock, so the same
+           source gives the same bytes - which the installer's byte-identical
+           skip depends on (a rebind is a power event for a bus-powered box). -->
+      <AdditionalOptions>/D "KMDF_MAJOR_VERSION=1" /D "KMDF_MINOR_VERSION=9" /Qspectre /Brepro %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <DriverSign>
+      <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
+    </DriverSign>
+    <Link>
+      <AdditionalDependencies>%(AdditionalDependencies);usbd.lib;usbdex.lib;ntstrsafe.lib</AdditionalDependencies>
+      <AdditionalOptions>%(AdditionalOptions) /Brepro</AdditionalOptions>
+    </Link>
+    <Inf>
+      <DateStamp>10/24/2026</DateStamp>
+      <TimeStamp>1.0.0.24</TimeStamp>
+    </Inf>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ControlFlowGuard>Guard</ControlFlowGuard>
+      <!-- /Brepro (compile and link, every configuration): the PE timestamp and
+           object stamps come from the CONTENT, not the clock, so the same
+           source gives the same bytes - which the installer's byte-identical
+           skip depends on (a rebind is a power event for a bus-powered box). -->
+      <AdditionalOptions>/D "KMDF_MAJOR_VERSION=1" /D "KMDF_MINOR_VERSION=9" /Qspectre /Brepro %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <DriverSign>
+      <FileDigestAlgorithm>sha256</FileDigestAlgorithm>
+    </DriverSign>
+    <Link>
+      <AdditionalDependencies>%(AdditionalDependencies);usbd.lib;usbdex.lib;ntstrsafe.lib</AdditionalDependencies>
+      <AdditionalOptions>%(AdditionalOptions) /Brepro</AdditionalOptions>
+    </Link>
+    <Inf>
+      <DateStamp>10/24/2026</DateStamp>
+      <TimeStamp>1.0.0.24</TimeStamp>
+    </Inf>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <FilesToPackage Include="$(TargetPath)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="emusbk_shared.h" />
+    <ClInclude Include="drv_api.h" />
+    <ClInclude Include="drv_debug.h" />
+    <ClInclude Include="emusbk_guid.h" />
+    <ClInclude Include="emusbk_ioctl.h" />
+    <ClInclude Include="drv_common.h" />
+    <ClInclude Include="drv_device.h" />
+    <ClInclude Include="drv_interface.h" />
+    <ClInclude Include="drv_pipe.h" />
+    <ClInclude Include="drv_policy.h" />
+    <ClInclude Include="drv_private.h" />
+    <ClInclude Include="drv_queue.h" />
+    <ClInclude Include="drv_request.h" />
+    <ClInclude Include="drv_xfer.h" />
+    <ClInclude Include="drv_version.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="drv_device.c" />
+    <ClCompile Include="drv_driver.c" />
+    <ClCompile Include="drv_general.c" />
+    <ClCompile Include="drv_interface.c" />
+    <ClCompile Include="drv_pipe.c" />
+    <ClCompile Include="drv_policy.c" />
+    <ClCompile Include="drv_queue_default.c" />
+    <ClCompile Include="drv_queue_pipe.c" />
+    <ClCompile Include="drv_request.c" />
+    <ClCompile Include="drv_xfer_control.c" />
+    <ClCompile Include="drv_xfer_iso.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="drv_emusbk_rc.rc" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

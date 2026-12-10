@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The control app at login (docs/macos-plan.md, step 6): a LaunchAgent in
+     every user's GUI session, so the menu bar item is there after a restart.
+     The daemon (com.emusbk.hubd) does not need it: the app only shows and
+     edits what the daemon runs. Quitting the app from its menu leaves it
+     quit until the next login (no KeepAlive). It starts with only its menu
+     bar item (its tray argument), as the Windows panel's autostart starts in the tray;
+     the window opens from the item. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.emusbk.panel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Applications/E-MU USB.app/Contents/MacOS/emusbk-panel</string>
+		<string>--tray</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

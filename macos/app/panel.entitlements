@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The panel under the hardened runtime (a Developer ID build): "Calibrate
+     latency" records the box's Input 1 through Core Audio, which the
+     runtime allows only with this entitlement (and the user's consent,
+     NSMicrophoneUsageDescription in Info.plist). -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

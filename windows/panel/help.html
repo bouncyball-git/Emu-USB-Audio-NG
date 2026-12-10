@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<!--
+  help.html - the Emusbk Suite user manual.
+
+  ONE SELF-CONTAINED FILE. No external stylesheet, script, font or image,
+  so it works from Program Files with no network and nothing to install.
+
+  WHY NOT .chm, the format people expect. Two reasons. The compiler
+  (HTML Help Workshop) was retired by Microsoft and is a 32-bit tool last
+  updated around 2000, so the build would depend on something unsupported
+  and unshippable. And a .chm that arrives from the internet carries the
+  Mark-of-the-Web, which makes every topic render as "Navigation to the
+  webpage was canceled" until the user finds the Unblock checkbox - a
+  support question with no fix on our side. A plain HTML file has neither
+  problem and prints properly besides.
+
+  The panel opens it with ShellExecuteW on a file:/// URL, appending the
+  anchor of whichever tab is open, so F1 lands on the right topic.
+  Anchor ids are therefore PART OF THE INTERFACE - emusbk_panel.c maps
+  tab index to the ids below. Renaming one silently degrades F1 to
+  "top of the manual" rather than breaking loudly.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emusbk Suite - Help</title>
+<style>
+:root {
+  --bg:      #ffffff;
+  --fg:      #1c1c1e;
+  --muted:   #62626a;
+  --rule:    #e2e2e6;
+  --side-bg: #f7f7f9;
+  --accent:  #1a6fb4;
+  --accent-soft: #e8f1f9;
+  --code-bg: #f2f2f5;
+  --warn-bg: #fff6e5;
+  --warn-br: #e0a92b;
+  --note-bg: #eef5fb;
+  --note-br: #5a9bd4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:      #16171a;
+    --fg:      #e6e6ea;
+    --muted:   #9a9aa4;
+    --rule:    #2c2e33;
+    --side-bg: #1b1d21;
+    --accent:  #62aee8;
+    --accent-soft: #1e2c39;
+    --code-bg: #212328;
+    --warn-bg: #2c2517;
+    --warn-br: #b08628;
+    --note-bg: #1a242e;
+    --note-br: #3f7cb0;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.62 "Segoe UI", system-ui, -apple-system, sans-serif;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ---------- sidebar ---------- */
+#side {
+  width: 268px;
+  flex: 0 0 268px;
+  background: var(--side-bg);
+  border-right: 1px solid var(--rule);
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
+  padding: 20px 0 40px;
+}
+#side h1 {
+  font-size: 15px;
+  margin: 0 20px 4px;
+  letter-spacing: .2px;
+}
+#side .sub { font-size: 12px; color: var(--muted); margin: 0 20px 16px; }
+#find {
+  width: calc(100% - 40px);
+  margin: 0 20px 14px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+#find:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+#toc { list-style: none; margin: 0; padding: 0; }
+#toc li a {
+  display: block;
+  padding: 5px 20px 5px 19px;
+  border-left: 3px solid transparent;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 13.5px;
+}
+#toc li a:hover { background: var(--accent-soft); }
+#toc li a.on {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+#toc li.group {
+  margin: 14px 0 3px;
+  padding: 0 20px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--muted);
+}
+#toc li.hide, #toc li.group.hide { display: none; }
+
+/* ---------- content ---------- */
+main { flex: 1 1 auto; min-width: 0; padding: 36px 44px 120px; }
+.wrap { max-width: 780px; }
+section { scroll-margin-top: 24px; padding-bottom: 12px; }
+section + section { border-top: 1px solid var(--rule); padding-top: 30px; }
+h2 { font-size: 22px; margin: 0 0 14px; letter-spacing: -.2px; }
+h3 { font-size: 15.5px; margin: 22px 0 6px; }
+p, li { margin: 0 0 11px; }
+ul, ol { padding-left: 22px; }
+a { color: var(--accent); }
+code, kbd {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+kbd { border: 1px solid var(--rule); }
+pre {
+  background: var(--code-bg);
+  padding: 12px 14px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 14px; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+.note, .warn {
+  border-left: 3px solid var(--note-br);
+  background: var(--note-bg);
+  padding: 10px 14px;
+  border-radius: 0 5px 5px 0;
+  margin: 0 0 14px;
+}
+.warn { border-left-color: var(--warn-br); background: var(--warn-bg); }
+.note p:last-child, .warn p:last-child { margin-bottom: 0; }
+.lead { font-size: 16px; color: var(--muted); margin-bottom: 22px; }
+footer { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12.5px; }
+
+@media print {
+  #side { display: none; }
+  body { display: block; }
+  main { padding: 0; }
+  section + section { page-break-before: auto; }
+}
+@media (max-width: 820px) {
+  body { display: block; }
+  #side { width: auto; height: auto; position: static; border-right: 0; border-bottom: 1px solid var(--rule); }
+  main { padding: 24px 20px 80px; }
+}
+</style>
+</head>
+<body>
+
+<nav id="side">
+  <h1>Emusbk Suite</h1>
+  <p class="sub">Help &amp; user manual</p>
+  <input id="find" type="search" placeholder="Filter topics&hellip;" autocomplete="off" spellcheck="false">
+  <ul id="toc">
+    <li class="group">Getting started</li>
+    <li><a href="#overview">What this is</a></li>
+    <li><a href="#install">Installing</a></li>
+    <li><a href="#firstrun">First run</a></li>
+    <li><a href="#recipes">What you can do with it</a></li>
+    <li><a href="#presets">Presets</a></li>
+    <li><a href="#aggregates">Aggregates</a></li>
+
+    <li class="group">The control panel</li>
+    <li><a href="#devices">Devices tab</a></li>
+    <li><a href="#delay">Output delay</a></li>
+    <li><a href="#firmware">Updating the firmware</a></li>
+    <li><a href="#settings">Device settings</a></li>
+    <li><a href="#latency">Buffer size &amp; latency</a></li>
+    <li><a href="#calibrate">Calibrating latency</a></li>
+    <li><a href="#clock">Sample rate &amp; clocking</a></li>
+    <li><a href="#spdif">S/PDIF (0404)</a></li>
+
+    <li class="group">Routing</li>
+    <li><a href="#router">Router tab</a></li>
+    <li><a href="#virtuals">Virtual endpoints</a></li>
+    <li><a href="#matrix">Matrix rules</a></li>
+    <li><a href="#mixer">Mixer tab</a></li>
+    <li><a href="#mixes">Mixes</a></li>
+    <li><a href="#mono">Mono</a></li>
+    <li><a href="#recording">Recording the mix</a></li>
+
+    <li class="group">System audio</li>
+    <li><a href="#bridge">The bridge</a></li>
+    <li><a href="#vaux">Vaux: audio outside the suite</a></li>
+
+    <li class="group">Reference</li>
+    <li><a href="#status">Status tab</a></li>
+    <li><a href="#sharing">Sharing a device</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#about">About &amp; versions</a></li>
+  </ul>
+</nav>
+
+<main><div class="wrap">
+
+<!-- ============================================================== -->
+<section id="overview">
+<h2>What this is</h2>
+<p class="lead">A Windows driver suite for the E-mu USB audio interfaces &mdash; 0202, 0204, 0404 and Tracker Pre &mdash; with an ASIO driver, a routing hub and a system-audio bridge.</p>
+
+<p>The suite has six parts. You interact with one of them; the rest work underneath.</p>
+
+<table>
+<tr><th>Part</th><th>What it does</th></tr>
+<tr><td><b>Control panel</b><br><code>emusbk_panel.exe</code></td><td>The window you are reading about. Settings, routing, mixer controls, status. It runs no audio itself.</td></tr>
+<tr><td><b>Hub service</b><br><code>emusbk_hubd.exe</code></td><td>Runs all the audio &mdash; the routing hub (the mixer, sample-rate conversion, hardware capture, playing the mix to your devices), the system-audio bridges and the <a href="#vaux">Vauxes</a> &mdash; in the background, with no window. It starts by itself when you log on; the <a href="#status">Status tab</a> shows its state and starts, restarts and stops it.</td></tr>
+<tr><td><b>ASIO driver</b><br><code>emusbk_asio.dll</code></td><td>What your DAW opens. One entry per device, plus one per virtual endpoint you create. Its settings button in your DAW opens that device's settings page here, in the control panel (started if it is not running).</td></tr>
+<tr><td><b>USB transport</b><br><code>emusbk_usb.sys</code></td><td>Kernel driver that talks to the hardware.</td></tr>
+<tr><td><b>Bridge driver</b><br><code>emusbk_bridge.sys</code></td><td>Makes an endpoint appear in Windows Sound settings, so non-ASIO apps can reach the router. Optional &mdash; chosen in setup.</td></tr>
+<tr><td><b>Node helper</b><br><code>emusbk_bridgedev.exe</code></td><td>Creates and removes bridge endpoints. Runs only when you add or delete one.</td></tr>
+<tr><td><b>ASIO helper</b><br><code>emusbk_asiohelper.exe</code></td><td>Runs another make's ASIO driver for a <a href="#vaux">Vaux</a> on this computer, one copy per driver, started by the hub service. The control panel also asks it for each driver's stereo pairs. The Netplay installs its own copy.</td></tr>
+</table>
+<p>A seventh program goes on <b>another</b> computer, one without the suite: the <b>Netplay</b> (<code>emusbk_netplayd.exe</code>, with a setup of its own). A <a href="#vaux">Vaux</a> plays to it and records from it over the network.</p>
+
+<div class="note"><p><b>The audio does not depend on this window.</b> The mixer, sample-rate conversion, hardware capture, playing the mix to a device, the system-audio <b>bridges</b> and the <b>Vauxes</b> all run in the <b>hub service</b>, which keeps going when you close or quit the control panel. Closing its window only hides it to the notification area.</p></div>
+
+<h3>The tray menu</h3>
+<p>Right-click the notification-area icon:</p>
+<table>
+<tr><th>Item</th><th>What it does</th></tr>
+<tr><td><b>Open panel</b></td><td>brings the window back. Double-clicking the icon does the same.</td></tr>
+<tr><td><b>Start with Windows</b></td><td>a toggle for the control panel only. The audio does not need it: the hub service starts at logon by itself.</td></tr>
+<tr><td><b>Help</b></td><td>this manual.</td></tr>
+<tr><td><b>Exit</b></td><td>really quits the control panel. The hub service, and the audio with it, keeps running &mdash; stop it on the Status tab.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================== -->
+<section id="install">
+<h2>Installing</h2>
+<p>Run <code>EmuUsbAudioNG-Setup-&lt;version&gt;.exe</code> with your devices <b>plugged in</b>, and accept the administrator prompt. Everything goes to <code>C:\Program Files\Emu USB Audio NG</code>. Choose what to install:</p>
+<table>
+<tr><th>Install type</th><th>What it installs</th></tr>
+<tr><td><b>All</b> (the default)</td><td>everything below.</td></tr>
+<tr><td><b>Routing only</b></td><td>the hub service, this control panel, the ASIO driver for the virtual endpoints and the ASIO helper: the router, the mixer and Vaux, for a computer without E-mu hardware.</td></tr>
+<tr><td><b>Routing and the Windows audio bridge</b></td><td>routing, plus the <a href="#bridge">bridge</a> driver, which creates <b>Bridge1</b>. Without it, bridges are hidden everywhere in the panel.</td></tr>
+<tr><td><b>Routing and the E-MU driver</b></td><td>routing, plus the USB driver for the E-mu boxes. The factory E-MU driver is removed first.</td></tr>
+<tr><td><b>Netplay only</b></td><td>the <a href="#vaux-netplay">Netplay</a>, for a computer that only plays what a Vaux sends.</td></tr>
+</table>
+<p>or <b>Custom</b>, to tick the parts yourself. Routing and its drivers need Windows&nbsp;10 version 2004 or later; the Netplay alone runs on any Windows&nbsp;10. A repair or an update keeps what you chose before; a part you untick there is removed.</p>
+<p>With routing, two more choices, ticked on a first install:</p>
+<table>
+<tr><th>Choice</th><th>What it means</th></tr>
+<tr><td><b>Register ASIO drivers</b></td><td>the virtual endpoints' ASIO entries, and one per connected device, so DAWs list them. Untick it and the mixer, the router and the bridges still work; DAWs just do not see them.</td></tr>
+<tr><td><b>Let a Vaux on another computer reach this one through Windows Firewall</b></td><td>an inbound rule for the hub service, so another computer's Vaux can connect to a <a href="#vaux-listen">listening Vaux</a> here. Every network, unless you tick <b>Only on private and domain networks</b> under it. Untick it for no rule; a repair then removes one made before.</td></tr>
+</table>
+<p>The hub service is started when setup finishes, and starts by itself at every logon from then on. The Netplay's own choices are under <a href="#vaux-netplay">The Netplay on the other computer</a>.</p>
+
+<div class="warn"><p><b>The bridge and E-MU drivers are test-signed</b>, not signed by Microsoft. Windows loads them only with test signing turned on: Secure Boot off, <code>bcdedit /set testsigning on</code>, then restart. Windows then shows <i>Test Mode</i> in a corner of the desktop, and some programs refuse to run in it (some games' anti-cheat, some company security policies). When you choose a driver and test signing is off, setup says so before it goes on; it installs anyway if you continue. Routing alone and the Netplay need none of this.</p></div>
+
+<h3>Repair, remove the bridge, uninstall</h3>
+<p>Running setup again, or choosing the suite in <b>Programs and Features</b>, opens a maintenance page:</p>
+<table>
+<tr><th>Choice</th><th>What it does</th></tr>
+<tr><td><b>Repair</b> (or <b>Install</b> a newer version)</td><td>the ordinary install, with your previous choices already ticked</td></tr>
+<tr><td><b>Remove the system-audio bridge</b></td><td>only offered when the bridge is installed. A later repair does not bring it back.</td></tr>
+<tr><td><b>Uninstall</b></td><td>removes the suite</td></tr>
+</table>
+<p><b>Also remove my settings</b> on that page decides what else goes. With <b>Uninstall</b>: your routing, mixer, device settings and endpoint names, for every account on the machine. With <b>Remove the system-audio bridge</b>: the bridge endpoints themselves. Left unticked, everything stays and comes back if you install again. Preset files in <code>%APPDATA%\Emusbk\Presets</code> are kept either way.</p>
+
+<h3>A device you plug in later</h3>
+<p>A box connected for the first time after installing works in the mixer and the router at once. It has no ASIO entry yet, so the panel offers to add one &mdash; a window when the panel is open, a notification when it is in the tray. <b>Register</b> asks for administrator permission once; nothing else changes. If you chose <b>Not now</b>, use <b>Refresh ASIO registrations</b> on the <a href="#devices">Devices</a> tab later.</p>
+
+<h3>For developers</h3>
+<p>A build from source installs with <code>windows\install.ps1</code> from an elevated PowerShell prompt. With no switches it installs everything; <code>-Sys</code>, <code>-Asio</code>, <code>-Panel</code> or <code>-Bridge</code> installs that part alone; the panel part also sets the hub's firewall rule, for every network. <code>windows\uninstall.ps1</code> takes the same switches.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="firstrun">
+<h2>First run</h2>
+<ol>
+<li>Start the control panel. It appears in the notification area.</li>
+<li>Open the <a href="#devices">Devices</a> tab and confirm your interface is listed and not marked <i>Disconnected</i>.</li>
+<li>Double-click it to open its settings, and set the sample rate and buffer size you want.</li>
+<li>In your DAW, choose the ASIO driver named after the device &mdash; for example <b>ASIO 0404 (1) (emusbk)</b>. Every box is numbered, and the number stays with the box: a second 0404 is <b>ASIO 0404 (2) (emusbk)</b>, and the control panel calls it <b>0404 (2)</b>.</li>
+</ol>
+<p>That is the whole path for ordinary use. Everything else in this manual &mdash; virtual endpoints, the mixer, the bridge &mdash; exists for cases where one DAW owning one interface is <i>not</i> what you want.</p>
+
+<div class="note"><p><b>Going straight to the hardware is the best-sounding option.</b> If one application is going to own the device anyway, open the hardware ASIO entry directly rather than routing it: no cushion latency, bit-transparent, one less process in the path.</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="recipes">
+<h2>What you can do with it</h2>
+<p class="lead">Six things this panel makes possible that a plain ASIO driver does not. Each is a short setup; the reference sections behind the links explain every control it uses.</p>
+
+<div class="note"><p>None of these are needed for ordinary work. One application through one interface is covered by <a href="#firstrun">First run</a>, and going straight to the hardware always sounds best. These are for when that is not what you want.</p></div>
+
+<h3>1. Put Windows audio in the mixer</h3>
+<p>A browser, a media player, a game &mdash; anything that plays through Windows gets a channel strip, with no DAW involved.</p>
+<ol>
+<li>In Windows sound settings, choose <b>Bridge1</b> as the playback device (or just for that one app, under App volume and device preferences).</li>
+<li>Router tab: tick the <b>Bridge1</b> row &times; <b>Mixer In</b> column.</li>
+<li>Tick <b>Mixer Out</b> &times; your interface.</li>
+</ol>
+<p>Bridge1 now has a fader, balance, mute, solo and meters on the <a href="#mixer">Mixer</a> tab like any other source.</p>
+
+<h3>2. Give each output its own mix</h3>
+<p>The one to learn if you learn one. There are <a href="#mixes">four independent mixes</a>, and each destination chooses which it receives &mdash; so a monitor mix, a performer's cue mix and a third feed all come from the same sources at once.</p>
+<ol>
+<li>Router tab: tick <b>Mixer Out</b> into each interface you want to feed.</li>
+<li>On each of those cells, click the small <b>Mix</b> label beside the dot and give them different mixes &mdash; say <code>Mix0</code>, <code>Mix1</code>, <code>Mix2</code>.</li>
+<li>Mixer tab: each strip's <b>Mix</b> button chooses which mix that source feeds.</li>
+<li>Put a talkback microphone or a click on <b>All</b> so every mix hears it.</li>
+</ol>
+<p>Each mix has its own complete master &mdash; fader, balance, mute, dim, meters. The master strip's Mix button chooses which one you are <i>looking at</i> and changes nothing anyone hears.</p>
+
+<h3>3. Record what another application is playing</h3>
+<p>A bridge is a Microphone as well as Speakers, fed by whatever the matrix routes into it.</p>
+<ol>
+<li>Set the playing application's output to <b>Bridge1</b>.</li>
+<li>Router tab: tick <b>Bridge1</b> row &times; <b>Bridge2</b> column.</li>
+<li>Set the recording application's input to <b>Bridge2</b>.</li>
+</ol>
+<p>Only what you route arrives, at its own rate, and the playing application is unaffected. Route through <b>Mixer In</b> and <b>Mixer Out</b> instead if you want the recorder to receive the whole mix rather than that one application.</p>
+
+<h3>4. Change which interface a project uses, without opening it</h3>
+<p>Point the DAW project at a <a href="#virtuals">virtual endpoint</a> rather than at hardware, and the physical device becomes one cell in the matrix.</p>
+<ol>
+<li>Router tab: <b>Add virtual&hellip;</b>, name it something like <code>Studio Out</code>.</li>
+<li>Tick <b>Studio Out</b> row &times; <b>Mixer In</b>, and <b>Mixer Out</b> &times; the interface you want to hear it on.</li>
+<li>In the DAW, choose <b>Studio Out</b> as the ASIO driver.</li>
+</ol>
+<p>Moving the project to another interface is then one click on the <b>Mixer Out</b> row. Useful when carrying projects between machines, or when the usual box is busy.</p>
+
+<h3>5. Record the mix to a file</h3>
+<p>The <a href="#recording">transport</a> on the Mixer tab writes whatever the master strip is showing, so you can record one mix while listening to another.</p>
+<ol>
+<li>Press <b>arm</b> and choose a file and format &mdash; 24-bit or 32-bit float.</li>
+<li>Press <b>record</b>. Takes are numbered from the name you chose and never overwrite.</li>
+</ol>
+<p>Choose float if there is any chance of overs: the recorder taps the mix before the clamp, so peaks above 0&nbsp;dBFS survive and can be pulled back afterwards.</p>
+
+<h3>6. Get the best quality out of it</h3>
+<p>Mostly a matter of knowing when <i>not</i> to route.</p>
+<ul>
+<li><b>One application, one interface &rarr; go direct.</b> Open the hardware ASIO entry rather than routing through the panel: no cushion latency, bit-transparent, one less process in the path.</li>
+<li><b>A direct route beats the mixer</b> when you do not need mixing. <code>Bridge1 &rarr; 0404</code> never resamples, and an application in <a href="#bridge">exclusive mode</a> reaches the wire unchanged at its own sample rate, whatever Windows' default format says.</li>
+<li><b>Feeding several interfaces at once costs bit-transparency</b>, unavoidably &mdash; holding independent crystals together means resampling every one of them by parts per million. Worth it for the flexibility, not worth it for a single output.</li>
+<li><b>Tick <a href="#status">Show load</a> after changing buffer sizes</b>, and read the peak rather than the mean. Audio does not fail on average.</li>
+</ul>
+
+<h3>7. One mix through speakers around a room, or in several rooms</h3>
+<p>Several boxes playing the same mix, each speaker heard at the right moment.</p>
+<ol>
+<li>Make an <a href="#aggregates">aggregate</a> of the boxes &mdash; with 0404s, on <b>hardware sync</b>, so they share one clock.</li>
+<li>Router tab: tick <b>Mixer Out</b> into the aggregate, open the cell's menu and tick every box that should play (<a href="#mirror">mirroring</a>). Measured: the boxes stay within one sample of each other.</li>
+<li>Devices tab: right-click each box &rarr; <b>Output delay&hellip;</b> &rarr; <b>Time-align speakers</b>, and enter its speaker's distance to where people listen. The farthest plays undelayed and the nearer ones wait for it (<a href="#delay">Output delay</a>).</li>
+<li>For another room, give that room's box a <b>Time</b> delay instead &mdash; the offset you want, in milliseconds or as a distance.</li>
+</ol>
+<p>Separate boxes that are not in an aggregate work too &mdash; tick <b>Mixer Out</b> into each &mdash; with the drift between their crystals corrected in software, a fraction of a millisecond.</p>
+</section>
+
+<section id="aggregates">
+<h2>Aggregates</h2>
+<p class="lead">Several interfaces presented to a DAW as one device, so each one's inputs land on their own tracks. The mixer can already carry audio between your boxes, but it <b>sums</b> &mdash; an aggregate keeps the channels separate.</p>
+
+<p>An aggregate named <code>Aggr1</code> is listed in your DAW as <code>ASIO Aggr1 (emusbk)</code>, beside the boxes' own entries. It appears with <b>two inputs and two outputs per interface</b> &mdash; three boxes give you a 6-in / 6-out device, each interface on its own pair of channels.</p>
+
+<h3>The clock, and what it costs</h3>
+<p>Each interface runs on its own crystal, so something has to hold them together. Right-click the aggregate &rarr; <b>Clock source</b> chooses how:</p>
+<table>
+<tr><th>Choice</th><th>What it means</th></tr>
+<tr><td><b>Software clock</b></td><td>every interface is continuously resampled to follow a timer in the PC. Works with any mix of models. Nothing is bit-transparent; measured, the members land within about 0.5&ndash;2.5 ms of each other, and occasionally a session starts further apart.</td></tr>
+<tr><td><b>Hardware sync</b> &mdash; <b>0404s only</b></td><td>the boxes share <b>one</b> clock over S/PDIF, so nothing is resampled at all: no converter in the path of any channel, recording or playback, and the boxes line up to the sample (measured: 1 frame apart in a loopback).</td></tr>
+</table>
+<p>The <b>In use by</b> column says where the clock lives: on hardware sync the master's row reads <i>clock master</i>. Changing the choice takes effect immediately, without stopping your DAW.</p>
+
+<h3>Hardware sync for 0404 aggregates</h3>
+<p>Only the 0404 has an S/PDIF input, so hardware sync is offered only when <b>every</b> member is a 0404; for any other mix the choice is greyed and the aggregate runs on the software clock.</p>
+<ol>
+<li><b>Choose the master</b> &mdash; the box whose clock everyone follows: the <b>Master Clock</b> button in the Aggregate dialog, or <b>Master</b> under the Devices list. It keeps its channels; nothing is renumbered.</li>
+<li><b>Cable it:</b> the master's <b>S/PDIF OUT</b> to the next box's <b>S/PDIF IN</b> (coax or optical &mdash; on the receiving box, set its S/PDIF button to the jack you used). For three or more boxes, best through an active S/PDIF splitter: the master's OUT into it, and one of its outputs into each other box's IN (a star). Chaining them &mdash; each box's OUT to the next one's IN &mdash; works too, but a rate change can drop the last box for a moment, and a box that fails takes every box after it with it.</li>
+<li>That is all. The hub sets the other boxes to <b>External</b> by itself the moment the master's signal reaches them, and the aggregate switches to hardware sync. Their S/PDIF ports carry only the clock from then on.</li>
+</ol>
+<p>The Devices list says where each member is (<b>In use by</b>): <i>clock master</i>, <i>synced</i>, <i>locking to S/PDIF</i>, or <i>waiting for S/PDIF signal</i>. The Status tab says what is missing in words, and a tray notice says when hardware sync starts, stops, or changes.</p>
+<ul>
+<li><b>Hardware sync never falls back to the software clock.</b> A box that does not have the master's clock &mdash; switched off, its S/PDIF cable pulled, or in a chain any box after one that failed &mdash; is <b>muted</b>, its outputs and its inputs, and a tray notice says which box and why. The other boxes keep playing on the master's clock without a gap or a change in latency. When the box has the clock again and has held it for 3 seconds, it plays again, lined up with the others, without stopping your DAW. If the <b>master</b> is switched off, the whole aggregate is silent until it is back; your DAW keeps running. A session that starts after a rate change waits up to 2 seconds for every box to lock; a box that is still not locked then starts muted and joins when it is.</li>
+<li><b>Your own clock settings are not touched.</b> A member's own Clock source is greyed while the aggregate sets it (its tooltip says so); remove it from the aggregate, dissolve the aggregate, or switch to the software clock and the box goes back to its own setting.</li>
+<li><b>An outside clock:</b> if the master itself has a signal on its S/PDIF input (another interface, a word-clock box), the master follows it after 3 seconds, and the whole aggregate with it. The aggregate then runs at that source's rate, and a DAW at another rate is asked to re-open. Do <b>not</b> cable a member's OUT back into the master's IN: that loop is detected, refused, and reported.</li>
+<li><b>Almost the latency of the master box on its own.</b> With nothing drifting, the aggregate keeps the buffering a single 0404 keeps plus <b>one millisecond</b> on its outputs &mdash; one more USB transfer, so the boxes' small clock slip against the computer never runs an output dry. The latency it reports to your DAW includes that millisecond. A box opened on its own entry never carries it. On the software clock the aggregate carries more, for the drift it corrects.</li>
+<li><b>96 kHz at most.</b> The 0404's S/PDIF receiver does not lock above 96 kHz (measured on both coax and optical), so hardware sync ends there. At 176.4 and 192&nbsp;kHz the aggregate runs on the software clock.</li>
+<li><b>The boxes stay at the session's rate.</b> After a session at 96&nbsp;kHz or below, the boxes keep that rate when your DAW stops, instead of going back to the rate stored in their settings &mdash; so the next start at the same rate does not have to re-clock the whole chain. After a 176.4 or 192&nbsp;kHz session they go back to the stored rate, so their S/PDIF works again. Meanwhile the settings dialog still shows the stored rate.</li>
+<li><b>Three boxes in a chain: the first start after a rate change can drop the last box</b> for up to about half a second. Its upstream boxes re-lock to the new rate first; until the last one does, its inputs are silent and the aggregate falls back to the software clock for a few seconds before syncing again. It is the same whichever box is last, on any cable and firmware, and starts at an unchanged rate are clean. Changing the rate between takes rather than during one avoids it. <b>A star instead of a chain</b> &mdash; an active S/PDIF splitter feeding the master's output to every other box, so no box waits for another &mdash; avoids it: measured with four 0404s, no box dropped out at any rate-change start.</li>
+<li><b>Switching a box off, or pulling its USB cable,</b> mutes that box (and, in a chain, the boxes after it); the others keep playing on the master's clock. While the box powers down its inputs trickle for under a second, which puts short gaps (measured: up to about 30&nbsp;ms) into the other boxes' inputs. Switch it back on and it plays again about 3 to 4 seconds after it is back &mdash; your DAW keeps running throughout.</li>
+<li><b>A box that comes back is restarted once before it plays</b>, so it lines up with the master again to within a couple of samples (measured on a chain: 1 frame). It takes a few seconds longer to rejoin. <b>After the master itself came back</b>, a slave was once measured 28 frames early: <b>stop and start your DAW's audio</b> (or reload the project) before recording anything that must be sample-exact; the next start lines everything up from the first sample again.</li>
+<li><b>At 176.4 and 192&nbsp;kHz the 0404's S/PDIF output is dark,</b> so a chain shows <i>waiting for S/PDIF signal</i> on every box but the master. That is normal at those rates, not a cable fault.</li>
+<li><b>In a chain, a box in the middle that loses its input stops passing the clock on</b> until it is power-cycled &mdash; a hardware fact of the 0404. If a box further down will not sync after a cable was pulled, switch the box before it off and on.</li>
+<li>The hub also <b>checks</b> the sync: if a member drifts against the master anyway (its input is really clocked by something else), that box is muted and the tray says so. It gets a new chance when its S/PDIF signal drops and comes back &mdash; a cable changed.</li>
+</ul>
+<div class="warn"><p><b>Moving a member renumbers the aggregate's channels.</b> A DAW project that already uses the aggregate will find its tracks on different inputs and outputs.</p></div>
+
+<div class="warn"><p><b>One honest caveat about the software clock, measured rather than estimated.</b> On the software clock two interfaces in an aggregate do <b>not</b> line up sample-for-sample, and there are two separate reasons.</p>
+<p><b>They start slightly apart.</b> Most sessions the members are within a few frames of each other. Roughly half the time one lands about <b>2.5 ms</b> off, and the amount differs every session &mdash; so it cannot be dialled out with a fixed track offset in your DAW.</p>
+<p><b>And they drift apart slowly.</b> Each box runs on its own crystal. The driver corrects the rate continuously, but a small residual remains: measured, members move about <b>1&ndash;3 ms further apart over a minute and a half</b> and keep going.</p>
+<p>For tracking separate sources onto separate tracks &mdash; a synth on one box, a guitar on another &mdash; none of this matters. For two mics on one source that must stay phase-coherent, it does. That is not a limitation of this driver in particular: macOS and JACK both decline the same guarantee, and the fix everywhere is a shared hardware clock (word clock, ADAT, or S/PDIF), not better software &mdash; which is what <b>hardware sync</b> above is, for an aggregate of 0404s.</p></div>
+
+<h3>If an interface is switched off</h3>
+<p>The rest keep working. Its channels stay in your DAW and go silent &mdash; a DAW cannot be told a device changed size while it is open &mdash; and it says so in three places: the interface's own row reads <b>Disconnected</b>, the aggregate's row reads <b>&ldquo;1 of 3 absent&rdquo;</b>, and the Status tab names the pair whose channels are recording silence.</p>
+<p>Switch it back on and it rejoins by itself, with everything re-aligned, without stopping your DAW. There is a gap in <i>all</i> inputs when one disappears, because the recording stays lined up across interfaces by moving them together: about 40&nbsp;ms when the box vanishes at once, but a box being switched off takes over a second to go, and its inputs are held until it has &mdash; on hardware sync, measured at about two to three seconds of silence on every input (see <i>Hardware sync</i> above).</p>
+
+<p>The hub service must be running: it plays each interface, the same as it does for the mixer.</p>
+
+<h3>Making one</h3>
+<ol>
+<li>Devices tab: select two or more connected interfaces (<kbd>Ctrl</kbd>+click).</li>
+<li>Right-click &rarr; <b>Aggregate devices&hellip;</b></li>
+<li>Give it a name.</li>
+<li>Put the <b>Members</b> in order: the list's order is the <b>channel order</b> &mdash; the first row is channels 1/2, the second 3/4, and so on. Select a row and use <b>&#9650;</b> / <b>&#9660;</b> beside the list to move it.</li>
+<li>Choose the <b>Clock source</b>: <b>Hardware</b> (0404s only &mdash; see <i>Hardware sync</i> above) or <b>Software</b>. With Hardware, click a row's <b>Master Clock</b> button to make that member the clock master &mdash; any member, wherever it sits; its channels do not change. The note under the choice says what the cabling has to be.</li>
+</ol>
+
+<h3>Members belong to the aggregate</h3>
+<p>Once a device is in one it stops being its own device: it leaves the Router entirely, its old routing is cleared, and the Devices tab shows it indented under the aggregate, with the aggregate's name and the member's channels &mdash; <code>Aggr1 3/4</code> &mdash; in <b>In use by</b> (plus its clock role on hardware sync). Its own ASIO entry stays in your DAW's list but will not open while it is a member &mdash; the DAW is told to use the aggregate's entry instead &mdash; because it would fight the aggregate for the same hardware. Remove it from the aggregate and the entry works again at once.</p>
+<p>The <b>mixer</b> can play into an aggregate like into any device, and on as many of its boxes at once as you tick &mdash; see <a href="#mirror">The same mix on several boxes of an aggregate</a>. Each box can then be given its own <a href="#delay">output delay</a>.</p>
+<p>A member has no settings of its own either: its rate, buffer, URB depth and USB poll are the aggregate's. On a member's row <b>Edit settings</b> and <b>Calibrate latency&hellip;</b> are greyed, and double-clicking it opens the aggregate's settings.</p>
+
+<h3>Changing your mind</h3>
+<table>
+<tr><th>Right-click&hellip;</th><th>Does</th></tr>
+<tr><td>a free device &rarr; <b>Add to aggregate</b></td><td>joins an aggregate that already exists &mdash; the submenu lists the ones it will fit in. It is added <i>last</i>, so it takes the next free pair of channels and nothing already assigned in a DAW moves</td></tr>
+<tr><td>the aggregate row &rarr; <b>Rename&hellip;</b></td><td>renames it, keeping its members, and its ASIO entry with it</td></tr>
+<tr><td>the aggregate row &rarr; <b>Edit settings</b></td><td>opens the aggregate's own settings &mdash; the same as double-clicking it</td></tr>
+<tr><td>the aggregate row &rarr; <b>Delete aggregate</b></td><td>dissolves it; every member becomes an ordinary device again</td></tr>
+<tr><td>a member row &rarr; <b>Remove from aggregate</b></td><td>takes that one out. Dropping below two members dissolves the aggregate, since an aggregate of one is just a device</td></tr>
+<tr><td>a member row selected &rarr; <b>Master</b>, <b>&#9650;</b>, <b>&#9660;</b></td><td>the buttons under the list: make it the hardware clock (its channels stay put), or move it one pair earlier or later (which renumbers the channels)</td></tr>
+</table>
+<p>If the clock master leaves, the member on 1/2 takes over. An aggregate on the software clock stays on it.</p>
+<p><b>On the software clock, a member you set to External yourself</b> (locked to some S/PDIF source) owns its rate: the aggregate then accepts only that rate, and a DAW running it at another is asked to re-open and comes back at the input's rate.</p>
+</section>
+
+<section id="presets">
+<h2>Presets</h2>
+<p class="lead">The whole routing and mixer setup, saved under a name. The controls sit on the tab strip at the top right, so they are there whichever tab you are on &mdash; a setup is one thing, and recalling one while looking at the Mixer or the Status pane is exactly when you want it.</p>
+
+<table>
+<tr><th>Control</th><th>What it does</th></tr>
+<tr><td>the box</td><td>shows which preset this setup came from, or <code>Select&hellip;</code> when nothing has been loaded. You can type in it.</td></tr>
+<tr><td>&uarr; load</td><td>applies the named preset</td></tr>
+<tr><td>&darr; save</td><td>writes the current setup under the name in the box</td></tr>
+<tr><td>&times; delete</td><td>removes it, after asking</td></tr>
+</table>
+
+<h3>Choosing one does not load it</h3>
+<p>Picking a name from the list puts it in the box; <b>load</b> applies it. Two steps on purpose &mdash; otherwise browsing a list of four would apply four whole routing-and-mixer setups to live audio on the way past.</p>
+
+<h3>Saving</h3>
+<p>Type a name that is not in the list and press save: that is a new preset. A name that <i>is</i> in the list is overwritten. There is no separate "Save as" because a new name in the box already is one.</p>
+
+<h3>What a preset holds</h3>
+<ul>
+<li>every route in the matrix, and which <b>mix</b> each sink receives</li>
+<li>every channel strip &mdash; fader, balance, mute, solo, mono, and which mix it feeds</li>
+<li>all four masters, and which one the master strip is showing</li>
+<li>the bus sample rate and both cushion targets</li>
+</ul>
+<p>Loading is a <b>replacement</b>, not a merge: routes you have now that the preset does not are cleared, or loading two presets in a row would accumulate both.</p>
+
+<div class="note"><p><b>Device settings are deliberately left alone.</b> Sample rate, buffer size, S/PDIF format and clock source belong to the <i>device</i> rather than to the setup, so loading a preset never yanks the buffer size out from under a DAW that is using it.</p></div>
+
+<h3>Presets are files</h3>
+<p>Each one is a small text file in <code>%APPDATA%\Emusbk\Presets</code>. <b>Right-click the preset box to open that folder</b> &mdash; that is what stands in for Export and Import: copying one in or out is the file manager's job, and a preset dropped in there by hand appears in the list the next time you open it.</p>
+<p>They are readable and editable. Device names are stored alongside the internal keys, so a preset carried to another machine finds the right interface by name; anything it cannot resolve &mdash; a missing endpoint, an absent device &mdash; is listed after loading rather than dropped in silence.</p>
+
+<div class="warn"><p><b>There is no undo.</b> If you have changed things since your last save and then load something else, those changes are gone.</p></div>
+</section>
+
+<section id="devices">
+<h2>Devices tab</h2>
+<p>Every E-mu device the suite knows about, with its rate, buffer, URB depth, latencies and status. Rows are sorted by name and stay that way, connected or not.</p>
+
+<h3>Disconnected devices keep their row</h3>
+<p>Switch a box off and its row stays, marked <b>Disconnected</b> and tinted pale red, keeping its routing and mixer membership. Power it back on and the setup returns.</p>
+<p>A box that is connected but has stopped answering the hub service's control requests reads <b>Not answering</b>, tinted the same pale red. The service leaves it alone and tries again every few seconds; nothing sent to it (rate, clock, controls) takes effect meanwhile. Unplugging it, or switching it off and on, usually clears this.</p>
+<p>Its rate, buffer and URB columns still show its saved settings; its latency columns show <code>-</code>, because there is nothing to measure. A DAW that opens a disconnected box's ASIO entry is told <i>&lt;device&gt; is not connected</i> &mdash; it is never handed another box in its place.</p>
+
+<h3>Right-click a device row</h3>
+<p>The list's own caption says so, but the menu is worth spelling out:</p>
+<table>
+<tr><th>Item</th><th>What it does</th></tr>
+<tr><td><b>Edit settings</b></td><td>opens that device's settings dialog &mdash; the same one your DAW's "control panel" button shows. One device at a time; four dialogs at once is not a feature. On an aggregate's row it opens the aggregate's own settings.</td></tr>
+<tr><td><b>Calibrate latency&hellip;</b></td><td>measures this box's own latency with a cable from its Line Out 1 to its Input 1, and on <b>Save</b> makes the latency it reports use what was measured. See <a href="#calibrate">Calibrating latency</a>.</td></tr>
+<tr><td><b>Identify (say its name)</b></td><td>the box says its own name &mdash; &ldquo;E-mu 0404 USB (2)&rdquo; &mdash; out of its outputs 1/2, in Windows' own English voice: the way to tell two boxes of the same model apart. If the mixer is playing to it, the voice goes over the music; if the box is idle, it is opened for the moment it takes. A box another program (a DAW) holds is not interrupted &mdash; you are told which is in the way.</td></tr>
+<tr><td><b>Output delay&hellip;</b></td><td>holds back the mixer's audio to this box, up to 1.5 seconds &mdash; for speakers at different distances in one room, or in other rooms. Set as a time (or the distance sound covers in it), or time-aligned by each speaker's distance to the listener. See <a href="#delay">Output delay</a>.</td></tr>
+<tr><td><b>Update firmware&hellip;</b></td><td>writes E-MU's own firmware to a 0404, Tracker Pre or 0202, the way E-MU's updater does. Choose the firmware file (E-MU's <code>EMU_USB_AUDIO_2007-11-19_v8.04.pkg</code>, under any name): the panel shows its SHA-256 and sends only a file whose SHA-256 matches firmware known to flash correctly &mdash; a damaged or different file is refused. Writing takes about five seconds, then the box restarts and its settings are sent to it again; do not disconnect or switch it off meanwhile. Greyed, with the reason, for the 0204 <i>(not supported)</i>, a box in an <a href="#aggregates">aggregate</a> <i>(aggregate member)</i>, and a box a program or a route has open, playing or not <i>(in use)</i>. See <a href="#firmware">Updating the firmware</a>.</td></tr>
+<tr><td><b>Rename&hellip;</b></td><td>gives the box a name of your own &mdash; &ldquo;Desk&rdquo;, &ldquo;Rack left&rdquo; &mdash; shown everywhere in <b>this panel</b>: the device list, the router, the mixer strips, the Status tab. Nothing else changes: your DAW still lists it as <code>ASIO 0404 (2) (emusbk)</code>, Identify still says its own name, and its routing and mixer settings stay exactly as they were. Clear the name to go back to the box's own. A box connected or not can be renamed; Forget device drops its name with the rest. On an aggregate's row it renames the <a href="#aggregates">aggregate</a> itself, its ASIO entry included.</td></tr>
+<tr><td><b>Forget device</b></td><td>drops a <b>disconnected</b> device for good, with its routing and mixer membership. Only enabled on a disconnected row, because forgetting one that is plugged in would simply re-detect it.</td></tr>
+<tr><td><b>Dump descriptor</b></td><td>reads the device's USB descriptors live and opens them in Notepad. Needs the hardware present. Useful in a bug report.</td></tr>
+<tr><td><b>Reset device</b></td><td>stops and starts every audio pipe. Try it when a device has started clicking, distorting or dropping out. Anything playing through it usually carries on, with a click at that moment, rather than losing the device. It cannot reset the box itself, though: if the glitch survives it, or a box's recording has gone <b>silent</b>, unplug the box and plug it back in (the 0404: switch its power supply off and on) &mdash; its settings come back by themselves.</td></tr>
+</table>
+
+<h3>The "In use by" column</h3>
+<p>Who currently holds the device, and in which direction:</p>
+<table>
+<tr><th>Shown</th><th>Meaning</th></tr>
+<tr><td><code>Mixer SRC</code></td><td>Its input is feeding the mixer bus.</td></tr>
+<tr><td><code>Mixer DST</code></td><td>The mix is playing out through it.</td></tr>
+<tr><td><code>Bridge1&nbsp;SRC,DST</code></td><td>A bridge endpoint is using both directions.</td></tr>
+<tr><td><code><i>program</i> DST</code></td><td>A program, shown by its name, has it open for playback only.</td></tr>
+<tr><td><code>Aggr1 3/4 - synced</code></td><td>A member of an <a href="#aggregates">aggregate</a>: its name, the channels this box carries in it, and on hardware sync its clock role.</td></tr>
+<tr><td>blank</td><td>Nothing holds it &mdash; or the device is disconnected.</td></tr>
+</table>
+<p>Several holders are joined with <code>+</code>. <b>SRC</b> means something is taking audio <i>from</i> the device; <b>DST</b> means something is sending audio <i>to</i> it.</p>
+
+<p>Double-click a row (or use the button) to open that device's ASIO settings &mdash; the same dialog your DAW shows.</p>
+
+<h3>Show original names</h3>
+<p>Off by default. Tick it and the panel shows every box by its own name (<code>0404 (2)</code>) &mdash; the name your DAW and the hub use &mdash; instead of the one you gave it. The names you gave are kept; untick it to see them again.</p>
+
+<h3>Refresh ASIO registrations</h3>
+<p>Writes an ASIO entry for every connected device, after one administrator prompt. Use it after answering <b>Not now</b> to the offer for a <a href="#install">newly connected device</a>, to turn ASIO on later on a machine installed without it, or to repair entries a DAW has lost. Devices that already have an entry keep it.</p>
+
+<section id="delay">
+<h3>Output delay</h3>
+<p>Sound travels about one metre in three milliseconds. When the mixer plays to boxes whose speakers stand at different distances &mdash; around a large room, or in other rooms &mdash; the nearer ones are heard first. <b>Output delay</b> holds a box's audio back so they arrive together. Right-click the box on the Devices tab &rarr; <b>Output delay&hellip;</b>; the row then shows it after the box's name, <i>(+10.0ms)</i>, and so does its line on the Status tab.</p>
+<table>
+<tr><th>Option</th><th>What you enter</th></tr>
+<tr><th colspan="2">Both options use the same two fields, and they are tied: <b>Delay</b> in milliseconds and <b>Distance</b>, how far sound travels in that time at the room's temperature. Type either and the other follows &mdash; 10&nbsp;ms is 3.43&nbsp;m at 20&nbsp;&deg;C. What the two mean depends on the option:</th></tr>
+<tr><td><b>Time</b></td><td>the box's <b>own delay</b>; the Distance beside it is how much further away the box then sounds. The delay is what is kept, so a new temperature changes only the distance shown. For an offset you know or measured &mdash; another room's amplifier, a TV's picture.</td></tr>
+<tr><td><b>Time-align speakers</b></td><td><b>Distance is from this box's speaker to the listening position</b> &mdash; where people sit or stand &mdash; and is the main input; the Delay beside it is the time sound needs to cover it, so you may type that instead. Enter it for each box that plays together: <b>the farthest speaker plays without delay, and each nearer box waits for the difference</b>, so the sound of all of them arrives at the listener at once. The line under the fields names the farthest speaker and what this box waits. Move a speaker and change its distance, add a box, or change the temperature, and every time-aligned box is recomputed by itself &mdash; the same result as working out each difference and typing it into <b>Time</b>, without the arithmetic.</td></tr>
+</table>
+<ul>
+<li><b>Units</b> (metres and &deg;C, or feet and &deg;F) and the <b>room temperature</b> are shared by every box. The temperature sets the speed of sound &mdash; 343&nbsp;m/s at 20&nbsp;&deg;C, about 1.8&nbsp;% more or less per 10&nbsp;&deg;C. Altitude does not matter: at a given temperature sound travels as fast on a mountain as at sea level.</li>
+<li>It applies to what the <b>mixer</b> plays to the box, including each box of an <a href="#mirror">aggregate the mix is mirrored to</a> and the clock master. A DAW that opens a box or an aggregate itself is not delayed &mdash; give the track a delay there.</li>
+<li>It is exact to the sample (measured: 10&nbsp;ms set, 441 samples at 44.1&nbsp;kHz). Changing it while the mix plays never clicks, and the other boxes carry on untouched: a longer delay pauses that box for the added time, then the music continues where it was, later; a shorter one skips ahead by the difference. When the music stops, a delayed box plays its last moments out &mdash; they were already on their way.</li>
+<li><b>Reset</b> puts the dialog back to no delay (Time, 0&nbsp;ms) and the room temperature back to 20&nbsp;&deg;C, without closing it; <b>OK</b> then removes the box's delay &mdash; and takes it out of the time-aligned speakers &mdash; while <b>Cancel</b> leaves everything as it was. Presets keep every box's delay and the room's settings; <b>Forget device</b> drops its delay with the rest.</li>
+</ul>
+</section>
+
+<section id="firmware">
+<h3>Updating the firmware</h3>
+<p>The box's own program &mdash; its firmware &mdash; can be rewritten from the panel, the same way E-MU's own updater does it. The version a box runs is on its settings dialog's <b>About</b> page. The last firmware E-MU released is <b>8.04</b> (built 19.11.2007), for the <b>0404</b>, the <b>Tracker Pre</b> and the 0202; older boxes may still run an earlier one (4.03 has been seen). Among other things, 8.04 no longer mutes the S/PDIF input when the box runs on its internal clock at the same rate, and no longer remembers 176.4/192&nbsp;kHz across a power-off.</p>
+<ol>
+<li>Close any program using the box and stop anything routed to it. The box must not be in an <a href="#aggregates">aggregate</a> &mdash; remove it first, and add it back afterwards.</li>
+<li>Devices tab: right-click the box &rarr; <b>Update firmware&hellip;</b></li>
+<li><b>Browse&hellip;</b> to the firmware file: E-MU's <code>EMU_USB_AUDIO_2007-11-19_v8.04.pkg</code>, from E-MU's updater (the project's <code>firmware</code> folder has a copy). Any file name works.</li>
+<li>The dialog shows the file's <b>SHA-256</b> under the expected one. <b>SHA-256 OK</b> enables <b>Update</b>; anything else is refused and never sent.</li>
+<li>Press <b>Update</b> and confirm. Writing takes about five seconds; then the box restarts, comes back within a few seconds, and the dialog shows the version it now reports. Its settings are sent to it again by themselves. <b>A 0202 may not come back by itself</b>: if the dialog is still waiting after 20 seconds, unplug the box and plug it in again (the 0202 has no power switch). The firmware is already written by then; the dialog says so.</li>
+</ol>
+<div class="warn"><p><b>Do not disconnect or switch off the box while it writes.</b> A box left half-written needs the update run again. The dialog cannot be closed during the update and there is no Cancel &mdash; stopping half-way is the one way to hurt the box.</p></div>
+<ul>
+<li><b>Only a file the panel knows is sent.</b> A firmware file has nothing readable inside &mdash; it is encrypted for the box &mdash; and E-MU's own updater sends whatever file it is given. The panel instead compares the file's SHA-256 with firmware known to flash correctly, so a damaged download or a different file never reaches the box, whatever it is called.</li>
+<li><b>Writing the same version again is allowed</b>, as with E-MU's updater: the dialog says when the box already runs it.</li>
+<li><b>Greyed on the menu, and why:</b> <i>(not supported)</i> for the 0204 &mdash; E-MU never released firmware for it; <i>(aggregate member)</i> for a box in an aggregate; <i>(in use)</i> for a box a program or a route has open, playing or not. If a program takes the box while the dialog is open, <b>Update</b> greys until it lets go.</li>
+<li>While a box is being updated, a DAW that opens its ASIO entry is turned away and told why.</li>
+<li>The hub service does the writing, so it must be running.</li>
+</ul>
+</section>
+</section>
+
+<!-- ============================================================== -->
+<section id="settings">
+<h2>Device settings</h2>
+<p>The per-device dialog has three groups of controls and one readout group. Controls that do not apply to your model are <b>greyed rather than hidden</b>, with a tooltip saying why.</p>
+
+<p>Opened from the control panel, the dialog only <b>saves</b>. The <b>hub service</b> sends the box its hardware controls &mdash; Headphones, Soft Limit, clock source, S/PDIF output format &mdash; within a quarter of a second of a change, and again whenever the box is plugged in or powered on, so a box keeps its settings with no DAW running. With the hub service stopped, a change is saved and takes effect when the service starts.</p>
+
+<p>Your DAW's "control panel" button opens this same dialog <b>in the control panel</b>, starting it in the notification area if it is not running; the DAW is not blocked while it is open, and pressing the button again brings it to the front. While the DAW plays the box, applying a new sample rate, buffer size, channel mode or USB engine setting asks the DAW to restart its audio with it &mdash; a short break in its sound. The DAW may keep its own rate or buffer: some return to the project's rate.</p>
+
+<h3>I/O</h3>
+<table>
+<tr><th>Control</th><th>Notes</th></tr>
+<tr><td>Channels</td><td>2 or 4. Four-channel mode is what carries S/PDIF on the 0404 and Aux 3/4 on the 0204.</td></tr>
+<tr><td>Soft Limit</td><td>0404 only &mdash; the analog soft limiter.</td></tr>
+<tr><td>Buffer size</td><td>See <a href="#latency">Buffer size &amp; latency</a>.</td></tr>
+<tr><td>Headphones</td><td>0204 only &mdash; Main Out 1/2 or Aux 3/4. This is what makes that device's channels 3-4 audible.</td></tr>
+</table>
+
+<h3>Clock</h3>
+<p>Sample rate, clock source, S/PDIF auto-sync and output format. See <a href="#clock">Sample rate &amp; clocking</a>. On a 0404 that is in a hardware-synced <a href="#aggregates">aggregate</a> the clock source is greyed and its tooltip says <i>Set by the aggregate</i>: the hub sets it while the box is a member, and your own setting comes back when it leaves.</p>
+
+<h3>USB engine</h3>
+<table>
+<tr><th>Control</th><th>Notes</th></tr>
+<tr><td>USB poll</td><td>0.5&nbsp;ms or 1&nbsp;ms. Greyed when the current rate forces 0.5&nbsp;ms.</td></tr>
+<tr><td>URB depth</td><td>2 to 32&nbsp;ms of pipeline. Deeper is more tolerant of a busy system; shallower is lower latency.</td></tr>
+</table>
+
+<h3>Info</h3>
+<p>Output and input latency, status, cumulative dropouts, and the detected S/PDIF rate. Two status lines are worth knowing because nothing else would tell you:</p>
+<ul>
+<li><b>Playing only &ndash; capture held by another app.</b> Playback works, the input channels exist but are permanently silent for this session. The driver returns success, so your DAW will not report an error.</li>
+<li><b>Was disconnected &ndash; reopen in your host to resume.</b> The device vanished mid-stream and has come back. Re-open it in your host.</li>
+</ul>
+
+<h3>Apply, OK, Cancel</h3>
+<p><b>Apply</b> commits and leaves the dialog open; it is enabled only when something is pending. <b>OK</b> commits and closes. <b>Cancel</b> closes without committing; what an Apply already committed stays. The settings of a Vasio, a bridge and a Vaux have the same three buttons.</p>
+
+<div class="note"><p><b>Browsing a dropdown changes nothing.</b> Moving the highlight through an open list does not apply anything &mdash; only a committed selection does. Pressing <kbd>Esc</kbd>, or re-picking what was already selected, leaves the panel untouched.</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="latency">
+<h2>Buffer size &amp; latency</h2>
+<p>The buffer list offers seven positions at every rate &mdash; roughly <b>1, 2, 4, 8, 16, 32 and 64&nbsp;ms</b> &mdash; snapped to what the USB frame clock allows:</p>
+<table>
+<tr><th>Rate</th><th>1&nbsp;ms</th><th>2&nbsp;ms</th><th>4&nbsp;ms</th><th>8&nbsp;ms</th><th>16&nbsp;ms</th><th>32&nbsp;ms</th><th>64&nbsp;ms</th></tr>
+<tr><td>44.1&nbsp;k</td><td>44</td><td>88</td><td>176</td><td>352</td><td>704</td><td>1408</td><td>2816</td></tr>
+<tr><td>48&nbsp;k</td><td>48</td><td>96</td><td>192</td><td>384</td><td>768</td><td>1536</td><td>3072</td></tr>
+<tr><td>88.2&nbsp;k</td><td>88</td><td>176</td><td>352</td><td>704</td><td>1408</td><td>2816</td><td>5632</td></tr>
+<tr><td>96&nbsp;k</td><td>96</td><td>192</td><td>384</td><td>768</td><td>1536</td><td>3072</td><td>6144</td></tr>
+<tr><td>176.4&nbsp;k</td><td>176</td><td>352</td><td>704</td><td>1408</td><td>2816</td><td>5632</td><td>11264</td></tr>
+<tr><td>192&nbsp;k</td><td>192</td><td>384</td><td>768</td><td>1536</td><td>3072</td><td>6144</td><td>12288</td></tr>
+</table>
+
+<div class="note"><p><b>Buffer sizes are durations, not frame counts.</b> Change the rate and your choice carries across as <i>time</i>: 8&nbsp;ms at 44.1&nbsp;k becomes 8&nbsp;ms at 96&nbsp;k, not the same number of frames. Without that, a saved 352 would silently become 3.7&nbsp;ms every time you moved the rate up.</p></div>
+
+<h3>Force</h3>
+<p>The <b>Force</b> checkbox beside the buffer combo makes the panel the authority: only your chosen size is advertised, and a host asking for anything else is refused. Use it for consistent latency across DAWs that each remember their own per-project setting. With Force off, the host may pick any whole-millisecond multiple.</p>
+
+<h3>What the two latency figures include</h3>
+<p>The figures your DAW is told were <b>measured with a cable from the box's output to its input</b>, not estimated:</p>
+<ul>
+<li><b>Output</b> = the buffer + the URB queue (1&nbsp;ms per URB &mdash; queued audio waiting to go out) + the DAC's filter delay.</li>
+<li><b>Input</b> = the buffer + a 4&nbsp;ms input FIFO + the rest of the box's own delay (converters, and whatever the box buffers inside).</li>
+</ul>
+<p>Half of that input FIFO is a <b>safety margin</b>, built in the first half second of a stream. The box delivers its input a frame or two early or late now and then; without the margin each of those left a tiny gap in the recording and moved everything after it a little later. The margin costs 2&nbsp;ms of input latency, and only when a program uses the inputs &mdash; playback alone is unaffected.</p>
+<p>So the output figure is usually the larger one &mdash; the URB queue delays only the output &mdash; and the two are not meant to be equal: each is what that direction really takes. Your DAW adds them to place recordings, and they land where they should. Boxes differ at the same settings because each box's own delay differs: the 0204's is about 1.5&ndash;2.5&nbsp;ms longer than the 0404's and the Tracker Pre's, and the Tracker Pre's DAC is quicker than the other two.</p>
+<p>The <b>1&nbsp;ms USB poll</b> costs about 2&nbsp;ms more round trip than 0.5&nbsp;ms; the figures include it.</p>
+<div class="note"><p><b>One thing the figures cannot carry:</b> the <b>first</b> stream after a sample-rate change can start a little late and stay that way until it is stopped &mdash; about a millisecond. It is inside the box. Every start after that lands where the figures say, within a fraction of a millisecond. If a take ever lands off right after changing the rate, stop and start the stream (or reload the project) and record again. A <b>hardware-synced aggregate</b> does that second start by itself: a session that begins at a new rate takes about a second longer to start, and every box then lines up with the master.</p></div>
+
+<section id="calibrate">
+<h3>Calibrating latency</h3>
+<p>The built-in figures were measured on one unit of each model. <b>Calibrate latency&hellip;</b> on a device's right-click menu measures <i>your</i> box and uses its own figures from then on:</p>
+<ol>
+<li>Connect a cable from <b>Line Out 1</b> (left) to <b>Input 1</b> of the same box, set Input 1 to line level with the gain low, and close anything using the box.</li>
+<li>Press <b>Start</b>. The box plays noise on Line Out 1 and the dialog shows Input 1's level &mdash; turn the gain until it reads about <b>&minus;12&nbsp;dBFS</b> (anything from &minus;30 to &minus;3 says <b>good</b>), then press <b>Continue</b>.</li>
+<li>It measures every sample rate at both USB poll settings, about two to three minutes. A rate whose measurements do not agree is marked <b>failed</b> and keeps the built-in figure.</li>
+<li>Press <b>Save</b>. Nothing changes before that. <b>Reset to model</b> removes the box's own figures again.</li>
+</ol>
+<p>Buffer size and URB depth do not matter for it &mdash; the calibration stores only the box's own part, so you can change them afterwards freely. The figures belong to that box: presets never copy them to another. <b>Close</b> stops a measurement in progress.</p>
+</section>
+</section>
+
+<!-- ============================================================== -->
+<section id="clock">
+<h2>Sample rate &amp; clocking</h2>
+<p>Six rates are supported: 44.1, 48, 88.2, 96, 176.4 and 192&nbsp;kHz.</p>
+
+<p>The rate box is <b>greyed while something is using the device</b> and follows whatever the engine is actually running at. It is also greyed when the clock source is <b>External</b>, because in slave mode the incoming signal owns the rate.</p>
+
+<h3>Manual &mdash; changing the rate while streaming</h3>
+<p>The <b>Manual</b> checkbox beside the rate box is the deliberate override. Tick it, choose a rate, press Apply: the hub re-opens at the new rate and every consumer is asked to re-initialise.</p>
+<ul>
+<li>It is enabled <b>only</b> while the rate box is greyed &mdash; with nothing streaming the box is editable anyway.</li>
+<li>It <b>clears itself when streaming stops</b>, so an override never carries into the next session unasked.</li>
+</ul>
+<p>It exists because a device reached by a direct route takes its rate from this page and nowhere else &mdash; which would otherwise be unreachable exactly when it is in use.</p>
+
+<h3>Who is the master clock</h3>
+<p><b>The source &mdash; the application feeding the route &mdash; always.</b> A device's crystal <i>generates</i> the rate it is told to; it does not impose one upstream. The single exception is external-clock mode, where you are deliberately slaving the device to an outside signal.</p>
+
+<div class="note"><p>A <b>direct route never resamples</b> &mdash; source and destination run at one rate, sample-accurate. The <b>mixer is the one node allowed to convert</b>, which is what makes it the supported way to bridge two applications running at different rates.</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="spdif">
+<h2>S/PDIF (0404)</h2>
+<p>All of this is 0404-only. It works in <b>both channel modes</b>: the S/PDIF <i>audio</i> pair streams only in four-channel mode, but the <i>clock</i> does not care, and a 0404 slaved to a digital source in two-channel mode is exactly how a clock chain works. The 0404's S/PDIF stops at 96&nbsp;kHz; there are no four-channel formats above that.</p>
+
+<h3>Who owns the sample rate</h3>
+<p>Exactly one thing decides the rate at any moment, and the Sample rate box follows it:</p>
+<table>
+<tr><th>Situation</th><th>The rate is</th><th>Sample rate box</th></tr>
+<tr><td>Something is streaming</td><td>the stream's</td><td>shows it, greyed (unless <b>Manual</b> is ticked)</td></tr>
+<tr><td><b>Internal</b> clock</td><td><b>yours</b> &mdash; the rate you saved</td><td>shows it, editable; Apply saves it and the device follows</td></tr>
+<tr><td><b>External</b>, not locked</td><td>whatever the device was last set to</td><td>editable &mdash; pick the input's rate and press <b>Apply</b> to lock to it</td></tr>
+<tr><td><b>External</b>, locked</td><td>the source's</td><td>shows the input's rate, greyed</td></tr>
+</table>
+<p><b>Following the source never changes your saved rate.</b> That is your rate for Internal: auto-sync and an Apply on External change what the device runs at, not what is saved, and switching back to Internal puts your rate back on the device.</p>
+<p>An Apply on External is <b>one attempt</b>. If the rate you picked does not match the input, the row keeps saying <code>not locked</code> and nothing retries &mdash; pick again, or turn on auto-sync.</p>
+
+<h3>Reading the S/PDIF row</h3>
+<table>
+<tr><th>Shown</th><th>Meaning</th></tr>
+<tr><td><code>no signal</code></td><td>Nothing detected on the input.</td></tr>
+<tr><td><code>48000 Hz (locked)</code></td><td>External: the device is slaved to the input.</td></tr>
+<tr><td><code>48000 Hz (not locked)</code></td><td>External: a signal is there, but the device runs at a different rate, so it cannot lock. Pick the input's rate and Apply, or turn on auto-sync.</td></tr>
+<tr><td><code>48000 Hz (Internal, rates match)</code></td><td>Internal: the device runs on its own crystal at the same nominal rate as the input. Not locked &mdash; two crystals drift apart slowly, so a long digital recording made this way slips.</td></tr>
+<tr><td><code>48000 Hz (Internal, rates differ)</code></td><td>Internal, at a different rate from the input.</td></tr>
+<tr><td><code>unknown - hub service not running</code></td><td>Opened from the control panel, the dialog shows the hub service's reading of the input, and there is none. External cannot be selected until the service runs and sees a signal.</td></tr>
+<tr><td><code>unknown - the device is not answering</code></td><td>The service is running, but the device stopped answering it. Unplugging and replugging the device usually clears this.</td></tr>
+</table>
+<p>"Locked" is only ever shown on External. On Internal the front panel's <b>Ext</b> LED still goes steady when the rates match &mdash; it reports the input being received cleanly, not which clock the device runs on.</p>
+
+<h3>Auto-sync</h3>
+<p>On by default, External only (greyed on Internal, where there is nothing to sync to). It watches for a signal the device is not locked to, waits for the rate to hold steady for about three-quarters of a second, then sets the device to it, and keeps trying while lock is not won. With nothing streaming, the hub service does this, so the device locks with no DAW running. A DAW streaming the device follows the input itself. A device the hub is streaming is never re-rated under the mix; once it is locked, the <a href="#mixer">mixer follows it</a> instead.</p>
+<p>While the device is not locked, its input can read as empty for a moment every few seconds. That is not shown: <code>no signal</code> appears only once the input has been empty for about three-quarters of a second, and only then does External give way to Internal.</p>
+
+<h3>Output format</h3>
+<p>Consumer S/PDIF or AES/EBU professional channel status.</p>
+<div class="warn"><p><b>Firmware quirk:</b> at 88.2&nbsp;kHz the consumer channel status advertises 96&nbsp;kHz. The firmware signals "double rate" without distinguishing the two. Harmless for receivers that recover the clock from the signal, but do not trust that field.</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="router">
+<h2>Router tab</h2>
+<p>A matrix. <b>Rows are sources</b> (they emit audio); <b>columns are destinations</b> (they receive it). Hardware appears on both axes &mdash; its capture side as a row named <code>&lt;device&gt; in</code>, its playback side as a column. So does every virtual endpoint.</p>
+
+<pre><code>                | Mixer In | Vasio1  Vasio2 | 0204   0404 |
+                |  (sum)   | (virtual ins)  | (hw play)   |
+  --------------+----------+----------------+-------------+
+   Mixer Out    |   grey   |   OK     OK    |   OK    OK  |
+   Vasio1       |    OK    |  grey    OK    |   OK    OK  |
+   Vasio2       |    OK    |   OK    grey   |   OK    OK  |
+   0204 in      |    OK    |   OK     OK    |  grey  grey |
+   0404 in      |    OK    |   OK     OK    |  grey  grey |</code></pre>
+
+<p>Click a cell to make or break a route. Changes take effect <b>live</b> &mdash; a rate change is the one thing that still needs the host to re-initialise, which is inherent to ASIO.</p>
+<p>Routing is saved per click and restored when the panel reopens.</p>
+<p><b>Click a name to select an endpoint</b> &mdash; a bridge, a Vasio or a Vaux, by its row's name or its column's; both names light up. The endpoint buttons under the matrix then act on it. The Mixer, interfaces and aggregates are not selected. <b>Double-click</b> a name &mdash; a row's or a column's &mdash; to open its settings: a bridge's, a Vasio's, a Vaux's, an interface's or an aggregate's. An interface that is not connected has none to show; the tray says so.</p>
+<p><b>Keep devices open</b> (under the matrix): a routed device stays open while nothing is playing &mdash; no warm-up on the first note, and an input ticked into the mixer keeps metering with nowhere to go. Off, a device is opened only while audio flows and closed a few seconds after, free for other programs. Either way, a program that opens the box's own ASIO entry gets it.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="virtuals">
+<h2>Virtual endpoints</h2>
+<p>A virtual endpoint appears in DAW dropdowns exactly like a real device, but forwards its audio through the matrix instead of binding to hardware.</p>
+
+<h3>What they are good for</h3>
+<ul>
+<li><b>Decoupling a project from the hardware.</b> Save a DAW project referencing <i>Studio Out</i>, then change which interface that actually plays through by moving one cell &mdash; without touching the DAW.</li>
+<li><b>App-to-app routing.</b> Two hosts, each on its own virtual, one routed to the other.</li>
+<li><b>Feeding the mixer</b> alongside other sources.</li>
+</ul>
+
+<div class="note"><p>What a virtual is <b>not</b> for is sitting in front of hardware for its own sake. If one DAW is going to own the audio anyway, opening the hardware entry directly is better on every axis.</p></div>
+
+<h3>Creating and deleting</h3>
+<p><b>Add virtual&hellip;</b> takes a name and a count. Count 1 creates exactly the name you typed with no number appended; higher counts append numbers, continuing from the highest that already exists. Accept the elevation prompt &mdash; the new endpoints appear as matrix rows and in every DAW's next scan.</p>
+<p><b>Rename virtual</b> renames in place, carrying the routing with it. <b>Delete virtual</b> takes a multiple selection (<kbd>Ctrl</kbd>+click adds, <kbd>Shift</kbd>+click ranges) and removes any routing the deleted endpoints took part in.</p>
+<p>There are <b>32 slots</b> shared between virtual endpoints and bridge endpoints.</p>
+
+<h3>Limitations</h3>
+<ul>
+<li><b>Stereo only</b> &mdash; 2 in / 2 out per endpoint, regardless of the hardware behind it. This is settled rather than pending: a DAW that needs a device's four outputs opens that device's own ASIO entry in 4-channel mode, which is lower latency and bit-transparent anyway.</li>
+<li>Deleting a virtual that a running DAW is using may briefly disturb that DAW.</li>
+</ul>
+</section>
+
+<!-- ============================================================== -->
+<section id="matrix">
+<h2>Matrix rules</h2>
+
+<h3>Columns behave in two ways</h3>
+<ul>
+<li><b>Mixer In</b> (leftmost) is a <b>sum</b>: any number of rows can feed it, each an independent toggle.</li>
+<li><b>Every other column</b> is a <b>radio</b>: clicking a cell evicts whatever held that column before, so each destination has exactly one source.</li>
+</ul>
+
+<h3>Grey cells</h3>
+<p>Filled grey and ignoring clicks: <b>hardware row &times; hardware column</b> (no process hosts a device-to-device route) and each endpoint's own <b>self-route</b> diagonal.</p>
+
+<h3>A device a DAW has open</h3>
+<p>A program that opens a box through the box's own ASIO entry (<code>ASIO 0404 (2) (emusbk)</code>) gets the box: the mixer, bridges and virtual endpoints step aside the moment it opens the driver, with no error anywhere, and take the box back the moment it closes it. Nothing is unticked. The routes on that box &mdash; its row and its column &mdash; are drawn <b>pale red</b> while they wait, their tooltip says which program has the box, and the Status tab reads <i>paused, &lt;program&gt; has it</i>, naming the program. You can still add or remove routes on it meanwhile; they start when the program lets go. The same goes for an <b>aggregate</b> a program has open through its own entry.</p>
+<p>Two programs on the same box's own entry is different: the first one keeps it and the second is told the box is busy. A box that belongs to an aggregate never opens on its own entry &mdash; use the aggregate's.</p>
+
+<h3>Red marks &mdash; loop protection</h3>
+<p>When <code>Vasio1 &rarr; Vasio2</code> is active, the reverse cell shows a red mark instead of being empty. <b>Clicking it reverses the route</b>: the clicked cell becomes active and the opposite one clears. Only one direction of a pair can ever be active, so two endpoints <b>cannot be wired in a circle</b>. Cells that would close a longer cycle also show the mark but ignore clicks &mdash; there is no single route to reverse.</p>
+
+<h3>Only the mixer drives several devices at once</h3>
+<p>A virtual or bridge reaches hardware directly, but one device at a time. <b>Mixer Out</b> is the only node that owns the drift servo, and holding several free-running crystals together is what that servo is for.</p>
+
+<div class="note"><p><b>With more than one destination active, none is bit-transparent.</b> Keeping several independent crystals aligned means continuously resampling by parts per million, so every device gets converted audio. A single destination at the bus rate is untouched.</p></div>
+<h3>Choosing a sink's mix in the Router</h3>
+<p>A <b>Mixer Out</b> cell has two controls, not one: the dot on the left routes the cell, and a borderless button on the right chooses which mix goes through it. The button opens the same list the mixer strips use, the wheel cycles it without opening anything, and a right-click resets it to <code>Mix0</code>.</p>
+<p>So one device can carry the main mix while another carries a cue. A change takes effect on its own &mdash; a single device hears it almost at once, and a device in a multi-device setup takes a moment while its converter re-snaps to the new mix.</p>
+
+<h3>Choosing a device's output pair</h3>
+<p>A device set to <b>4 channels</b> on its settings page is two stereo destinations &mdash; the 0204's main outputs and its headphone jack (<i>Aux 3/4</i>), the 0404's analog outputs and S/PDIF. A routed cell into it carries a button choosing <code>1/2</code> or <code>3/4</code>, with the same wheel and right-click as the mix button. It means the same on <b>every</b> route into the device: <b>Mixer Out</b>, a <b>virtual</b> and a <b>bridge</b>. On a playing route a change is heard within about a second, without reopening the device.</p>
+<p>There is no four-channel format above 96&nbsp;kHz, so the device plays stereo there. A virtual or bridge running above 96&nbsp;kHz on a <code>3/4</code> cell then plays <b>silence</b> rather than land on 1/2 under a 3/4 label. Switching the device between 2 and 4 channels while a route plays reopens it: a short gap.</p>
+
+<h3 id="mirror">The same mix on several boxes of an aggregate</h3>
+<p>On the <b>Mixer Out</b> cell of an <a href="#aggregates">aggregate</a>, the pairs in the button's menu are checkboxes: tick any number and the mix plays on every ticked box at once &mdash; tick <code>1/2</code> and <code>3/4</code> and the same mix comes out of both boxes. Each click toggles one; the last tick cannot be removed, because a route has to land somewhere. The cell shows the first ticked pair with a <code>+</code> (<code>Mix0 1/2+</code>), the Status tab names them all (<code>SuperAudio 1/2+3/4</code>), and presets keep them. A right-click resets the cell to <code>1/2</code> alone.</p>
+<ul>
+<li>Boxes that are not ticked keep running silent, as before, for the aggregate's clock.</li>
+<li>Ticking or unticking a box takes effect at once, with no gap on the others.</li>
+<li>On <b>hardware sync</b> the ticked boxes share one clock and stay within one sample of each other (measured). On the software clock each follows the mix on its own and they stay within a few samples &mdash; a fraction of a millisecond. From the mixer it is never bit-exact: every box gets the mix through its own converter.</li>
+<li><b>Only from the mixer.</b> A virtual endpoint or a bridge routed straight into an aggregate plays one box &mdash; it feeds the program's audio to that box with no converter, which cannot be shared with another box. For several boxes, route it into the mixer and the mixer into the aggregate. Choosing a pair on such a direct route clears the mixer's extra ticks.</li>
+<li>A DAW that opens the aggregate itself does not need this: send a bus to as many outputs as you like.</li>
+</ul>
+
+</section>
+
+<!-- ============================================================== -->
+<section id="mixer">
+<h2>Mixer tab</h2>
+<p>One vertical channel strip per <b>Mixer In</b> member, plus a master strip on the right. Up to <b>16 members</b>.</p>
+
+<p>Each strip has a dB meter and a fader sharing one console taper (&minus;60 to +6&nbsp;dB, unity at 75% of the throw), a numeric peak readout, a balance knob, and then three rows of buttons: <b>M</b>&nbsp;&middot;&nbsp;<b>S</b>, <b>Mono</b>, and the <b>Mix</b> button. The master has the same layout, with <b>D</b> (Dim, &minus;20&nbsp;dB) where Solo would be.</p>
+
+<h3>Mouse</h3>
+<table>
+<tr><th>Where</th><th>Wheel</th><th>Double-click</th><th>Right-click</th></tr>
+<tr><td>Fader or meter</td><td>&plusmn;0.5&nbsp;dB, &plusmn;0.1&nbsp;dB with <kbd>Ctrl</kbd></td><td>back to unity (on the master it also ends Dim)</td><td>&mdash;</td></tr>
+<tr><td>Balance knob</td><td>&plusmn;5, &plusmn;1 with <kbd>Ctrl</kbd>; up is right</td><td>back to centre</td><td>&mdash;</td></tr>
+<tr><td>Mono button</td><td>&mdash;</td><td>&mdash;</td><td>chooses Fold, Left or Right</td></tr>
+<tr><td>Mix button</td><td>cycles Mix0&hellip;Mix3, wrapping</td><td>&mdash;</td><td>back to Mix0</td></tr>
+<tr><td>Channels box</td><td><kbd>Shift</kbd>+wheel scrolls it</td><td>&mdash;</td><td>&mdash;</td></tr>
+</table>
+
+<table>
+<tr><th>Key</th><th>Action</th></tr>
+<tr><td><kbd>M</kbd></td><td>Master mute</td></tr>
+<tr><td><kbd>D</kbd></td><td>Master dim</td></tr>
+</table>
+<p>Both work while the Mixer tab is on screen, without modifiers.</p>
+
+<h3>Clipping</h3>
+<p>The clip band sits in a row of its own directly above the meter, split into independent left and right halves so one hot side of a stereo pair is visible on its own. Red on the master, magenta on a member. Click it to clear.</p>
+<div class="note"><p>It has its own row rather than sitting on the meter, which is where it used to be: painted over the meter's top edge it covered roughly the region between +5 and +6&nbsp;dB, hiding the top of the scale at exactly the moment a signal was up there.</p></div>
+
+<h3>Members can come and go while playing</h3>
+<p>Adding or removing a member does not rebuild the bus &mdash; arrivals fade in from silence and departures fade out, so there is no click.</p>
+
+<h3>Off-rate sources</h3>
+<p>The bus runs at the rate set on this tab. A member arriving at any other rate is <b>resampled onto it</b> &mdash; that is what the mixer is for. The Status tab shows each member's rate, so an unintended conversion is visible at a glance.</p>
+
+<h3>Buffer targets</h3>
+<p>Beside the bus rate: how much audio the mixer keeps in hand &mdash; <b>input</b> for each source it mixes, <b>output</b> for each device it plays to (the latter only matters with two or more devices). More is safer against dropouts and adds latency; <b>Auto</b> suits nearly every rig. The Status tab's <i>Buffer / target</i> columns show the figures they set; hover either box for when to raise it.</p>
+
+<h3>A device on External clock sets the rate</h3>
+<p>When a device the mix plays to is on <b>External</b> clock and <b>locked</b> to its S/PDIF input, its source owns its rate &mdash; so the bus runs at that rate instead of yours. The rate box goes grey showing the input's rate and its label reads <b>S/PDIF in rate:</b>; the Status tab's Rate line names the device and your saved rate. Every other destination follows the bus as usual.</p>
+<ul>
+<li><b>Your setting is kept.</b> It is not overwritten, and the bus returns to it when the device goes back to Internal or loses lock.</li>
+<li><b>Locked only.</b> A device on External that is not locked sets nothing and nothing says it does. It locks by itself with <a href="#spdif">auto-sync</a> while idle, or when its input is already at the rate it runs.</li>
+<li><b>Changes settle first.</b> A new input rate has to hold for about three-quarters of a second before the bus follows it.</li>
+<li><b>Two devices on External at different rates</b> cannot both be obeyed. The first in routing order sets the rate; the other is left unrouted, and the Status tab says so as a <code>PROBLEM</code> line.</li>
+<li>A take being <a href="#recording">recorded</a> stops when the rate changes.</li>
+</ul>
+</section>
+
+<!-- ============================================================== -->
+<section id="mixes">
+<h2>Mixes</h2>
+<p class="lead">The mixer carries four independent mixes. Each is a complete mixer &mdash; not a send level.</p>
+
+<p>Every member belongs to <b>exactly one</b> mix, chosen with the <b>Mix</b> button on its strip. The four are numbered <b>Mix0</b> to <b>Mix3</b>, and each has its own master: fader, balance, mute, dim and meters, all separate.</p>
+
+<h3>All &mdash; one source into every mix</h3>
+<p>Past <code>Mix3</code> a member's menu has one more entry, <b>All</b>: that strip feeds all four mixes at once. Useful for anything everybody needs to hear &mdash; a talkback microphone, a click.</p>
+<p>It is a <b>member-only</b> choice. A master shows one mix and a routed sink receives one, so neither offers it. An <code>All</code> strip stays visible under <i>Filter by mix</i> whichever mix you select, which is the point: hiding it would hide the one source that is definitely in what you are listening to.</p>
+
+<h3>The two Mix buttons mean different things</h3>
+<table>
+<tr><th>Where</th><th>What it chooses</th></tr>
+<tr><td>On a <b>member</b></td><td>which mix that source feeds</td></tr>
+<tr><td>On the <b>master</b></td><td>which mix the master strip is showing and driving</td></tr>
+</table>
+<p>So switching the master's Mix button swaps the whole master section &mdash; fader, meters and all &mdash; to another mix. It changes nothing about what you hear: every mix is summed and metered all the time, whether you are looking at it or not.</p>
+
+<p>Each button is coloured by its mix, so you can see at a glance which mix a strip is on across a whole rack: <b>Mix0</b> plain grey, <b>Mix1</b> blue, <b>Mix2</b> orange, <b>Mix3</b> green, <b>All</b> red.</p>
+
+<h3>Filter by mix</h3>
+<p>The checkbox on the settings row filters the Channels box down to the members of the mix the master is showing, so switching the master's Mix button switches the whole rack with it. It is a <b>view</b> filter and nothing more &mdash; a hidden strip is still mixed, still metered, and keeps its fader, balance and mute.</p>
+
+<p>Switching to a mix with nothing assigned to it is a normal state: the Channels box reads <code>No members on Mix2.</code> and the master stays where it is, so you can switch straight back.</p>
+
+<h3>Where the mixes go</h3>
+<p>Every mix can go somewhere. Each routed <b>Mixer Out</b> cell in the Router picks which mix travels it, so the four mixes can feed four different destinations; the recorder captures whichever the master strip is showing. The Status tab's <b>Mix</b> column reports what each sink is actually receiving.</p>
+
+<p>The <a href="#recording">recorder</a> follows the mix the master is showing, so what you are metering is what lands in the file.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="mono">
+<h2>Mono</h2>
+<p>The <b>Mono</b> button folds a strip to a single signal: both channels become <code>0.5 &times; (L + R)</code>. It is on every member and on each mix's master, and lights blue when engaged.</p>
+
+<h3>Why halved</h3>
+<p>Mono is a compatibility check &mdash; you press it to hear what collapses &mdash; so the level of <b>centred</b> material must not change when you do, or a phase problem is indistinguishable from a loudness change.</p>
+<table>
+<tr><th>Material</th><th>What happens</th></tr>
+<tr><td>Centred / correlated</td><td>unchanged</td></tr>
+<tr><td>Wide / uncorrelated</td><td>about &minus;3&nbsp;dB</td></tr>
+<tr><td>Out of phase</td><td>silence</td></tr>
+</table>
+<p>The middle row is not a fault, it is the answer: independent signals add in power rather than amplitude, so anything living in the sides &mdash; reverb tails, spaced mics, detuned pads &mdash; sits back behind the centre. That is what would be lost on a phone speaker or a PA fed in mono.</p>
+
+<h3>The balance knob becomes a pan</h3>
+<p>Once both channels carry the same signal, attenuating one side no longer tilts a stereo image &mdash; it <b>moves</b> a single one. So with Mono on, the balance knob positions the folded signal in the field, exactly as a console's pan pot does when you mono a channel. Centre gives it on both sides; hard left gives it fully left.</p>
+<div class="note"><p>Engaging Mono never changes the level, at any knob position: the fold happens before the balance, and the balance law only ever attenuates the far side.</p></div>
+
+<h3>A mono source: Left or Right instead of the fold</h3>
+<p>The fold is for stereo material. A <b>mono source</b> &mdash; a microphone on one input of a stereo pair &mdash; is a different case: the fold would average it with the silent channel and it would come out 6&nbsp;dB down. <b>Right-click a member's Mono button</b> to choose what it puts on both sides:</p>
+<table>
+<tr><th>Choice</th><th>Both sides become</th><th>For</th></tr>
+<tr><td>Fold</td><td><code>0.5 &times; (L + R)</code></td><td>stereo material &mdash; the compatibility check above</td></tr>
+<tr><td>Left</td><td><code>L</code>, at full level</td><td>a mono source on the left input</td></tr>
+<tr><td>Right</td><td><code>R</code>, at full level</td><td>a mono source on the right input</td></tr>
+</table>
+<p>The button reads <b>Mono L</b> or <b>Mono R</b> when a side is chosen. The left click still switches Mono on and off; the choice only says what "on" does. The balance knob is a pan in every case. The choice is kept per strip, follows it when members join or leave, and goes into presets.</p>
+
+<h3>The same menu on the master, meaning something else</h3>
+<p>The master's Mono button has the same three entries, and they do a different job. A member's <b>Left</b> rescues a mono source that the fold would halve; a master's <b>Left</b> is a <b>monitoring</b> choice &mdash; listen to one side of the finished mix &mdash; because a mix is a stereo sum with no mono source in it. It is the quick way to check what is living on one side, or to hear a single channel of a stereo pair through both speakers.</p>
+<p>Whichever you pick, it is applied to the <b>finished</b> mix: every member is summed first, and the master stage folds or picks a side after that. The choice is kept per mix and goes into presets.</p>
+
+<h3>How a mono strip looks</h3>
+<p>A folded strip draws as one signal rather than two: a single meter bar with no seam, a single peak-hold line, and one continuous clip band. There is only one signal to show, and a split would invite reading a difference into two halves carrying the same thing.</p>
+<p>The bar shows the peak of the two lanes, which under this balance law is exactly the folded level before panning &mdash; so it does not move as you sweep the knob. The <code>L</code>&nbsp;/&nbsp;<code>C</code>&nbsp;/&nbsp;<code>R</code> readout under the knob is what places the signal.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="recording">
+<h2>Recording the mix</h2>
+<p>Four transport buttons sit under the Mix box: <b>arm &middot; record &middot; pause &middot; stop</b>. Only arm is live until a file has been chosen, so the transport cannot be pressed into a state with nowhere to write.</p>
+
+<ul>
+<li><b>Arm</b> opens a save dialog. The <b>format is the file-type dropdown</b> &mdash; 24-bit WAV or 32-bit float WAV. Arm is a toggle; press again to unarm and forget the file.</li>
+<li><b>Record</b> starts a take. <b>Pause</b> holds writing with the file open; press again to continue the same take. <b>Stop</b> finishes and closes, returning to <i>armed</i> so the next record starts a new take without browsing again.</li>
+<li>Takes are <b>numbered from the name you chose</b>: <code>mix.wav</code> gives <code>mix0.wav</code>, <code>mix1.wav</code>, &hellip; Existing files are never overwritten &mdash; numbering skips past them.</li>
+<li><b>A bus rate change stops the take</b>, exactly as Stop does: a file declares one rate, and the bus can change rate on its own when it <a href="#mixer">follows a device on External clock</a>. Press record again for the next take, at the new rate.</li>
+</ul>
+
+<p>The elapsed readout counts wall-clock while recording. It shows <code>--.--.--</code> while unarmed, <code>00.00.00</code> on arm, holds through pause and resets on a new take.</p>
+
+<div class="note"><p><b>The float format keeps overs.</b> The recorder taps the mix <i>before</i> the clamp to integer, so a 32-bit float file preserves peaks above 0&nbsp;dBFS and you can recover them by pulling the gain down afterwards. Three sources at &minus;3&nbsp;dBFS sum coherently to +6.5&nbsp;dBFS.</p></div>
+
+<p>Plain WAV stops at 4&nbsp;GB, which at 192&nbsp;kHz is under an hour. Files that cross the limit <b>upgrade themselves to RF64</b> when closed, so short takes stay ordinary WAVs that open anywhere and long ones just work.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="bridge">
+<h2>The system-audio bridge</h2>
+<p>A bridge endpoint appears in Windows as ordinary <b>Speakers</b> and <b>Microphone</b>, so applications that do not speak ASIO &mdash; a browser, a media player, a video call &mdash; can reach the router.</p>
+
+<p>Create one from the <a href="#router">Router</a> tab the same way as a virtual endpoint; bridges and virtuals share the same 32 slots. Creating or deleting one makes a device node, which needs elevation, so you will see a prompt.</p>
+<p>The bridge driver is <b>optional</b>: tick it in <a href="#install">setup</a>, which then creates <b>Bridge1</b> for you. Without the driver, bridges are hidden &mdash; no matrix row, no mixer strip, and <b>Bridge (not installed)</b> greyed in the Add dialog. Any bridges you had keep their names and routing, and come back if the driver is installed again.</p>
+
+<h3>Shared and exclusive</h3>
+<p>Windows applications can open an endpoint in <b>shared</b> mode (mixed with everything else) or <b>exclusive</b> mode (the application takes the endpoint outright). The <b>Status</b> tab lists both: under each bridge, a <b>Sessions</b> line names every application using it, whether it is <code>ACTIVE</code> or merely open, and tags the mode of an active one. An <code>inactive</code> session shows the mode it was last <i>seen</i> playing in &mdash; <code>was exclusive</code> or <code>was shared</code> &mdash; because Windows reports whether the endpoint is held exclusively, never the mode of a stopped session. It shows a dash if it has not been seen playing: the panel only looks while the <b>Status</b> tab is open, so an application that played and stopped while another tab was showing reads as a dash. A restarted application is a new process and starts from a dash again.</p>
+<p>An application appears only once it has actually opened the endpoint &mdash; most open it on the first sound rather than at launch, so a player you have just started may not be listed until you press play. Some open the Windows <b>default</b> playback device at launch whatever their own output is set to, so they appear, inactive, on whichever endpoint is the default. It stays listed, inactive, after it stops.</p>
+
+<h3>Clocking</h3>
+<p>The endpoint's clock follows the E-mu, trimmed continuously in parts per million from how full the ring is. You do not configure this; the Status tab reports the trim being applied and the cushion in milliseconds.</p>
+
+<h3>Bridge settings</h3>
+<p>Double-click a bridge's name in the <a href="#router">Router</a>, row or column, or select it and press <b>Open settings</b>. The page has a part for the bridge's <b>Speaker</b> (what Windows plays into it) and one for its <b>Mic</b> (what Windows records from it). It refreshes every second while open.</p>
+<ul>
+<li><b>Windows' format</b> &mdash; the rate, bits and channels set for the endpoint in Windows' Sound settings, and what each place the audio goes does with that rate. A route straight to an interface opens the interface at the bridge's rate. The mixer resamples. A Vasio, or another bridge's mic, hears it only at the same rate. For the mic, the page names its source and its rate. A mic at another rate than its source records <b>silence</b>, and the page says so in capitals. The rate is changed in Windows: <b>Speaker in Windows&hellip;</b> and <b>Mic in Windows&hellip;</b> open the Sound panel on the Playback or the Recording tab. Double-click the bridge there, then go to <b>Advanced</b> &rarr; <b>Default Format</b>.</li>
+<li><b>Who uses it</b> &mdash; playing or recording now, at which rate, and the programs. The mode is shown when it is known: always for the speaker while it plays, and for the mic when it records at a rate other than Windows' own, which only exclusive mode does.</li>
+<li><b>Playback buffer</b> &mdash; how much audio waits between Windows and the interface on a route <b>straight to an interface</b>. Into the mixer, the Mixer tab's Input buffer target holds it instead.</li>
+<li><b>Recording buffer</b> &mdash; how much audio waits between the mic's source (the mixer, an interface or an endpoint) and Windows.</li>
+</ul>
+<p>Each buffer is <b>Auto</b> or a whole number of milliseconds: pick one from the list or type your own. Auto measures what the stream needs, as before. A number is held as set, up to 185&nbsp;ms. At higher rates the ring holds less, and the bridge uses what fits. Below what the stream needs, the audio clicks. A change makes one short gap: a route straight to an interface reopens at the new depth, and the mic moves to it at once. The page shows the depth held now under each part. The settings follow the bridge when it is renamed, go when it is deleted, and are saved in presets.</p>
+
+<p>The bridges run in the <b>hub service</b>. Stopping it on the <a href="#status">Status tab</a> silences every bridge along with the mixer; the endpoints stay in Windows, and play again once the service is started.</p>
+
+<div class="warn"><p>Installing a <b>changed</b> bridge driver stops the hub service first, because its bridges hold the driver's control device open, and starts it again when it is done. This is expected. When the installed driver is already current, it is left alone and no endpoint blinks. (Installing the panel or the ASIO driver stops and restarts the hub service the same way.)</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="vaux">
+<h2>Vaux: audio outside the suite</h2>
+<p>A <b>Vaux</b> connects the router to audio the suite does not own, both ways. Its far side is one of:</p>
+<ul>
+<li><b>An audio device of this computer</b> &mdash; any Windows playback or recording device: onboard sound, a USB headset, a monitor's HDMI output, another make of interface &mdash; or any stereo pair of another make's <b>ASIO driver</b>; see <a href="#vaux-asio">Another make's ASIO driver</a>.</li>
+<li><b>A Netplay on another computer</b> &mdash; a small program, <code>emusbk_netplayd.exe</code>, that plays and records on that computer's devices &mdash; Windows' own, or a stereo pair of an ASIO driver there &mdash; and talks to this one over the network. The other computer does not need the suite installed.</li>
+<li><b>A Vaux on another computer with the suite</b> &mdash; Vaux to Vaux: one of the two <a href="#vaux-listen">listens</a>, the other connects to it. Each side's router then sees the other's audio.</li>
+</ul>
+<p>It appears in the <a href="#router">Router</a> as a <b>column</b> and a <b>row</b>, both named after it. What you route into its column plays on the far side's output; its row is the far side's input, routed onward like any other source. Each direction is <b>stereo</b>, and each is used only while it is routed &mdash; a Vaux can be an output alone, an input alone, or both. One Vaux has one far side; for more channels or another device, make another Vaux.</p>
+
+<h3>Making one</h3>
+<p>On the Router tab, <b>Add endpoint</b> and choose the type <b>Vaux (outside audio)</b>. A Vaux is a setting, not a device: it takes none of the 32 slots, needs no elevation prompt, and up to <b>8</b> can exist. Double-click its name in the Router to open its settings, or click it to select it, then <b>Edit endpoint</b> opens them and <b>Delete endpoint</b> removes it and its routes.</p>
+
+<h3>Its settings</h3>
+<ul>
+<li><b>Far side</b> &mdash; one of three:
+  <ul>
+  <li><b>An audio device of this computer</b> &mdash; where a new Vaux starts;</li>
+  <li><b>A Netplay or a listening Vaux on another computer</b> &mdash; this Vaux connects to it;</li>
+  <li><b>Another computer's Vaux connects here (listening)</b> &mdash; this Vaux waits for one; see <a href="#vaux-listen">A Vaux that listens</a>.</li>
+  </ul>
+  Switching keeps the other far sides' settings, so switching back finds them.</li>
+<li><b>Address or Net/Mask</b> and <b>Port</b> &mdash; the other computer (its IP address or its name), and the port its Netplay or its listening Vaux listens on (blank: 47000); or a network to scan, as <code>192.168.1.0/24</code> or <code>192.168.1.0/255.255.255.0</code>. What you type decides the button: a network turns on <b>Scan network</b>, an IP address or a computer or domain name (<code>studio-pc</code>, <code>studio.local</code>) turns on <b>Find endpoints</b>, and with nothing typed both are off. So does anything that is none of these &mdash; <code>192.168.1</code>, <code>256.1.1.1</code>, a space, a <code>:port</code> on the address &mdash; and OK refuses it. <b>Find endpoints</b> asks the computer what it offers: a Netplay its outputs and inputs, a hub its listening Vauxes. The answer names which, with its Windows version &mdash; <code>(Netplay, Windows ...)</code> or <code>(hub, Windows ...)</code>. The list is kept with the Vaux, so the next edit shows it without asking again. Greyed for a device of this computer; a listening Vaux has <b>Port and allowed computers...</b> in their place.</li>
+<li><b>Scan network</b> and <b>Listening hosts found</b> &mdash; Scan network asks every computer of the network typed as the address whether a Netplay or a listening Vaux answers on port 47000, 47001 or 47002 (a Netplay's port, a hub's beside a Netplay, and one more). With another <b>Port</b> set above, it asks that port alone. A /24 (256 addresses) takes under a second; the widest it takes is a /21 (2,046 addresses). Each one that answers is asked what it offers, as Find endpoints asks, and listed in the <b>Listening hosts found</b> drop-down by name, address, port and kind &mdash; this computer's own marked <b>this computer</b>, and one that refused (this computer not on its allowed list, or busy) marked <b>refused</b>. Picking one fills the address and the port and lists its outputs and inputs; nothing is saved until OK or Apply. After a scan the first one found is picked by itself, so its address replaces the network and Find endpoints turns on. OK refuses a network as the address: a Vaux connects to one computer. A computer whose firewall blocks the port does not answer: enter its address and use Find endpoints.</li>
+<li><b>Output</b> and <b>Input</b> &mdash; the device on the far side. Each device is listed twice: as itself, which is <b>shared</b> with every other program, and with <b>(exclusive)</b>, which the Vaux holds alone while it plays &mdash; nothing else can use the device then, and nothing of Windows' own mixing touches the audio. <i>Default</i> is whichever device Windows has as its default when the Vaux starts. After Windows' devices come the stereo pairs of every other make's ASIO driver, marked <b>(ASIO)</b>. Connecting to a hub, both lists are its listening Vauxes: pick the one to connect to, in both. With several there, <b>OK</b> asks for a pick. Greyed for a listening Vaux: the computer that connects chooses.</li>
+<li><b>Latency</b> &mdash; how much audio the far side keeps queued, in ms. Blank: 20 ms. Raise it if the network or the device drops out. Greyed for a listening Vaux: the connecting Vaux's latency is used.</li>
+</ul>
+
+<h3 id="vaux-asio">Another make's ASIO driver</h3>
+<p>A Vaux can play to and record from any stereo pair of an ASIO driver this suite did not install &mdash; another interface's own driver. Pick the pair in <b>Output</b> and <b>Input</b>; each is listed by the driver's name and its two channels' names, with <b>(ASIO)</b>. A driver with an odd number of channels offers its last one alone. This suite's own ASIO entries are not listed: boxes and Vasios have their own rows and columns.</p>
+<ul>
+<li><b>The rate is the Vaux's.</b> The driver is set to the rate of what plays into the Vaux, never the other way round. A driver that will not run at it &mdash; its device set to an external clock, or a rate it does not have &mdash; does not open; a tray notice names the driver, and the service keeps trying.</li>
+<li><b>Several Vauxes can share one driver</b>, each with its own pairs, all at one rate. A pair already used by another Vaux is refused.</li>
+<li>The driver runs in a small program of its own, <code>emusbk_asiohelper.exe</code>, that the audio service starts while the Vaux plays and ends when it stops. If the driver crashes or stops answering, only that program ends: the Vaux reopens a few seconds later, and the rest of the audio never stops.</li>
+<li>Most ASIO drivers serve one program at a time. While the Vaux plays through one, another program may not be able to open it, and the other way round.</li>
+<li><b>A Netplay offers its computer's ASIO drivers too</b>: <b>Find endpoints</b> lists their pairs after its Windows devices, with the same rules &mdash; the rate is the stream's, and the driver runs in the <code>emusbk_asiohelper.exe</code> installed beside the Netplay. The Netplay asks its drivers for their pairs when it starts, and again at a Find once its answer is half a minute old; the Find gets the answer it has at once. So a Find in the Netplay's first second, or the first one after a driver was installed there, may come back without them: Find again.</li>
+<li><b>One emusbk program per driver.</b> On one computer, the audio service and a Netplay cannot use the same ASIO driver at once: the second is refused, saying the driver is in use by another emusbk program. Some drivers would let both in, but then the second would set the rate under the first.</li>
+<li>Changing the driver's own settings (its buffer size, its clock) while the Vaux plays makes the driver ask to be reopened: the Vaux stops and reopens with the new settings.</li>
+</ul>
+
+<h3>Clocking and quality</h3>
+<p>The far side's device is the clock: it asks for audio at its own pace, and the Vaux follows it. When the source routed into the Vaux's column goes <b>only</b> there, that source follows the same clock and the audio arrives <b>bit for bit</b> &mdash; with every bit on a device of this computer, and at 24 bits through a Netplay, which is what the network carries.</p>
+<p>When that source <b>also</b> goes somewhere with a clock of its own &mdash; an interface, an aggregate, a bridge &mdash; it cannot follow both. The Vaux then corrects the rate continuously instead, a few parts per million: clean to listen to, but no longer bit for bit. The <a href="#status">Status</a> tab shows which: a following Vaux has a <code>paced on the device's clock</code> (or <code>the Netplay's clock</code>) line.</p>
+
+<h3>Watching it</h3>
+<p>The Router's tooltip on a Vaux says where it connects and its state; the <a href="#status">Status</a> tab's <b>Vaux</b> section adds the numbers while it streams. A Vaux runs in the <b>hub service</b>, only while a route touches it. If its device cannot be opened &mdash; another program holds it in exclusive mode, or it is unplugged &mdash; or its Netplay does not answer, it keeps retrying, and after a while says so with a tray notice.</p>
+
+<h3 id="vaux-listen">A Vaux that listens</h3>
+<p>Two computers with the suite connect Vaux to Vaux. On the computer that waits, set a Vaux's <b>Far side</b> to <b>Another computer's Vaux connects here (listening)</b>. On the other, set a Vaux's to <b>A Netplay or a listening Vaux on another computer</b>, with the first computer's address and port; <b>Find endpoints</b> lists its listening Vauxes, and you pick one. What the connecting computer routes into its Vaux's column arrives on the listening Vaux's row; what this computer routes into the listening Vaux's column arrives on the connecting Vaux's row. Nothing is resampled either way.</p>
+<ul>
+<li><b>Port and allowed computers...</b> &mdash; one port and one allowed list for all the listening Vauxes of this computer. The port takes TCP and UDP. Blank: <b>47000</b>, a Netplay's own port &mdash; or <b>47001</b> when a Netplay on this computer holds 47000 (it runs on it, or starts with Windows on it), so the two never swap after a restart. The dialog shows which: <code>blank: 47001 (the Netplay here has 47000)</code>. A port you type is used as it is. The connecting Vaux sets the same port.</li>
+<li>The <b>allowed computers</b> work as the Netplay's: addresses or networks, this computer always allowed, a new list empty. A computer taken off the list is cut off within about a second.</li>
+<li><b>One computer at a time</b> per listening Vaux: a second one is refused as busy.</li>
+<li><b>Rate</b> &mdash; the connecting computer's. The listening Vaux's column goes back only while its source runs at that rate; otherwise nothing is sent: the state says so, no cell into its column is green, and a tray notice names both rates after a while.</li>
+<li><b>Its state</b> &mdash; in its settings, the Router's tooltip and the <a href="#status">Status</a> tab: <code>listening on port 47000</code>, <code>connected from 192.168.1.20</code>, or <code>port 47000 is in use by another program - retrying</code>, which a tray notice also tells: choose another port.</li>
+</ul>
+<p><b>Windows Firewall.</b> Setup's task <b>Let a Vaux on another computer reach this one through Windows Firewall</b> adds an inbound rule for the audio service, <code>emusbk_hubd.exe</code>, named <i>Emusbk routing hub</i>. It is ticked by default, for every network (Windows calls most new networks <i>Public</i>); tick <b>Only on private and domain networks</b> to narrow it, or untick it to have no rule (a repair then removes it). The rule only lets a computer knock: the service listens only while a Vaux listens, and the allowed list decides who connects. Without it, Windows asks the first time a Vaux listens, and answering needs administrator rights.</p>
+
+<h3 id="vaux-netplay">The Netplay on the other computer</h3>
+<p><b>Install it there</b> with the same setup, <code>EmuUsbAudioNG-Setup-&lt;version&gt;.exe</code>, choosing <b>Netplay only</b> &mdash; that computer needs nothing else of the suite (or <b>All</b>, on a computer that has both). It shares the folder, and the ASIO helper, with the rest of the suite. Setup asks for administrator rights, then:</p>
+<ul>
+<li>lets the Netplay through Windows Firewall on every network (Windows calls most new networks <i>Public</i>); tick <b>Only on private and domain networks</b> to narrow it. The firewall only lets a computer knock: the Netplay's allowed list still decides who connects;</li>
+<li>the first time it is installed, makes it start when you log on (change that later from its menu);</li>
+<li>starts it. Updating closes the running Netplay first and starts it again.</li>
+</ul>
+<p>A Netplay installed by its own, older setup is removed first; its settings and its start at logon are kept. Uninstall it with the suite from Windows' installed apps; <b>Also remove my settings</b> removes its port and allowed computers too.</p>
+<p>The Netplay sits in that computer's notification area, with the suite's wave in <b>amber</b>. Its icon's menu says what it is doing and holds its settings; its two dialogs have <b>Apply</b>, OK and Cancel, as the panel's settings do:</p>
+<ul>
+<li><b>Allowed computers</b> &mdash; only the computers on this list may connect, by address (<code>192.168.1.20</code>) or by network (<code>192.168.1.0/24</code>). The computer the Netplay runs on always may. A new Netplay's list is empty.</li>
+<li><b>Allow &lt;address&gt;</b> &mdash; when a computer that is not on the list tries to connect, the Netplay says so in a notice, and its menu offers to allow it with one click (clicking the notice does the same). The Vaux connects by itself a few seconds later. Taking a computer off the list ends its session at once.</li>
+<li><b>Port</b> &mdash; the port it listens on (blank: 47000). The Netplay moves to the new port at once (a session playing ends; the Vaux connects again once its settings name the same port). A port that is in use leaves it where it was, and the dialog says so.</li>
+<li><b>Start with Windows</b>, <b>Open log</b> and <b>Quit</b>.</li>
+</ul>
+<p><b>Click</b> the icon (the left button) for its panel: what it is doing, then a row for <b>Play</b> (what this computer plays) and one for <b>Rec</b> (what it records and sends back). Each shows the stream's rate and bit depth, the device's rate and mode, and the device's name &mdash; <code>48 kHz, 24-bit &rarr; 44.1 kHz, shared</code> means Windows converts the rate on the way to that device. <b>off</b> means the hub is not using that direction: Play runs while something is routed to the Vaux, Rec while the Vaux's input is routed somewhere.</p>
+<p>Under each is a strip like the <a href="#mixer">Mixer</a>'s master, lying on its side. Each has the Mixer's stereo meter (left over right) with its peak figure and clip band, its fader under the meter, a balance knob, <b>M</b> (mute) and <b>D</b> (dim: the fader goes to &minus;20 dB and back) side by side, and <b>Mono</b> under them (a right click chooses Fold, Left or Right). They work as on the Mixer: drag, the mouse wheel to trim (<kbd>Ctrl</kbd> for finer steps), a right click to put the fader at 0 dB or the knob in the centre. The settings are kept for the next start. At <b>0 dB</b>, centred, with nothing pressed, the samples go through untouched, bit for bit. The meters run only while the panel is open. The panel closes when you click elsewhere or press <kbd>Esc</kbd>.</p>
+<div class="note"><p><b>Remote Desktop.</b> A Netplay running in a Remote Desktop session plays into <b>Remote Audio</b>, which Remote Desktop sends back to the computer you connect from &mdash; so a Vaux seems to play there. The panel names the device. To hear it on the remote computer, set Remote Desktop's <b>Local Resources &rarr; Remote audio</b> to <b>Play on remote computer</b>, or run the Netplay in that computer's own logon.</p></div>
+<p>Until this computer is allowed there, the Vaux's state reads <code>refused: this computer is not on the allowed list there</code>, in the Router's tooltip, the <a href="#status">Status</a> tab and a tray notice, and <b>Find endpoints</b> says the same. The Vaux keeps trying.</p>
+
+<div class="note"><p>Through a Netplay or a listening Vaux the audio crosses the network uncompressed: a little over 2.3 Mbit/s each way at 48 kHz. The listening computer's firewall has to let its Netplay or its audio service through.</p></div>
+</section>
+
+<!-- ============================================================== -->
+<section id="status">
+<h2>Status tab</h2>
+<p>What each endpoint is doing right now, in plain words. Useful when something is silent and you want to know where the audio stopped.</p>
+<p><b>Notifications&hellip;</b> (the button beside pause) opens the last 20 tray notifications the panel showed, newest first, with their time and full text &mdash; a device refused, lost, or opened with a limit; an aggregate's clock changing. Windows does not keep these balloons (opening its notification list once clears them, and Do Not Disturb hides them altogether), so the panel keeps its own record, across restarts. <b>Clear</b> empties it.</p>
+<p>The row under the pane: <b>Hub service</b> with its Start, Restart and Stop buttons, then <b>Show load</b>, then Notifications&hellip; and the pause button.</p>
+
+<h3>The hub service</h3>
+<p>The pane shows the status of the <b>hub service</b> (<code>emusbk_hubd.exe</code>), which runs the mixer and every hub route. The service itself is shown under the pane, by the colour of <b>Hub service:</b> beside its buttons; hover over it for the details.</p>
+<table>
+<tr><th>Hub service:</th><th>Meaning</th></tr>
+<tr><td><span style="color:#00946E"><b>green</b></span></td><td>Running. The pane is live; the tooltip says <code>Running, pid N</code>.</td></tr>
+<tr><td><span style="color:#D11C1C"><b>red</b></span></td><td><b>Stopped</b> &mdash; nothing goes through the mixer or the hub's routes, and the pane says <i>Hub service stopped.</i>; press <b>Start</b>.</td></tr>
+<tr><td><span style="color:#D96C00"><b>orange</b></span></td><td><b>Not responding</b> &mdash; running, but its status has stopped arriving; press <b>Restart</b>.</td></tr>
+<tr><td>unchanged</td><td>Starting, stopping or restarting &mdash; it keeps the colour it had, and the pane says <span style="color:#D96C00"><i>Starting&hellip;</i></span>, <span style="color:#D96C00"><i>Stopping&hellip;</i></span> or <span style="color:#D96C00"><i>Restarting&hellip;</i></span> until the service has settled. A recording in progress is closed properly before it stops.</td></tr>
+</table>
+<p><b>Start</b>, <b>Restart</b> and <b>Stop</b> act on the service; each is available only when it can do something. <b>Stop</b> asks first, because the mixer stays silent until you start it again. The control panel never runs the hub itself, so closing or quitting it does not stop the mixer &mdash; and a stopped service is not replaced by anything. It starts by itself at every logon.</p>
+<p>The <b>pause</b> button at the right freezes the text of the pane so a number can be read; the hub and the audio carry on.</p>
+
+<h3>Audio threads without real-time priority</h3>
+<p>Every thread of the service that paces or carries audio asks Windows for <b>MMCSS Pro Audio</b> scheduling, which runs it ahead of ordinary work. If Windows refuses, the thread still runs, at a high priority but not a real-time one, and a heavy foreground task can then delay it enough to cause dropouts. The pane says so on a red line at the very top, and only then:</p>
+<pre><code>  PROBLEM   2 audio threads running without MMCSS Pro Audio &mdash; the Multimedia Class Scheduler service is off, or its task limit is reached</code></pre>
+<p>Check that the <b>Multimedia Class Scheduler</b> service is running, and close other audio software that holds many real-time threads. The line goes away by itself once the threads that were refused have stopped and restarted.</p>
+
+<h3>Copying the pane</h3>
+<p>Select any part of the text and <b>right-click &rarr; Copy</b>. This pane is the thing worth pasting into a bug report, and a read-only text box offers no menu of its own &mdash; so without this, selecting text and right-clicking appears to do nothing.</p>
+
+<h3>Load &mdash; is the machine keeping up?</h3>
+<p>Tick <b>Show load</b> on the row under the pane and the pane grows a <code>Load</code> section at the top.</p>
+<p>Audio arrives in <b>periods</b>. Every period the hub has to pull each source, resample the ones running on a different clock, apply the faders and sum them &mdash; and be finished before the device asks for the next block, because it will not wait. Load is how long that took against how long it had.</p>
+<pre><code>Load
+  Mixer     242 us of 5333 (4.5%), peak 703 us (13.2%)
+  Dest      118 us of 5333 (2.2%), peak 402 us (7.5%)
+  Total     360 us of 5333 (6.8%), peak 1105 us (20.7%)</code></pre>
+<table>
+<tr><th>Row</th><th>Meaning</th></tr>
+<tr><td><code>Mixer</code></td><td>the mixing itself</td></tr>
+<tr><td><code>Dest</code></td><td>converting the mix for one device. Only exists when the mix drives <b>two or more</b> devices; with one it goes straight to the wire and this reads as a dash</td></tr>
+<tr><td><code>Total</code></td><td>the two added together</td></tr>
+</table>
+<p><b>Read the peak, not the mean.</b> Audio does not fail on average: one period over budget is one gap you hear, so a mean of 5% with a peak at 95% is a machine on the edge that looks healthy. The peak is a high-water mark and never decays.</p>
+<table>
+<tr><th>Peak</th><th>Reading</th></tr>
+<tr><td>under ~25%</td><td>comfortable</td></tr>
+<tr><td>25&ndash;60%</td><td>fine, but a bigger stall would bite</td></tr>
+<tr><td>over ~75%</td><td>one bad moment from a dropout &mdash; raise the ASIO buffer</td></tr>
+<tr><td><code>LATE</code> shown</td><td>it already happened, and the number counts how often</td></tr>
+</table>
+<p>With several devices the rows run on <b>separate threads</b>, so read <code>Mixer</code> and <code>Dest</code> against their own budgets when you are chasing a dropout; <code>Total</code> is then how much CPU a period of audio costs, not a deadline anything has to meet. With one device both are the same thread and <code>Total</code> is the deadline.</p>
+<p><code>measuring&hellip;</code> means the figure has no sample yet &mdash; the first periods after the switch is ticked are discarded, because the very first one builds the resamplers and touches memory nothing has touched, and would sit in the peak forever.</p>
+<p>The switch stops the <b>measuring</b>, not just the display, and starts off. Leaving it on costs about 0.002% of a period.</p>
+
+<table>
+<tr><th>Word</th><th>Meaning</th></tr>
+<tr><td><code>streaming</code></td><td>Audio is moving.</td></tr>
+<tr><td><code>idle</code></td><td>A host holds it, but nothing is playing.</td></tr>
+<tr><td><code>no host</code></td><td>Nothing has it open.</td></tr>
+</table>
+
+<p>The pane also shows the bus rate (and, when a device on External clock sets it, which device and your saved rate), per-member rates, cushion and underrun counters, the mesh rows, the <b>Vaux</b> section (below), and a <b>Direct</b> section listing hosts that opened hardware without going through the hub.</p>
+
+<h3>The Mix column</h3>
+<p>Sources and Sinks both carry a <b>Mix</b> column, second from the left in the Physical and Virtual tables alike. What it reports differs by side:</p>
+<table>
+<tr><th>Section</th><th>Shows</th></tr>
+<tr><td><b>Sources</b></td><td>the mix that member feeds &mdash; the same thing its strip's Mix button says</td></tr>
+<tr><td><b>Sinks</b></td><td>the mix reaching that destination, as chosen on its Router cell</td></tr>
+</table>
+<p>A dash means the source is not on the mixer's strip list, which normally means it has only just arrived or is on its way out.</p>
+
+<h3>Sinks appear when routed, not when playing</h3>
+<p>Tick <b>Mixer Out</b> into a device and it is listed straight away as <code>routed, idle</code>, with the buffer, correction and error columns dashed until it starts. Those columns stay dashed on purpose while idle &mdash; the engine is not open, so any number there would be left over from the last session.</p>
+<p><code>0 sinks &mdash; the mix goes nowhere</code> therefore means what it says: nothing is ticked into a destination at all.</p>
+
+<h3>The Vaux section</h3>
+<p>One line per <a href="#vaux">Vaux</a>: its name, where it connects (<code>this computer</code>, the other computer's address and port, or for a listening Vaux its port or who is connected) and its state, in the words the Router's tooltip uses:</p>
+<table>
+<tr><th>State</th><th>Meaning</th></tr>
+<tr><td><code>playing</code></td><td>audio is going out and the far side is playing it</td></tr>
+<tr><td><code>buffering</code></td><td>the far side is filling its cushion; playing follows</td></tr>
+<tr><td><code>receiving</code></td><td>only the Vaux's input runs: nothing is routed into its column</td></tr>
+<tr><td><code>sent - nothing listens there</code></td><td>another computer's listening Vaux gets the audio, but its row goes nowhere on that computer</td></tr>
+<tr><td><code>not routed</code></td><td>no route touches the Vaux, so nothing runs</td></tr>
+<tr><td><code>not answering - retrying</code>, <code>the device cannot be opened - retrying</code></td><td>the far side cannot be reached or opened; it keeps trying, and a tray notice says so after a while</td></tr>
+<tr><td><code>refused: this computer is not on the allowed list there</code></td><td>allow this computer on the other side: in its Netplay's allowed list, or in its listening Vaux's <b>Port and allowed computers</b></td></tr>
+<tr><td><code>listening - no computer connected</code>, <code>connected - sending</code></td><td>a listening Vaux, waiting or in a session</td></tr>
+</table>
+<p>While it streams, lines under it give the numbers each way: <code>out</code> (rate, packets sent, lost, underruns, the far side's servo), <code>in</code> (rate, packets, lost, late, underruns, servo, the device's glitches), and <code>paced on the ... clock</code> when its source follows the far side's clock (see <a href="#vaux">Clocking and quality</a>).</p>
+
+<h3>Clock lines</h3>
+<p>A bridge or destination line may read something like <code>software clock &minus;200&nbsp;ppm, device correction &minus;46&nbsp;ppm</code>. The first number is the trim applied to the software side; the second is how far the hardware's own crystal is being corrected. Small, steady numbers are healthy; a number that keeps climbing is not.</p>
+
+<h3>Dropouts</h3>
+<p>Reported with a rate, for example <code>dropouts 15 (0.05%)</code>. A handful over a long session is normal on a busy machine; a rising percentage means the buffer is too small for what the system is doing.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="sharing">
+<h2>Sharing a device between applications</h2>
+<p class="lead">One streaming session per interface. Between two programs, the first claim wins; between a program and the hub, the program wins.</p>
+
+<p>E-mu hardware has a single audio pipe per direction, so only one client can drive a clean stream at a time. Playback and capture are claimed <b>independently</b>, which is how the hub can capture a device while also playing the mix to it.</p>
+
+<table>
+<tr><th>Situation</th><th>What happens</th></tr>
+<tr><td>DAW A is streaming; DAW B tries to play</td><td>DAW B gets an error. DAW A is not interrupted.</td></tr>
+<tr><td>DAW A is streaming; DAW B just opens the device</td><td>Fine. The conflict happens only when B tries to <i>play</i>.</td></tr>
+<tr><td>DAW A stops or quits</td><td>The claim is released; B can start immediately.</td></tr>
+<tr><td>The panel, while a DAW is streaming</td><td>Fine. The panel reads live state without touching the audio pipes.</td></tr>
+<tr><td>The hub is using the box (the mixer, a route, a bridge); a DAW opens the box's own entry</td><td>The DAW gets it. The hub's routes on that box pause, drawn pale red in the Router, and resume when the DAW closes it. See <a href="#matrix">A device a DAW has open</a>.</td></tr>
+<tr><td>The box is a member of an aggregate</td><td>Its own entry is refused; open the aggregate's entry instead.</td></tr>
+</table>
+
+<h3>Two kinds of application</h3>
+<ul>
+<li><b>Hold-for-the-session</b> &mdash; most DAWs. They claim the driver when the project opens and keep it until they exit.</li>
+<li><b>Claim-only-while-playing</b> &mdash; some media players. They can coexist with a DAW <i>while paused</i>, and fail with a clear error if you press Play.</li>
+</ul>
+
+<div class="note"><p><b>A refusal is said in the tray.</b> When a program is turned away &mdash; the box is busy, disconnected, or an aggregate member &mdash; a notification names the reason, and <a href="#status">Notifications&hellip;</a> on the Status tab keeps it if you missed it.</p></div>
+
+<p>If you genuinely need two applications playing through one interface at once, that is what the <a href="#mixer">mixer</a> is for &mdash; give each application its own virtual endpoint and route both into <b>Mixer In</b>.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="trouble">
+<h2>Troubleshooting</h2>
+
+<h3>My DAW does not list the device</h3>
+<p>ASIO entries are written at registration. A device connected for the first time gets one when you accept the panel's offer to register it; if you declined, plug it in and press <b>Refresh ASIO registrations</b> on the <a href="#devices">Devices</a> tab. Devices that were merely switched off keep their entries. If the device is registered and still missing, your DAW cached its driver list &mdash; rescan or restart it.</p>
+
+<h3>The DAW says it cannot open the driver</h3>
+<p>Another program holds it &mdash; see <a href="#sharing">Sharing a device</a>. Check the <b>In use by</b> column on the Devices tab, which names the holder. A box that is in an aggregate never opens on its own entry: use the aggregate's. Nor does a box whose <a href="#firmware">firmware is being updated</a>, until the update is done. The tray notification says which case it is, and <b>Notifications&hellip;</b> on the Status tab keeps it.</p>
+
+<h3>Playback works but recording is silent</h3>
+<p>Look at <b>Status</b> in the device settings dialog. <i>Playing only &ndash; capture held by another app</i> means the capture side was already taken when your host started. Close the other holder and re-open the device in your host.</p>
+
+<h3>Nothing plays through the mixer or a hardware route</h3>
+<p>The hub service must be running. On the <a href="#status">Status tab</a>, <b>Hub service:</b> under the pane is green when it is; if it is red, hover over it to see why, and press <b>Start</b> (or <b>Restart</b>). That covers the bridges too; the control panel does not need to be running. Plain virtual-to-virtual routing is the one thing that works without the service.</p>
+
+<h3>A Vaux to another computer is silent</h3>
+<ol>
+<li>Read its state in the Router's tooltip or on the <a href="#status">Status</a> tab.</li>
+<li><code>refused</code>: add this computer to the other side's allowed computers &mdash; the Netplay's tray menu, or <b>Port and allowed computers...</b> in the listening Vaux's settings there.</li>
+<li><code>not answering</code>: check the address and the port, that the Netplay runs there (or that a Vaux there listens), and that its firewall lets it in &mdash; see <a href="#vaux-listen">Windows Firewall</a>.</li>
+<li><code>sent - nothing listens there</code>: on the other computer, route the listening Vaux's row somewhere.</li>
+<li>Connected but silent one way: a listening Vaux sends its column back only while that column's source runs at the session's rate; the state's note says so.</li>
+</ol>
+
+<h3>Clicks, dropouts, crackling</h3>
+<ol>
+<li>Raise the buffer size a step, and the URB depth after that.</li>
+<li>Check the dropout percentage on the <a href="#status">Status</a> tab.</li>
+<li>If several destinations are active, remember they are all being resampled &mdash; try one at a time.</li>
+</ol>
+
+<h3>The 0404's S/PDIF is silent</h3>
+<p>Switch to <b>4-channel</b> mode. In 2-channel mode the digital pair is not streaming at all. Also note S/PDIF stops at 96&nbsp;kHz.</p>
+
+<h3>The 0204's channels 3-4 are silent</h3>
+<p>Set <b>Headphones</b> to <i>Aux 3/4</i> in the device settings. They default to Main Out 1/2. The device must also be in <b>4-channel</b> mode, and the route into it set to <code>3/4</code> in the Router &mdash; see <a href="#matrix">choosing a device's output pair</a>.</p>
+
+<h3>A synced aggregate goes silent for a moment when it starts</h3>
+<p>With three or more 0404s chained over S/PDIF, the first start after a sample-rate change can silence the boxes further down the chain for a moment, muted until they lock to the new rate. Starts at the same rate are clean, so set the rate before you record rather than during a take, or feed the boxes from an S/PDIF splitter instead of a chain. See <a href="#aggregates">Hardware sync for 0404 aggregates</a>.</p>
+
+<h3>A firmware update stopped half-way</h3>
+<p>If the dialog says the box's firmware is incomplete, do not switch the box off: press <b>Update</b> again, with the same file, straight away. If the box restarted but did not come back, switch it off and on &mdash; a 0202, which has no power switch, by unplugging it and plugging it in again; if it still does not appear, run the update again. See <a href="#firmware">Updating the firmware</a>.</p>
+
+<h3>Sound stopped after installing an update</h3>
+<p>Check the <a href="#about">About</a> tab. A file that could not be replaced because a program still had it open &mdash; a DAW or media player using the device &mdash; leaves an old part running beside new ones, and that page reports what is <i>actually</i> on the machine, file by file. Close the program and run setup's <b>Repair</b>.</p>
+</section>
+
+<!-- ============================================================== -->
+<section id="about">
+<h2>About &amp; versions</h2>
+<p>The About tab's title carries the suite version from setup &mdash; <b>Emusbk Suite v1.0.0.5</b>, say, or <i>development install, not from setup</i>. Below it, it lists the parts with the file each was read from and the version actually on this machine &mdash; not what the panel was built against. A <b>Netplay</b> row (<code>emusbk_netplayd.exe</code>, the program a Vaux plays to on another computer) appears only when one is found here: running, beside the panel (where setup's <b>Netplay</b> part puts it), or installed by the Netplay's own older setup (shown while it is stopped too). The last row is the <b>ASIO helper</b> (<code>emusbk_asiohelper.exe</code>); <i>not deployed</i> there means a Vaux cannot use another make's ASIO driver. Use it whenever behaviour does not match what you expect after an install.</p>
+
+<table>
+<tr><th>Row reads</th><th>Meaning</th></tr>
+<tr><td>a version</td><td>Found and read.</td></tr>
+<tr><td><code>not loaded</code></td><td>The ASIO DLL has not been loaded yet this session. Visiting a tab that uses it will load it.</td></tr>
+<tr><td><code>not installed</code></td><td>No such driver service is registered.</td></tr>
+<tr><td><code>not deployed</code></td><td>The hub service or the node helper is missing from the install folder.</td></tr>
+</table>
+
+<p>The parts are versioned <b>independently</b>, so their numbers are not expected to match each other.</p>
+
+<footer>
+Emu USB Audio NG &mdash; GPLv3, &copy; 2026 Bouncyball.<br>
+<a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">github.com/bouncyball-git/Emu-USB-Audio-NG</a>
+</footer>
+</section>
+
+</div></main>
+
+<script>
+// Sidebar behaviour: filter, and highlight whichever topic is on screen.
+// Deliberately plain - no build step, no dependency, and it has to work
+// from a file:// URL with no network.
+(function () {
+  var links = [].slice.call(document.querySelectorAll('#toc a'));
+  var items = [].slice.call(document.querySelectorAll('#toc li'));
+  var find  = document.getElementById('find');
+
+  // --- filter ---
+  find.addEventListener('input', function () {
+    var q = find.value.trim().toLowerCase();
+    items.forEach(function (li) { li.classList.remove('hide'); });
+    if (!q) return;
+    items.forEach(function (li) {
+      if (li.classList.contains('group')) { li.classList.add('hide'); return; }
+      var a = li.querySelector('a');
+      if (a && a.textContent.toLowerCase().indexOf(q) === -1) li.classList.add('hide');
+    });
+  });
+  find.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var first = items.filter(function (li) {
+      return !li.classList.contains('hide') && li.querySelector('a');
+    })[0];
+    if (first) first.querySelector('a').click();
+  });
+
+  // --- scrollspy ---
+  var secs = [].slice.call(document.querySelectorAll('section'));
+  function mark(id) {
+    links.forEach(function (a) {
+      a.classList.toggle('on', a.getAttribute('href') === '#' + id);
+    });
+  }
+  if ('IntersectionObserver' in window) {
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+      for (var i = 0; i < secs.length; i++) {
+        if (seen[secs[i].id]) { mark(secs[i].id); break; }
+      }
+    }, { rootMargin: '-8% 0px -70% 0px' });
+    secs.forEach(function (s) { io.observe(s); });
+  }
+
+  // Arriving with a #fragment (F1 from the panel) should light the
+  // matching entry immediately, before any scrolling happens.
+  if (location.hash) mark(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.emusbk.netplay</string>
+	<key>CFBundleName</key>
+	<string>emusbk Netplay</string>
+	<key>CFBundleDisplayName</key>
+	<string>emusbk Netplay</string>
+	<key>CFBundleExecutable</key>
+	<string>emusbk-netplayd</string>
+	<!-- The Windows Netplay's icon (windows/netplayd/emusbk_netplayd_icon.svg), built by the Makefile. -->
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0.15</string>
+	<key>CFBundleVersion</key>
+	<string>15</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<!-- A menu bar app: no Dock icon; everything is on its menu bar item. -->
+	<key>LSUIElement</key>
+	<true/>
+	<!-- The Rec direction records one of this Mac's inputs and sends it to the
+	     computer whose Vaux connected: macOS asks once, with this text. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The Netplay sends one of this Mac's inputs to the computer whose Vaux is connected, when that computer asks for it.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>The Netplay listens for the Vauxes of the computers you allow, and plays and records for them.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

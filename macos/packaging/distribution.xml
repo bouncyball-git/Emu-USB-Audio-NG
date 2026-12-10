@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The package's choices (docs/macos-plan.md, item 9): the Windows setup's
+     components, in the Mac's shape - Installer has no install types, only
+     the Customize list. Every choice ticked, as Windows' "All".
+     build-pkg.sh fills in the versions (@CORE_VER@, @NETPLAY_VER@).
+
+     NOTHING TICKED cannot happen (Windows refuses it: "choose routing, the
+     Netplay, or both"): Routing and the Netplay each grey out - ticked -
+     while the other is unticked, so the last one cannot be unticked.
+     The MIDI driver is no choice of its own (owner, 2026-12-09): it
+     comes with Routing, its own package inside that choice. -->
+<installer-gui-script minSpecVersion="2">
+    <title>E-MU USB</title>
+    <background file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <background-darkAqua file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
+    <options customize="allow" require-scripts="false" hostArchitectures="x86_64,arm64"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <choices-outline>
+        <line choice="core"/>
+        <line choice="netplay"/>
+        <line choice="common"/>
+    </choices-outline>
+    <choice id="core" title="Routing"
+            description="The audio service, the E-MU USB menu bar app, the Core Audio driver and the E-MU boxes' MIDI driver: the boxes, the mixes and the virtual endpoints for every app on this Mac, and the Vaux to and from other computers. Useful on a Mac without an E-MU box too. Installing it restarts Core Audio (audio pauses for a moment)."
+            start_selected="true"
+            enabled="!(my.choice.selected &amp;&amp; !choices.netplay.selected)">
+        <pkg-ref id="com.emusbk.pkg"/>
+        <pkg-ref id="com.emusbk.midi.pkg"/>
+    </choice>
+    <choice id="netplay" title="Netplay"
+            description="The far side of a Vaux: a menu bar app that plays what a Vaux on another computer sends, through this Mac's own audio, and sends one of its inputs back. On its own (Routing unticked) for a Mac that only plays a Vaux's sound: no audio service and no Core Audio restart."
+            start_selected="true"
+            enabled="!(my.choice.selected &amp;&amp; !choices.core.selected)">
+        <pkg-ref id="com.emusbk.netplay.pkg"/>
+    </choice>
+    <!-- uninstall.sh, whatever is chosen: a Mac with the Netplay alone
+         needs it too. -->
+    <choice id="common" visible="false" start_selected="true"
+            selected="choices.core.selected || choices.netplay.selected">
+        <pkg-ref id="com.emusbk.common.pkg"/>
+    </choice>
+    <pkg-ref id="com.emusbk.common.pkg" version="@CORE_VER@" onConclusion="none">common.pkg</pkg-ref>
+    <pkg-ref id="com.emusbk.pkg" version="@CORE_VER@" onConclusion="none">core.pkg</pkg-ref>
+    <pkg-ref id="com.emusbk.midi.pkg" version="@CORE_VER@" onConclusion="none">midi.pkg</pkg-ref>
+    <pkg-ref id="com.emusbk.netplay.pkg" version="@NETPLAY_VER@" onConclusion="none">netplay.pkg</pkg-ref>
+</installer-gui-script>
