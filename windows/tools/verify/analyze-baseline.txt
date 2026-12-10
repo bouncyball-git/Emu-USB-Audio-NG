@@ -1,0 +1,16 @@
+CDSPFIRFilter.h:C6011 2
+CDSPFracInterpolator.h:C6011 2
+emusbk_asio_dll.cpp:C6262 1
+emusbk_engine.c:C6001 8
+emusbk_hub_supervisor.cpp:C6262 1
+emusbk_presets.c:C6262 1
+emusbk_bridge_agent.c:C28159 3
+emusbk_bridge_agent.c:C6001 2
+emusbk_panel_bridge.c:C28159 1
+emusbk_panel_devtab.c:C28159 1
+emusbk_panel_endpoints.c:C6262 1
+emusbk_panel_presets.c:C6262 1
+emusbk_panel_status.c:C6262 1
+emusbk_transport_win.c:C6385 2
+emusbk_panel.c:C6262 1
+r8bbase.h:C6031 2

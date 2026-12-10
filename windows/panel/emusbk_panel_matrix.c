@@ -984,6 +984,10 @@ static int MatrixCellFlowing(PanelState* st, int r, int c) {
     if (c - 1 >= nv) return MatrixMeshRouteStreaming(st, r, c);
 
     // ---- virtual row -> virtual column: the peer-to-peer bridge ------
+    // Only a virtual row and a virtual column get here: row 0, column 0
+    // and the hardware rows and columns all returned above. Said again
+    // here so the indexing does not rest on the order of those branches.
+    if (r < 1 || r > nv || c < 1 || c > nv) return 0;
     {
         const wchar_t* src = st->m.virtuals[r - 1].name;
         const wchar_t* dst = st->m.virtuals[c - 1].name;

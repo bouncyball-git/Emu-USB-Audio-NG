@@ -97,10 +97,10 @@
 #define EMUSBK_PANEL_VERSION_MAJOR 1
 #define EMUSBK_PANEL_VERSION_MINOR 0
 #define EMUSBK_PANEL_VERSION_BUILD 3
-#define EMUSBK_PANEL_VERSION_REV   156
+#define EMUSBK_PANEL_VERSION_REV   157
 
-#define EMUSBK_PANEL_VERSION_STR   "1.0.3.156"
-#define EMUSBK_PANEL_VERSION_DATE  "2026-12-09"  // the day this number was set
+#define EMUSBK_PANEL_VERSION_STR   "1.0.3.157"
+#define EMUSBK_PANEL_VERSION_DATE  "2026-12-10"  // the day this number was set
 #define EMUSBK_PANEL_VERSION_COMMA EMUSBK_PANEL_VERSION_MAJOR,EMUSBK_PANEL_VERSION_MINOR,EMUSBK_PANEL_VERSION_BUILD,EMUSBK_PANEL_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -186,14 +186,18 @@
 //                       at different rates; a negative channel count from a
 //                       driver counts as none (it had indexed the format
 //                       table before its start); built beside the Netplay.
+// 1.0.0.7 (2026-12-10): static analysis clean - one size_t channel count
+//                       for the buffer tables and the loop that fills
+//                       them; a failed CoInitialize refuses (probe and
+//                       serve) instead of going on without COM.
 // ---------------------------------------------------------------------
 #define EMUSBK_ASIOHELPER_VERSION_MAJOR 1
 #define EMUSBK_ASIOHELPER_VERSION_MINOR 0
 #define EMUSBK_ASIOHELPER_VERSION_BUILD 0
-#define EMUSBK_ASIOHELPER_VERSION_REV   6
+#define EMUSBK_ASIOHELPER_VERSION_REV   7
 
-#define EMUSBK_ASIOHELPER_VERSION_STR   "1.0.0.6"
-#define EMUSBK_ASIOHELPER_VERSION_DATE  "2026-12-09"   // the day this number was set
+#define EMUSBK_ASIOHELPER_VERSION_STR   "1.0.0.7"
+#define EMUSBK_ASIOHELPER_VERSION_DATE  "2026-12-10"   // the day this number was set
 #define EMUSBK_ASIOHELPER_VERSION_COMMA EMUSBK_ASIOHELPER_VERSION_MAJOR,EMUSBK_ASIOHELPER_VERSION_MINOR,EMUSBK_ASIOHELPER_VERSION_BUILD,EMUSBK_ASIOHELPER_VERSION_REV
 
 // ---------------------------------------------------------------------

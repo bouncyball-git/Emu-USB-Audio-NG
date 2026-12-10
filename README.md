@@ -696,6 +696,24 @@ was checked. `test-spdif-clock --apply` **writes** to the box; use it only
 for a control whose meaning is known (see
 [docs/findings.md](docs/findings.md)).
 
+On the Mac, `make` also builds `rt_test` (a round trip through any Core
+Audio device), `ca_test` (a Core Audio client of the installed plug-in)
+and `hubctl` (the daemon from a shell).
+
+**Static analysis and sanitizers** (Windows). Each analyser run reports
+only what changed against its checked-in baseline, so a new finding fails
+it:
+
+```
+windows\kernel\transport\prefast.ps1     # PREfast, emusbk_usb.sys
+windows\kernel\bridge\prefast.ps1        # PREfast, emusbk_bridge.sys
+windows\tools\verify\analyze.ps1         # /analyze over the DLL, panel, hub service, Netplay
+windows\tools\verify\secure-crt.ps1      # every *_s call that can abort instead of truncate
+windows\asio\build-asan.ps1              # AddressSanitizer builds: the DLL,
+windows\panel\build-asan.ps1             #   the panel,
+windows\tools\harness\build-asan.ps1     #   asiohost and hubhost (an instrumented hub)
+```
+
 ### macOS
 
 Needs the Xcode Command Line Tools (clang and swiftc); no Xcode.

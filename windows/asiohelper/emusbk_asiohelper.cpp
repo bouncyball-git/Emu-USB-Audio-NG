@@ -278,7 +278,11 @@ static int Probe(const wchar_t* driver) {
         free(text);
         return 1;
     }
-    CoInitialize(NULL);
+    if (FAILED(CoInitialize(NULL))) {
+        Print("ERR\tCOM did not start in the helper\n");
+        free(text);
+        return 1;
+    }
     IASIO* a = DriverLoad(driver, NULL, err, (int)sizeof(err));
     int ok = 0;
     if (a) {
@@ -561,14 +565,24 @@ static int Start(const wchar_t* driver, HWND hwnd, char* err, int errcap) {
     g_n_in  = n_in;
     g_n_out = n_out;
     g_frames = pref;
-    g_bufs  = (ASIOBufferInfo*)calloc((size_t)(n_in + n_out), sizeof(ASIOBufferInfo));
-    g_types = (ASIOSampleType*)calloc((size_t)(n_in + n_out), sizeof(ASIOSampleType));
+    // ONE count for the allocations and every loop over them, and local
+    // copies of the two table pointers (the driver's calls below cannot
+    // move a local), so each index is plainly inside the n_ch entries
+    // allocated - both sides are clamped to 0..MAX_CH above. The globals
+    // hold the same pointers.
+    const size_t n_ch = (size_t)n_in + (size_t)n_out;
+    ASIOBufferInfo* const bufs  = (ASIOBufferInfo*)calloc(n_ch, sizeof(ASIOBufferInfo));
+    ASIOSampleType* const types = (ASIOSampleType*)calloc(n_ch, sizeof(ASIOSampleType));
+    g_bufs  = bufs;
+    g_types = types;
     g_owned = (unsigned char*)calloc((size_t)(n_out > 0 ? n_out : 1), 1);
-    if (!g_bufs || !g_types || !g_owned) {
+    if (!bufs || !types || !g_owned) {
         _snprintf_s(err, errcap, _TRUNCATE, "out of memory");
         return 0;
     }
-    for (long c = 0; c < n_in + n_out; c++) {
+    ASIOSampleType first_in = 0, first_out = 0;   // each side's format, for the client
+    for (size_t i = 0; i < n_ch; i++) {
+        const long c = (long)i;            // n_ch <= 2 * MAX_CH
         ASIOChannelInfo ci;
         memset(&ci, 0, sizeof(ci));
         ci.channel = c < n_in ? c : c - n_in;
@@ -578,24 +592,27 @@ static int Start(const wchar_t* driver, HWND hwnd, char* err, int errcap) {
                         (long)ci.type);
             return 0;
         }
-        g_types[c] = ci.type;
-        g_bufs[c].isInput    = ci.isInput;
-        g_bufs[c].channelNum = ci.channel;
+        types[i] = ci.type;
+        bufs[i].isInput    = ci.isInput;
+        bufs[i].channelNum = ci.channel;
+        if (c == 0 && n_in > 0) first_in  = ci.type;
+        if (c == n_in)          first_out = ci.type;
     }
     memset(&cbs, 0, sizeof(cbs));
     cbs.bufferSwitch         = &CbBufferSwitch;
     cbs.sampleRateDidChange  = &CbSampleRateDidChange;
     cbs.asioMessage          = &CbAsioMessage;
     cbs.bufferSwitchTimeInfo = &CbBufferSwitchTimeInfo;
-    if (g_asio->createBuffers(g_bufs, n_in + n_out, pref, &cbs) != ASE_OK) {
+    if (g_asio->createBuffers(bufs, n_in + n_out, pref, &cbs) != ASE_OK) {
         _snprintf_s(err, errcap, _TRUNCATE, "the driver would not make its buffers "
                     "(another program may be using it)");
         return 0;
     }
     g_made = 1;
-    for (long c = 0; c < n_out; c++) {
+    for (size_t i = 0; i < n_ch; i++) {
+        if (i < (size_t)n_in) continue;                    // the outputs: after the inputs
         for (int h = 0; h < 2; h++) {
-            memset(g_bufs[n_in + c].buffers[h], 0, (size_t)pref * TypeBytes(g_types[n_in + c]));
+            memset(bufs[i].buffers[h], 0, (size_t)pref * TypeBytes(types[i]));
         }
     }
     g_output_ready = g_asio->outputReady() == ASE_OK;
@@ -605,8 +622,8 @@ static int Start(const wchar_t* driver, HWND hwnd, char* err, int errcap) {
     g_shm->n_out         = n_out;
     g_shm->in_latency    = li;
     g_shm->out_latency   = lo;
-    g_shm->in_format     = n_in  ? (LONG)TypeFmt(g_types[0]) : 0;
-    g_shm->out_format    = n_out ? (LONG)TypeFmt(g_types[n_in]) : 0;
+    g_shm->in_format     = n_in  ? (LONG)TypeFmt(first_in)  : 0;
+    g_shm->out_format    = n_out ? (LONG)TypeFmt(first_out) : 0;
     if (g_asio->start() != ASE_OK) {
         _snprintf_s(err, errcap, _TRUNCATE, "the driver would not start streaming");
         return 0;
@@ -662,9 +679,14 @@ static int Serve(const wchar_t* map_name) {
 
     // Single-threaded apartment and a message loop on this thread, for
     // whatever the driver posts to itself; no window of ours (DriverLoad).
-    CoInitialize(NULL);
+    const HRESULT co = CoInitialize(NULL);
     Log("serve %s at %ld Hz for process %lu", g_shm->driver, g_shm->rate, g_shm->parent_pid);
-    if (!Start(driver, NULL, err, (int)sizeof(err))) {
+    if (FAILED(co)) {
+        _snprintf_s(err, sizeof(err), _TRUNCATE, "COM did not start in the helper (0x%08lX)",
+                    (unsigned long)co);
+        Log("refused: %s", err);
+        SetState(EMU_ASIO_ST_FAILED, err);
+    } else if (!Start(driver, NULL, err, (int)sizeof(err))) {
         Log("refused: %s", err);
         SetState(EMU_ASIO_ST_FAILED, err);
     } else {
@@ -707,7 +729,7 @@ static int Serve(const wchar_t* map_name) {
         g_asio->Release();
         g_asio = NULL;
     }
-    CoUninitialize();
+    if (SUCCEEDED(co)) CoUninitialize();
     if (mutex) {
         ReleaseMutex(mutex);               // owned since the start (above)
         CloseHandle(mutex);
@@ -731,7 +753,7 @@ static LONG WINAPI Crashed(EXCEPTION_POINTERS* e) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
+int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPWSTR, _In_ int) {
     int argc = 0;
     SetUnhandledExceptionFilter(Crashed);
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
