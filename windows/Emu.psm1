@@ -691,7 +691,10 @@ function Get-EmuSigningCert {
         1. $env:EMUSBK_SIGN_PFX (password $env:EMUSBK_SIGN_PASSWORD; the
            .cer is $env:EMUSBK_SIGN_CER, or the .pfx's name with .cer).
         2. The project key, etc/research/signing/ - only in the
-           maintainer's tree; the private key is never published.
+           maintainer's tree; the private key is never published. Its
+           password is the one line of emusbk-codesign.password beside it,
+           never written here: this module is public, and the key's .cer
+           is in the Root store of every machine the setup installed on.
         3. A BUILDER key, made here on first need and kept for every later
            build: %LOCALAPPDATA%\emusbk\signing\. So anyone can build the
            package from source and install it on a machine in test mode
@@ -706,7 +709,10 @@ function Get-EmuSigningCert {
     }
     $proj = Join-Path (Get-EmuRepoRoot) 'etc\research\signing'
     if (Test-Path "$proj\emusbk-codesign.pfx") {
-        return @{ Pfx = "$proj\emusbk-codesign.pfx"; Password = 'emusbk'; Cer = "$proj\emusbk-codesign.cer"; Kind = 'project' }
+        $pwf = "$proj\emusbk-codesign.password"
+        if (-not (Test-Path $pwf)) { throw "the project key's password file is missing: $pwf" }
+        $pw = ([IO.File]::ReadAllText($pwf)).Trim()
+        return @{ Pfx = "$proj\emusbk-codesign.pfx"; Password = $pw; Cer = "$proj\emusbk-codesign.cer"; Kind = 'project' }
     }
     $dir = Join-Path $env:LOCALAPPDATA 'emusbk\signing'
     $pfx = "$dir\emusbk-codesign.pfx"

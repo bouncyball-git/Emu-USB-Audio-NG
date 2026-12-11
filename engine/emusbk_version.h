@@ -413,12 +413,17 @@
 //                       mixer bus follows it once it has held, as on
 //                       Windows - the box status block those read is the
 //                       Mac service's too.
+// PANEL 1.0.0.18 (2026-12-11, audit 3, the Swift read): Identify refuses a
+//                       second run while one speaks, as Windows does; a C
+//                       struct's char array is read no further than its
+//                       own size; the latency columns sum Core Audio's
+//                       readings without a UInt32 overflow trap.
 // ---------------------------------------------------------------------
 #define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.16"      // emusbk-hubd (macos/hubd)
 #define EMUSBK_MAC_HUBD_VERSION_REV    16
 #define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-11"   // the day this number was set
-#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.17"     // E-MU USB.app (macos/app)
-#define EMUSBK_MAC_PANEL_VERSION_REV   17
+#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.18"     // E-MU USB.app (macos/app)
+#define EMUSBK_MAC_PANEL_VERSION_REV   18
 #define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-11"
 #define EMUSBK_MAC_HAL_VERSION_STR     "1.0.0.4"      // emusbk.driver, the Core Audio plug-in (macos/hal)
 #define EMUSBK_MAC_HAL_VERSION_REV     4

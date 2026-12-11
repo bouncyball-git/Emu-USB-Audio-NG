@@ -25,6 +25,10 @@ import CoreMIDI
 import AVFoundation
 
 enum Identify {
+    /// A run is going (DevicesPage's identify): read and written on the main
+    /// thread only.
+    static var running = false
+
     // ---- by eye: the MIDI Out LED ------------------------------------------
 
     private static var client = MIDIClientRef()

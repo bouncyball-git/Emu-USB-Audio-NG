@@ -31,7 +31,8 @@ extern "C" {
 
 // Held (owned) by the service for its whole life.
 #define EMUSBK_HUBD_INSTANCE_NAME  L"Local\\emusbk_hubd_v1"
-// Manual-reset. Set it and the service stops the hub and exits.
+// Manual-reset. Set it and the service stops the hub and exits. The setup
+// sets it by this name too (Stop-EmuHubd, windows/EmuSetup.psm1): rename both.
 #define EMUSBK_HUBD_STOP_NAME      L"Local\\emusbk_hubd_stop_v1"
 // Auto-reset. Set it and the hub's supervisor runs a pass now, not in
 // up to 500 ms - what EmusbkHubNudge does in-process.

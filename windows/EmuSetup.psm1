@@ -268,13 +268,19 @@ function Stop-EmuHubd {
       installers need it as well: its bridge agents hold the bridge control
       device open (docs/windows-hubd-plan.md step 5).
 
-      Asked to stop first - `emusbk_hubd.exe --stop` sets its stop event and
-      waits, and the hub then tears down, releasing the devices and its
-      claim the way a normal exit does, so a recording in progress is
-      closed properly. Killed only if it is still there after that.
+      Asked to stop first: its stop event is set, as `emusbk_hubd.exe
+      --stop` sets it (EMUSBK_HUBD_STOP_NAME, emusbk_hubd_ipc.h), and the
+      hub then tears down, releasing the devices and its claim the way a
+      normal exit does, so a recording in progress is closed properly.
+      Killed only if it is still there after that.
 
-      Start-Process -Wait, not &: PowerShell does not wait for a GUI-
-      subsystem exe it runs directly, and this one is windowless.
+      SET HERE, not by running --stop from the running copy's path (audit 3,
+      the setup read): this runs elevated, and any program can be named
+      emusbk_hubd.exe in a folder its user may write - run from there, it
+      got the administrator's rights without UAC asking. The event is in
+      this session's Local namespace, which an elevated setup shares with
+      the user's hub. Its instance makes the event just after its mutex, so
+      a missing event is tried again for a moment.
       Returns $true if one was running.
     #>
     param([int]$TimeoutMs = 25000)
@@ -283,12 +289,17 @@ function Stop-EmuHubd {
     if (-not $procs) { return $false }
 
     Write-EmuStep 'stopping emusbk_hubd.exe (the hub service: the deployed DLL and the bridge driver)'
-    $exe = $procs | ForEach-Object { $_.Path } | Where-Object { $_ } | Select-Object -First 1
-    if ($exe -and (Test-Path $exe)) {
+    $end = (Get-Date).AddSeconds(2)
+    $signalled = $false
+    while (-not $signalled -and (Get-Date) -lt $end) {
         try {
-            Start-Process -FilePath $exe -ArgumentList '--stop' -Wait -WindowStyle Hidden
-        } catch { }
+            $ev = [System.Threading.EventWaitHandle]::OpenExisting('Local\emusbk_hubd_stop_v1')
+            try { [void]$ev.Set(); $signalled = $true } finally { $ev.Dispose() }
+        } catch {
+            Start-Sleep -Milliseconds 100
+        }
     }
+    if (-not $signalled) { Write-EmuWarn 'emusbk_hubd.exe has no stop event to set (another session''s, or starting)' }
     foreach ($pr in $procs) {
         try {
             if (-not $pr.WaitForExit($TimeoutMs)) {
@@ -566,21 +577,35 @@ $script:EmuNetplayFwRule = 'emusbk Netplay'
 function Stop-EmuNetplay {
     <#
       Every Netplay on this desktop quits, as from its own menu: the
-      program's `--quit`, run from a copy that is running (any version knows
-      it) or else from -Exe. It waits for them itself, 10 s at most. A
-      Netplay it cannot reach (another user's) is left to the setup's
-      "applications are using files" page. Returns $true if one was running.
+      program's `--quit` (any version knows it, and it quits every copy),
+      run from -Exe, or else from a running copy in Program Files. It waits
+      for them itself, 10 s at most. A Netplay it cannot reach (another
+      user's) is left to the setup's "applications are using files" page.
+      Returns $true if one was running.
+
+      NEVER A RUNNING COPY FROM ANYWHERE ELSE: this runs elevated, and any
+      program can be named emusbk_netplayd.exe in a folder its user may
+      write - run from there, it would get the administrator's rights
+      without UAC asking (audit 3, the setup read). -Exe is the suite's own
+      folder, and Program Files only an administrator writes.
     #>
     param([string]$Exe = '')
     $procs = @(Get-Process emusbk_netplayd -ErrorAction SilentlyContinue)
     if (-not $procs) { return $false }
     Write-EmuStep 'quitting the Netplay (it holds its exe and the ASIO helper)'
-    $run = $procs | ForEach-Object { $_.Path } | Where-Object { $_ -and (Test-Path $_) } |
-           Select-Object -First 1
-    if (-not $run) { $run = $Exe }
-    if ($run -and (Test-Path $run)) {
-        try { Start-Process -FilePath $run -ArgumentList '--quit' -Wait -WindowStyle Hidden } catch { }
+    $run = $Exe
+    if (-not ($run -and (Test-Path -LiteralPath $run))) {
+        $roots = @([Environment]::GetFolderPath('ProgramFiles'), [Environment]::GetFolderPath('ProgramFilesX86')) |
+                 Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') + '\' }
+        $run = $procs | ForEach-Object { $_.Path } |
+               Where-Object { $p = $_; $p -and ($roots | Where-Object { $p.StartsWith($_, [StringComparison]::OrdinalIgnoreCase) }) } |
+               Select-Object -First 1
     }
+    if (-not ($run -and (Test-Path -LiteralPath $run))) {
+        Write-EmuWarn 'no Netplay in Program Files to ask: one running elsewhere is left to quit by hand'
+        return $true
+    }
+    try { Start-Process -FilePath $run -ArgumentList '--quit' -Wait -WindowStyle Hidden } catch { }
     foreach ($pr in $procs) {
         try {
             if (-not $pr.WaitForExit(2000)) {

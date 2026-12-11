@@ -177,11 +177,13 @@ func cString(_ cap: Int = 512, _ fill: (UnsafeMutablePointer<CChar>, Int32) -> V
     return String(cString: buf)
 }
 
-/// A fixed char array inside an imported C struct (a tuple in Swift), as a String.
+/// A fixed char array inside an imported C struct (a tuple in Swift), as a
+/// String: up to its first NUL, and never past the array - a C writer that
+/// filled it whole would otherwise send String(cString:) reading on.
 func tupleString<T>(_ t: T) -> String {
-    var copy = t
-    return withUnsafeBytes(of: &copy) { raw in
-        String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
+    withUnsafeBytes(of: t) { raw in
+        let n = raw.firstIndex(of: 0) ?? raw.count
+        return String(decoding: raw[..<n], as: UTF8.self)
     }
 }
 

@@ -473,7 +473,16 @@ struct DevicesView: View {
         guard own != nil || aggDev != nil else {
             winAlert("The device could not say its name."); return
         }
+        // One at a time, as Windows (EMUSBK_IDENTIFY_ALREADY): a second ran on
+        // top of the first - two voices on one device, two LED loops - and
+        // set up Identify's MIDI client from two threads at once.
+        // Main thread only: set here, cleared on the main queue below.
+        if Identify.running {
+            winAlert("A device is already saying its name. Try again in a moment."); return
+        }
+        Identify.running = true
         DispatchQueue.global().async {
+            defer { DispatchQueue.main.async { Identify.running = false } }
             var ok = false
             // The MIDI Out LED blinks exactly while the box speaks.
             let blink = Identify.blink(hash: hash)
@@ -553,11 +562,12 @@ enum CoreAudioLatency {
         guard !uid.isEmpty, let dev = device(uid: uid) else { return nil }
         let r = rate(dev)
         guard r > 0 else { return nil }
+        // Summed as Doubles: a UInt32 sum of three readings traps on overflow.
         let buf = Double(u32(dev, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal))
-        let inF  = Double(u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeInput)
-                        + u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeInput)) + buf
-        let outF = Double(u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeOutput)
-                        + u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeOutput)) + buf
+        let inF  = Double(u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeInput))
+                 + Double(u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeInput)) + buf
+        let outF = Double(u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeOutput))
+                 + Double(u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeOutput)) + buf
         return (inF * 1000 / r, outF * 1000 / r)
     }
 
@@ -566,11 +576,12 @@ enum CoreAudioLatency {
         guard !uid.isEmpty, let dev = device(uid: uid) else { return ("-", "-") }
         let r = rate(dev)
         guard r > 0 else { return ("-", "-") }
+        // &+: three readings summed as UInt32 trap on overflow (see totals).
         let buf = u32(dev, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal)
         let i = u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeInput)
-              + u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeInput) + buf
+              &+ u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeInput) &+ buf
         let o = u32(dev, kAudioDevicePropertyLatency, kAudioObjectPropertyScopeOutput)
-              + u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeOutput) + buf
+              &+ u32(dev, kAudioDevicePropertySafetyOffset, kAudioObjectPropertyScopeOutput) &+ buf
         return (String(format: "%u frames (%.2f ms)", i, Double(i) * 1000 / r),
                 String(format: "%u frames (%.2f ms)", o, Double(o) * 1000 / r))
     }
