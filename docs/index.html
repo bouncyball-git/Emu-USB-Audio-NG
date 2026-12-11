@@ -5,8 +5,8 @@
 <title>Emu USB Audio NG — modern drivers for the E-mu USB interfaces</title>
 <meta name="description" content="Modern drivers for the E-mu 0202, 0204, 0404 and Tracker Pre USB audio interfaces: Windows, macOS and Linux, with routing, a mixer and network audio.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="frame.css?v=1">
-<link rel="stylesheet" href="site.css?v=5">
+<link rel="stylesheet" href="frame.css?v=2">
+<link rel="stylesheet" href="site.css?v=6">
 
 <header class="site"><div class="in">
   <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
@@ -45,39 +45,15 @@
   Boot off, a "Test Mode" mark on the desktop, and some programs — games with
   anti-cheat, for example — refuse to run in that mode. The Mac package is not signed
   by Apple either, so macOS asks you to allow it once.</p>
+  <p><b>The routing works without any driver to sign:</b> the <b>Routing only</b> and
+  <b>Netplay only</b> install types need no test mode, and no E-mu box —
+  <a href="#no-hardware">what they do</a>.</p>
   <p>Signing costs money every year: for Windows, an Extended Validation code-signing
   certificate (about $250–320 a year from the cheapest vendors, plus the hardware key
   it has to live on) and Microsoft's hardware program; for the Mac, Apple's Developer
   Program ($99 a year). This is a free project with one developer, so for now it does
   without. <a href="install.html#unsigned">What this means for you</a>.</p>
 </div>
-
-<h2 id="no-hardware">No E-mu box? Still useful</h2>
-<p>The routing works without the E-mu hardware, and without any driver to sign:
-on Windows the <b>Routing only</b> install type needs no test mode, and on the Mac the
-package installs as it is.</p>
-<div class="cards">
-  <div class="card">
-    <h3>Stereo routing between programs</h3>
-    <p>Virtual endpoints that a DAW or an ASIO host opens like hardware — virtual ASIO
-    devices on Windows, Core Audio devices on the Mac — routed and mixed in the
-    router: several programs into one mix, or one program's output into another's
-    input.</p>
-  </div>
-  <div class="card">
-    <h3>Any sound device of the computer</h3>
-    <p>A Vaux plays to, or records from, the computer's other audio: onboard sound, a
-    USB headset, a monitor's HDMI output, another make of interface.</p>
-  </div>
-  <div class="card">
-    <h3>Playing over the network</h3>
-    <p>A Vaux sends stereo audio, uncompressed, to another computer on the local
-    network and back — to the small Netplay program (the <b>Netplay only</b> install
-    type: nothing else is needed there) or to another computer with the suite.</p>
-  </div>
-</div>
-<p class="muted">Windows' own playback and recording devices (the audio bridge) do need
-their driver, and so test mode.</p>
 
 <h2>Why it exists</h2>
 <p>These are excellent interfaces from the late 2000s — 24-bit converters at
@@ -169,6 +145,33 @@ This project gives them a working driver again, and some more.</p>
     for devices, routing and status. Built from source.</p>
   </div>
 </div>
+
+<h2 id="no-hardware">No E-mu box? Still useful</h2>
+<p>The routing works without the E-mu hardware, and without any driver to sign:
+on Windows the <b>Routing only</b> install type needs no test mode, and on the Mac the
+package installs as it is.</p>
+<div class="cards">
+  <div class="card">
+    <h3>Stereo routing between programs</h3>
+    <p>Virtual endpoints that a DAW or an ASIO host opens like hardware — virtual ASIO
+    devices on Windows, Core Audio devices on the Mac — routed and mixed in the
+    router: several programs into one mix, or one program's output into another's
+    input.</p>
+  </div>
+  <div class="card">
+    <h3>Any sound device of the computer</h3>
+    <p>A Vaux plays to, or records from, the computer's other audio: onboard sound, a
+    USB headset, a monitor's HDMI output, another make of interface.</p>
+  </div>
+  <div class="card">
+    <h3>Playing over the network</h3>
+    <p>A Vaux sends stereo audio, uncompressed, to another computer on the local
+    network and back — to the small Netplay program (the <b>Netplay only</b> install
+    type: nothing else is needed there) or to another computer with the suite.</p>
+  </div>
+</div>
+<p class="muted">Windows' own playback and recording devices (the audio bridge) do need
+their driver, and so test mode.</p>
 
 <h2>More</h2>
 <ul>

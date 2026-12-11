@@ -5,7 +5,7 @@
    icon.svg is a copy of windows/panel/emusbk_icon.svg - copy it again
    if that one is redrawn.
    WHEN THIS FILE CHANGES, raise the ?v= on its <link> in all three pages
-   (now ?v=5). Pages lets a browser keep this file 10 minutes without
+   (now ?v=6). Pages lets a browser keep this file 10 minutes without
    asking, and a refresh fetches the page but not this file: a new number
    is a new address, so a refreshed page cannot meet an old stylesheet. */
 * { box-sizing: border-box; }
@@ -84,7 +84,7 @@ th { background: var(--card2); }
 }
 .notice.warn { border-left-color: var(--amber); }
 .notice.warn > b:first-child { color: var(--amber); }
-.notice .lead-in { color: var(--blue); }
+.notice .lead-in { color: var(--accent); }
 .notice p { margin: 6px 0 0; }
 
 /* Screenshots: two to a row, one on a narrow screen; each picture links

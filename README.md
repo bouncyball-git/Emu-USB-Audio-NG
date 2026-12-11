@@ -16,9 +16,12 @@ of the control panel on Windows and macOS.
 > certificate, so Windows loads them only in test-signing mode: Secure Boot
 > off, a "Test Mode" mark on the desktop, weaker protection against malware
 > that loads at boot, and some programs (games with anti-cheat, for
-> example) refuse to run in it. The **Routing only** and **Netplay only**
-> install types need no test mode. The Mac package is not signed by Apple
+> example) refuse to run in it. The Mac package is not signed by Apple
 > either, so macOS asks you to allow it once.
+>
+> **The routing works without any driver to sign:** the **Routing only**
+> and **Netplay only** install types need no test mode, and no E-mu box
+> (see the tip below).
 >
 > Signing costs money every year: an Extended Validation code-signing
 > certificate and Microsoft's hardware program for Windows (about
