@@ -1,0 +1,75 @@
+/* The site's frame, on every page of it: the colours, the bar at the top and
+   the footer. index.html, install.html and screenshots.html add site.css;
+   hub-flow.html and mesh-flow.html keep their own styles and take only
+   this - nothing here reaches beyond header.site and footer.site, so their
+   diagrams are drawn as before.
+   WHEN THIS FILE CHANGES, raise the ?v= on its <link> in all five pages
+   (now ?v=1) - see site.css's note on why. */
+:root {
+  --bg: #f7f8f7;
+  --fg: #1c211d;
+  --muted: #5a645c;
+  --accent: #1f8a4c;
+  --accent-fg: #ffffff;
+  --amber: #a8701a;
+  --blue: #1f6fd1;
+  --card: #ffffff;
+  --card2: #eef2ef;
+  --line: #b9c2bb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141815;
+    --fg: #e4e9e5;
+    --muted: #9aa69d;
+    --accent: #4fbf7f;
+    --accent-fg: #0d130f;
+    --amber: #d69a3a;
+    --blue: #5aa9ff;
+    --card: #1d231f;
+    --card2: #242c26;
+    --line: #445048;
+  }
+}
+
+/* The bar at the top of every page */
+header.site, header.site * , footer.site { box-sizing: border-box; }
+header.site {
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+header.site .in {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+header.site .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 17px;
+  color: var(--fg);
+  text-decoration: none;
+}
+header.site .brand img { width: 30px; height: 30px; }
+header.site nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: 16px; }
+header.site nav a { color: var(--muted); text-decoration: none; }
+header.site nav a:hover, header.site nav a.here { color: var(--fg); }
+header.site nav a.here { font-weight: 600; }
+
+footer.site {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding: 20px 24px 32px;
+  text-align: center;
+  color: var(--muted);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+}

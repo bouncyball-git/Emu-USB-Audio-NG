@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>emusbk on Windows — who runs what</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="frame.css?v=1">
 <style>
   :root {
     --bg: #f7f8f7;
@@ -39,9 +42,9 @@
     color: var(--fg);
     font-family: "Segoe UI", system-ui, sans-serif;
     margin: 0;
-    padding: 28px 24px 48px;
+    padding: 0;
   }
-  main { max-width: 1240px; margin: 0 auto; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; }
   h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
   .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 22px; line-height: 1.6; }
   .sub code, td code, li code, p code, figcaption code {
@@ -65,6 +68,17 @@
   a { color: var(--accent); }
   .foot { color: var(--muted); font-size: 12px; margin-top: 26px; }
 </style>
+
+<header class="site"><div class="in">
+  <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="install.html">Install</a>
+    <a href="screenshots.html">Screenshots</a>
+    <a class="here" href="hub-flow.html">How it works</a>
+    <a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">GitHub</a>
+  </nav>
+</div></header>
 
 <main>
 <h1>emusbk on Windows — who runs what</h1>
@@ -378,3 +392,7 @@ latency calibration, which opens the box's own ASIO entry as a DAW would.</p>
 
 <p class="foot">The Windows suite. The routes that skip the mixer, lane by lane: <a href="mesh-flow.html">the direct routes</a>.</p>
 </main>
+
+<footer class="site">
+  Copyright (c) 2026 Bouncyball · Licensed under the GNU General Public License v3.0
+</footer>
