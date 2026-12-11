@@ -10,7 +10,7 @@
      The MIDI driver is no choice of its own (owner, 2026-12-09): it
      comes with Routing, its own package inside that choice. -->
 <installer-gui-script minSpecVersion="2">
-    <title>E-MU USB</title>
+    <title>E-mu USB Audio NG</title>
     <background file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
     <background-darkAqua file="background.png" mime-type="image/png" alignment="bottomleft" scaling="none"/>
     <options customize="allow" require-scripts="false" hostArchitectures="x86_64,arm64"/>

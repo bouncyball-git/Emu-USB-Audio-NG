@@ -737,7 +737,7 @@ Needs the Xcode Command Line Tools (clang and swiftc); no Xcode.
 cd macos
 ./build.sh                  # everything, universal (arm64 + x86_64), ad-hoc signed
 ./build.sh --test           # ...then the OS layer, the identity rule and the MIDI codec
-./build.sh --rebuild --pkg  # the release build: build/E-MU-USB-<version>.pkg
+./build.sh --rebuild --pkg  # the release build: build/EmuUsbAudioNG-Setup-<suite>.pkg
 ./build.sh --clean          # delete build/
 ```
 

@@ -3,7 +3,7 @@
 # Licensed under the GNU General Public License v3.0 or later; see the LICENSE file at the project's root.
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# build-pkg.sh - the installer package: build/E-MU-USB-<version>.pkg
+# build-pkg.sh - the installer package: build/EmuUsbAudioNG-Setup-<suite>.pkg
 # (docs/macos-plan.md, step 6 and item 9).
 #
 #   macos/packaging/build-pkg.sh          (or: make -C macos pkg)
@@ -137,7 +137,9 @@ mkdir -p "$stage/resources"
 make -C "$macos" build/render-icon >/dev/null
 "$build/render-icon" --svg "$macos/../windows/panel/emusbk_icon.svg" --out "$stage/resources/background.png" \
     --size 66 --width 164 --height 130 --top 40 --scale 2
-out="$build/E-MU-USB-$ver.pkg"
+# The Windows setup's name with the Mac's extension (EmuUsbAudioNG-Setup-
+# <suite>.exe): one release, one name, the same suite number.
+out="$build/EmuUsbAudioNG-Setup-$ver.pkg"
 if [ -n "${EMUSBK_SIGN_PKG:-}" ]; then
     productbuild --distribution "$stage/distribution.xml" --package-path "$stage" --resources "$stage/resources" \
                  --sign "$EMUSBK_SIGN_PKG" "$out" >/dev/null

@@ -375,7 +375,7 @@ $(BUILD)/netplay.signed: $(BUILD)/netplay/emusbk-netplayd-arm64 $(BUILD)/netplay
 
 netplay: $(BUILD)/netplay.signed
 
-# ---- the installer package (step 6): build/E-MU-USB-<version>.pkg ------------
+# ---- the installer package (step 6): build/EmuUsbAudioNG-Setup-<suite>.pkg ---
 # One package with choices - Routing, E-MU MIDI, Netplay (item 9); the
 # Netplay's own package is retired.
 pkg:

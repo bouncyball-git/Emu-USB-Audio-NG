@@ -9,7 +9,8 @@
 #   ./build.sh                  build what is not built yet (make): universal
 #   ./build.sh --rebuild        delete build/ first, then build everything
 #   ./build.sh --pkg            build, then the installer:
-#                               build/E-MU-USB-<suite>.pkg (packaging/build-pkg.sh)
+#                               build/EmuUsbAudioNG-Setup-<suite>.pkg, named
+#                               as the Windows setup (packaging/build-pkg.sh)
 #   ./build.sh --rebuild --pkg  THE RELEASE BUILD: everything compiled from
 #                               the tree as it is, then packaged
 #   ./build.sh --test           build, then the tests (make test)
@@ -18,7 +19,7 @@
 #   ./build.sh --clean          delete build/ and stop
 #
 # Then:  sudo ./install.sh      a development install of this build tree
-#   or:  open build/E-MU-USB-<suite>.pkg
+#   or:  open build/EmuUsbAudioNG-Setup-<suite>.pkg
 #
 # A plain build rebuilds only what make sees changed, and make does not see
 # a change of architectures (--native, or make ARCHS=...): that is why a
@@ -107,5 +108,5 @@ if [ $pkg -eq 1 ]; then
 fi
 
 echo "== done"
-[ $pkg -eq 1 ] && ls -1 build/E-MU-USB-*.pkg 2>/dev/null || true
+[ $pkg -eq 1 ] && ls -1 build/EmuUsbAudioNG-Setup-*.pkg 2>/dev/null || true
 echo "next: sudo ./install.sh   (a development install)"
