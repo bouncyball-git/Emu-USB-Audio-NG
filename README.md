@@ -19,7 +19,7 @@ of the control panel on Windows and macOS.
 > example) refuse to run in it. The Mac package is not signed by Apple
 > either, so macOS asks you to allow it once.
 >
-> **The routing works without any driver to sign:** the **Routing only**
+> **The routing and mixer work without any driver to sign:** the **Routing only**
 > and **Netplay only** install types need no test mode, and no E-mu box
 > (see the tip below).
 >
