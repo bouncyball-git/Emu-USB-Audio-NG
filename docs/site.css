@@ -2,7 +2,11 @@
    screenshots.html (GitHub Pages, published from this docs/ folder).
    The colours are hub-flow.html's; light and dark follow the system.
    icon.svg is a copy of windows/panel/emusbk_icon.svg - copy it again
-   if that one is redrawn. */
+   if that one is redrawn.
+   WHEN THIS FILE CHANGES, raise the ?v= on its <link> in all three pages
+   (now ?v=3). Pages lets a browser keep this file 10 minutes without
+   asking, and a refresh fetches the page but not this file: a new number
+   is a new address, so a refreshed page cannot meet an old stylesheet. */
 :root {
   --bg: #f7f8f7;
   --fg: #1c211d;
@@ -161,6 +165,59 @@ figure img {
   margin: 0 auto;
 }
 figcaption { margin-top: 10px; font-size: 14px; }
+
+/* The viewer: a clicked screenshot at full size, with ‹ › to step through
+   them all (screenshots.html's script). Without script the links open the
+   picture by itself. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(8, 10, 9, 0.92);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 16px 72px;
+}
+.viewer.open { display: flex; }
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100vh - 120px);
+  width: auto;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
+}
+.viewer .caption {
+  color: #e4e9e5;
+  margin-top: 12px;
+  max-width: 900px;
+  text-align: center;
+  font-size: 15px;
+}
+.viewer .count { color: #9aa69d; font-size: 13px; margin-top: 4px; }
+.viewer button {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: none;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+.viewer button:hover { background: rgba(255, 255, 255, 0.25); }
+.viewer .prev { left: 12px; top: 50%; transform: translateY(-50%); }
+.viewer .next { right: 12px; top: 50%; transform: translateY(-50%); }
+.viewer .close { right: 12px; top: 12px; font-size: 26px; }
+body.viewing { overflow: hidden; }
+@media (max-width: 760px) {
+  .viewer { padding: 16px 8px 72px; }
+  .viewer .prev, .viewer .next { top: auto; bottom: 12px; transform: none; }
+}
 
 footer.site {
   border-top: 1px solid var(--line);

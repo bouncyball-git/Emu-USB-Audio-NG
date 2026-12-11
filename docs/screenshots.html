@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Screenshots — Emu USB Audio NG</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=3">
 
 <header class="site"><div class="in">
   <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
@@ -103,6 +103,11 @@ to see it at full size.</p>
 
 <div class="shots">
   <figure>
+    <a href="screenshots/macos/devices.png"><img src="screenshots/macos/devices.png" width="1113" height="620" alt="The Devices tab on macOS"></a>
+    <figcaption><b>Devices.</b> The same list as on Windows: every box with its
+    rate, buffer and URB depth, kept while it is unplugged.</figcaption>
+  </figure>
+  <figure>
     <a href="screenshots/macos/mixer.png"><img src="screenshots/macos/mixer.png" width="1116" height="623" alt="The Mixer tab on macOS"></a>
     <figcaption><b>Mixer.</b> The same mixer as on Windows; the virtual Core Audio
     endpoints are the Vaudio strips.</figcaption>
@@ -128,6 +133,81 @@ to see it at full size.</p>
 </div>
 
 </main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+  <button class="close" type="button" aria-label="Close">×</button>
+  <button class="prev" type="button" aria-label="Previous screenshot">‹</button>
+  <img alt="">
+  <div class="caption"></div>
+  <div class="count"></div>
+  <button class="next" type="button" aria-label="Next screenshot">›</button>
+</div>
+
+<script>
+// The viewer: every figure's link opens its picture here, and ‹ › (the
+// arrow keys, a swipe) step through all of them in page order, wrapping
+// at the ends. Esc, × or a click beside the picture closes it.
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.shots figure > a'));
+  var viewer = document.getElementById('viewer');
+  var img = viewer.querySelector('img');
+  var caption = viewer.querySelector('.caption');
+  var count = viewer.querySelector('.count');
+  var at = -1;
+  var opener = null;
+
+  function show(i) {
+    at = (i + links.length) % links.length;
+    var a = links[at];
+    var thumb = a.querySelector('img');
+    var cap = a.parentNode.querySelector('figcaption');
+    img.src = a.getAttribute('href');
+    img.alt = thumb ? thumb.alt : '';
+    caption.innerHTML = cap ? cap.innerHTML : '';
+    count.textContent = (at + 1) + ' / ' + links.length;
+  }
+  function open(i) {
+    opener = document.activeElement;
+    show(i);
+    viewer.classList.add('open');
+    document.body.classList.add('viewing');
+    viewer.querySelector('.next').focus();
+  }
+  function close() {
+    viewer.classList.remove('open');
+    document.body.classList.remove('viewing');
+    img.removeAttribute('src');
+    at = -1;
+    if (opener && opener.focus) opener.focus();
+  }
+
+  links.forEach(function (a, i) {
+    a.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // a new tab stays a new tab
+      e.preventDefault();
+      open(i);
+    });
+  });
+  viewer.querySelector('.prev').addEventListener('click', function () { show(at - 1); });
+  viewer.querySelector('.next').addEventListener('click', function () { show(at + 1); });
+  viewer.querySelector('.close').addEventListener('click', close);
+  viewer.addEventListener('click', function (e) { if (e.target === viewer) close(); });
+  document.addEventListener('keydown', function (e) {
+    if (at < 0) return;
+    if (e.key === 'ArrowLeft') { show(at - 1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { show(at + 1); e.preventDefault(); }
+    else if (e.key === 'Escape') { close(); e.preventDefault(); }
+  });
+  var x0 = null;
+  viewer.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  viewer.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    x0 = null;
+    if (Math.abs(dx) > 50) show(dx < 0 ? at + 1 : at - 1);
+  });
+})();
+</script>
 
 <footer class="site">
   Copyright (c) 2026 Bouncyball · Licensed under the GNU General Public License v3.0
