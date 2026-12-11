@@ -5,7 +5,18 @@
 
 # preinstall (Routing) - before the payload lands: stop what an older install runs, so
 # its files can be replaced (docs/macos-plan.md, step 6).
+# `bootout` can return while the daemon is still stopping - one taking down
+# a box that does not answer takes seconds (2026-12-10: the install failed
+# with "launchd refused the daemon" that way). Wait until launchd has let
+# go of it, up to launchd's own 20 s before it kills one.
+hubd_gone() {
+    i=0
+    while launchctl print system/com.emusbk.hubd >/dev/null 2>&1 && [ $i -lt 125 ]; do
+        sleep 0.2; i=$((i + 1))
+    done
+}
 launchctl bootout system/com.emusbk.hubd 2>/dev/null || true
+hubd_gone
 user=$(stat -f%Su /dev/console 2>/dev/null)
 if [ -n "$user" ] && [ "$user" != root ] && [ "$user" != loginwindow ]; then
     launchctl bootout "gui/$(id -u "$user")/com.emusbk.panel" 2>/dev/null || true

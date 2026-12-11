@@ -27,7 +27,7 @@ extern "C" {
 
 // ---- life --------------------------------------------------------------------
 // Once at launch: the model, the hub client. Then Reload for the rack
-// (devices, virtuals, routing) and HubTick for the daemon's status.
+// (devices, virtuals, routing) and PanelHubTick for the daemon's status.
 void PanelInit(void);
 void PanelReload(void);
 int  PanelHubTick(void);                    // 1 if emusbk-hubd answers
@@ -198,8 +198,9 @@ unsigned PanelMatrixCellPairMask(int r, int c);
 void     PanelMatrixToggleCellPair(int r, int c, int pair);
 // A pair's box in an aggregate, and " (clock master)" on hardware sync.
 void     PanelMatrixPairNote(int r, int c, int pair, char* out, int cap);
-// A right-click: the cell back to neutral (its mix to 0).
-void PanelMatrixResetCell(int r, int c);
+// A right-click on a routed cell: back to neutral - Mix0, pair 1/2 alone;
+// never the route (Windows). 1 = something changed.
+int  PanelMatrixResetCell(int r, int c);
 // The tooltip the Windows matrix shows for a cell.
 void PanelMatrixCellTip(int r, int c, char* out, int cap);
 // A Vaux's row or column name: what it is, where, its state. "" for others.
@@ -214,7 +215,6 @@ int  PanelMatrixCols(void);
 void PanelMatrixRowName(int r, char* out, int cap);
 void PanelMatrixColName(int c, char* out, int cap);
 int  PanelMatrixCell(int r, int c);         // PANEL_CELL_* bits
-int  PanelMatrixColHubOwned(int c);         // the hub streams the mix to this column's device
 // A click on a cell: the model's rules (eviction, loops, the store), then a nudge.
 void PanelMatrixClick(int r, int c);
 

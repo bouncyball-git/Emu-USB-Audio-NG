@@ -141,6 +141,12 @@ int MatrixColIsAggregate(const EmuModel* m, int c) {
 }
 
 void RoutingRowKey(EmuModel* m, int row, wchar_t* out, size_t cch) {
+    // No row there: the empty key every caller reads as "nothing", as for
+    // a row past the last below. A negative one would index virtuals[-2].
+    if (row < 0) {
+        out[0] = L'\0';
+        return;
+    }
     if (row == 0) {
         wcsncpy_s(out, cch, L"MixerOut", _TRUNCATE);
         return;
@@ -367,6 +373,10 @@ void RoutingSinkMixSet(EmuModel* m, int col, int mix) {
 }
 
 void RoutingColKey(EmuModel* m, int col, wchar_t* out, size_t cch) {
+    if (col < 0) {   // no column there: see RoutingRowKey
+        out[0] = L'\0';
+        return;
+    }
     if (col == 0) {
         wcsncpy_s(out, cch, L"MixerIn", _TRUNCATE);
         return;

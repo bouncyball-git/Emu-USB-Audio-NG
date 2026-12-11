@@ -802,52 +802,53 @@ void HubBusPull(HubPump* p) {
                     oring->ring[slot * EMU_VRING_CHANNELS + 1] = 0;
                 }
             }
-        } else
-        for (long f = 0; f < frames; f++) {
-            // Both channels in hand before either is scaled, because the
-            // fold needs the pair. Same order as a strip: mono, then the
-            // balance - so the master balance pans the folded mix.
-            double fl = macc[(size_t)f * 2];
-            double fr = macc[(size_t)f * 2 + 1];
-            if (mmono) {
-                // Fold, or one side of the mix on both - the master's
-                // Mono menu, read once per period like the flag itself.
-                EmuStripMono(mmono_src, &fl, &fr);
-            }
-            for (int ch = 0; ch < 2; ch++) {
-                double d = (ch == 0 ? fl : fr) *
-                           (ch == 0 ? mgain_l : mgain_r);
-                // Meter magnitude comes from the PRE-clamp value. Taken
-                // after, it can never exceed full scale, so every
-                // overload would meter as an unremarkable 0.0 dBFS.
-                double mg = d < 0 ? -d : d;
-                if (mg > mpk[ch]) mpk[ch] = mg;
-                // Recorder tap, PRE-clamp and pre-requantise. Float
-                // files then keep an over intact and it can be recovered
-                // by pulling gain down afterwards; taken three lines
-                // later it would already be flat-topped and gone.
-                // 2147483648.0 (not ...647) so that negative full scale
-                // maps exactly to -1.0.
-                if (to_rec) {
-                    g_rec_scratch[(size_t)f * 2 + ch] =
-                        (float)(d / 2147483648.0);
+        } else {
+            for (long f = 0; f < frames; f++) {
+                // Both channels in hand before either is scaled, because the
+                // fold needs the pair. Same order as a strip: mono, then the
+                // balance - so the master balance pans the folded mix.
+                double fl = macc[(size_t)f * 2];
+                double fr = macc[(size_t)f * 2 + 1];
+                if (mmono) {
+                    // Fold, or one side of the mix on both - the master's
+                    // Mono menu, read once per period like the flag itself.
+                    EmuStripMono(mmono_src, &fl, &fr);
                 }
-                if (d >  2147483647.0) {
-                    d =  2147483647.0;
-                    if (ch == 0) clipped_l = 1; else clipped_r = 1;
-                }
-                if (d < -2147483648.0) {
-                    d = -2147483648.0;
-                    if (ch == 0) clipped_l = 1; else clipped_r = 1;
-                }
-                const LONG sv = (LONG)d;
-                if (to_stage) {
-                    p->stage[(size_t)f * 2 + ch] = sv;
-                }
-                if (oring) {
-                    const unsigned long slot =
-                        (owpos + (unsigned long)f) & (EMU_VRING_FRAMES - 1);
-                    oring->ring[slot * EMU_VRING_CHANNELS + ch] = sv;
+                for (int ch = 0; ch < 2; ch++) {
+                    double d = (ch == 0 ? fl : fr) *
+                               (ch == 0 ? mgain_l : mgain_r);
+                    // Meter magnitude comes from the PRE-clamp value. Taken
+                    // after, it can never exceed full scale, so every
+                    // overload would meter as an unremarkable 0.0 dBFS.
+                    double mg = d < 0 ? -d : d;
+                    if (mg > mpk[ch]) mpk[ch] = mg;
+                    // Recorder tap, PRE-clamp and pre-requantise. Float
+                    // files then keep an over intact and it can be recovered
+                    // by pulling gain down afterwards; taken three lines
+                    // later it would already be flat-topped and gone.
+                    // 2147483648.0 (not ...647) so that negative full scale
+                    // maps exactly to -1.0.
+                    if (to_rec) {
+                        g_rec_scratch[(size_t)f * 2 + ch] =
+                            (float)(d / 2147483648.0);
+                    }
+                    if (d >  2147483647.0) {
+                        d =  2147483647.0;
+                        if (ch == 0) clipped_l = 1; else clipped_r = 1;
+                    }
+                    if (d < -2147483648.0) {
+                        d = -2147483648.0;
+                        if (ch == 0) clipped_l = 1; else clipped_r = 1;
+                    }
+                    const LONG sv = (LONG)d;
+                    if (to_stage) {
+                        p->stage[(size_t)f * 2 + ch] = sv;
+                    }
+                    if (oring) {
+                        const unsigned long slot =
+                            (owpos + (unsigned long)f) & (EMU_VRING_FRAMES - 1);
+                        oring->ring[slot * EMU_VRING_CHANNELS + ch] = sv;
+                    }
                 }
             }
         }

@@ -41,7 +41,6 @@ void EmuNetIpToStr(EmuNetU32 ip, char* out, size_t cap);
 EmuSock EmuTcpListen(EmuNetU16 port);
 EmuSock EmuTcpAccept(EmuSock ls, unsigned timeout_ms, EmuNetU32* peer_ip);
 EmuSock EmuTcpConnect(EmuNetU32 ip, EmuNetU16 port, unsigned timeout_ms);
-EmuNetU32 EmuSockPeerIp(EmuSock s);
 // All `n` bytes or nothing. 0 = sent, -1 = the connection failed.
 int  EmuSockSendAll(EmuSock s, const void* p, int n);
 // Waits up to `timeout_ms` for the FIRST byte; once some have arrived it

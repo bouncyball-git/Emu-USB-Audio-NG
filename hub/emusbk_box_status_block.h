@@ -23,8 +23,9 @@
 // STALE FAST. A reading older than EMUSBK_BOX_STATUS_STALE_MS is no reading:
 // a reader must never find a signal the service is not still seeing.
 //
-// Windows only, like the hub status block. A layout change renames the
-// section (_v2: the row's `joining`, 2026-11-19).
+// Windows and the Mac, where the hub applies the box controls (not Linux:
+// linux/hubd applies its own; the hub status block is Windows only). A
+// layout change renames the section (_v2: the row's `joining`, 2026-11-19).
 
 #ifndef EMUSBK_BOX_STATUS_BLOCK_H
 #define EMUSBK_BOX_STATUS_BLOCK_H
@@ -340,8 +341,9 @@ typedef struct EmusbkAggSyncView {
 } EmusbkAggSyncView;
 
 // `members_csv`: the Members record ("hw_a,hw_b"); `master`: the Master
-// record (a member's hw_ key, "software", or empty); `agg_name` may be NULL
-// (no drift-guard check). Returns v->synced.
+// record (a member's hw_ key, "software", or empty); `agg_name` is unused
+// since the drift guard went, kept so the nine callers need no change, and
+// may be NULL. Returns v->synced.
 EMU_INLINE int EmusbkAggSyncRead(const wchar_t* agg_name,
                                  const wchar_t* members_csv,
                                  const wchar_t* master,

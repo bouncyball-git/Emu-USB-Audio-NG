@@ -163,10 +163,10 @@ struct EmusbkResamplerVar {
     double step;            // input samples advanced per output sample
     double step_nominal;    // step at open, for the +/-200 ppm clamp
     double pos_frac;        // fractional part of the read position
-    size_t pos_int;         // integer read position, relative to hist_base
+    size_t pos_int;         // integer read position: an index into hist[c], whose
+                            // [0] is the oldest input kept (VarGenerate drops the rest)
 
     std::vector<double> hist[2];   // input history, per channel; reserved at open
-    size_t              hist_head; // consumed prefix, compacted periodically
 
     EmusbkStereoRing    queue;     // interleaved stereo output, fixed at open
 };
@@ -249,7 +249,6 @@ extern "C" EmusbkResamplerVar* ResamplerVarOpen(double src_rate, double dst_rate
     v->step_nominal = step;
     v->pos_frac     = 0.0;
     v->pos_int      = (size_t)(kTaps / 2 - 1);   // start with a full window
-    v->hist_head    = 0;
     try {
         // Prime with zeros so the first output is a true filtered value
         // rather than a partial window. Reserve what the history can
@@ -291,7 +290,6 @@ extern "C" void ResamplerVarReset(EmusbkResamplerVar* v) {
     v->step     = v->step_nominal;
     v->pos_frac = 0.0;
     v->pos_int  = (size_t)(kTaps / 2 - 1);
-    v->hist_head = 0;
     for (int c = 0; c < 2; c++) v->hist[c].assign((size_t)kTaps, 0.0);
     v->queue.rd    = 0;
     v->queue.count = 0;

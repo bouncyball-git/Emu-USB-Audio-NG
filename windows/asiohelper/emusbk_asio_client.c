@@ -327,6 +327,12 @@ struct AsioHelper {
     EmuAsioShm*   shm;
     SRWLOCK       lock;              // streams[]: the pump shared, open and close exclusive
     NpAsioStream* streams[EMU_ASIO_MAX_SLOTS];
+    // A slot's close, as the helper's switch count then (audit 3 A1): the
+    // helper may be inside Process on it, and its late cursor write would
+    // land on a stream opened there at once. Process ticks `switches` at its
+    // END, so once the count has moved that pass is over. Under g_lock.
+    LONG          closed_at[EMU_ASIO_MAX_SLOTS];
+    char          closed[EMU_ASIO_MAX_SLOTS];
     volatile LONG failed;
     double        qpf;
 };
@@ -610,6 +616,12 @@ static NpAsioStream* StreamOpen(const char* id, EmuNetU32 rate, int is_input, Em
         return NULL;
     }
     if (!h) {
+        // Under g_lock, up to its 15 s, on purpose (audit 3 A2, kept): a
+        // second opener of the same driver must find this helper, not start
+        // a second one. A driver that hangs on load delays the other ASIO
+        // Vauxes' opens and closes that long; a hub agent held up so misses
+        // its join and is leaked, and gets its name back once it ends
+        // (hub/emusbk_hub_vaux.cpp, HubVauxReapLeaked).
         h = HelperStart(driver, (LONG)rate, err, errcap);
         if (!h) {
             ReleaseSRWLockExclusive(&g_lock);
@@ -636,7 +648,10 @@ static NpAsioStream* StreamOpen(const char* id, EmuNetU32 rate, int is_input, Em
         }
     }
     for (k = 0; k < EMU_ASIO_MAX_SLOTS; k++) {
-        if (!h->streams[k] && !h->shm->slot[k].used) break;
+        if (h->streams[k] || h->shm->slot[k].used) continue;
+        // Closed, and no switch has ended since: its last pass may still run.
+        if (h->closed[k] && h->shm->switches == h->closed_at[k]) continue;
+        break;
     }
     if (k == EMU_ASIO_MAX_SLOTS) {
         _snprintf_s(err, errcap, _TRUNCATE, "%s has no room for another pair", driver);
@@ -728,6 +743,10 @@ int NpAsioClose(NpAsioStream* s) {
     h = s->h;
     AcquireSRWLockExclusive(&g_lock);
     InterlockedExchange(&h->shm->slot[s->slot].used, 0);
+    // After `used` is cleared (a full barrier): a pass that ends from here
+    // on ticks past this count, and the next one sees the slot free.
+    h->closed_at[s->slot] = h->shm->switches;
+    h->closed[s->slot]    = 1;
     // Out of the pump's hands before it is freed: the pump holds the lock
     // shared for one pass and never while it waits.
     AcquireSRWLockExclusive(&h->lock);

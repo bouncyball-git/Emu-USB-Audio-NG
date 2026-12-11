@@ -75,7 +75,6 @@ static const DWORD          kAggClockTimeoutMs      = 20;
 AggregateEndpointDriver::AggregateEndpointDriver(int slot_idx,
                                                  const wchar_t* name)
     : m_refCount(1)
-    , m_slot_idx(slot_idx)
     , m_initialized(false)
     , m_buffers_created(false)
     , m_streaming(false)

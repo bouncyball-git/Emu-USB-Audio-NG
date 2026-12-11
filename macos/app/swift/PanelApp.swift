@@ -9,6 +9,7 @@
 
 import SwiftUI
 import AppKit
+import CoreAudio
 import UserNotifications
 
 @main
@@ -451,6 +452,263 @@ func PanelSelfTest() -> Bool {
     } else {
         check(false, "\(name) has a row and the mixer a column")
     }
+    // The Router's right-click (Windows WM_RBUTTONDOWN): a routed Mixer-row
+    // cell back to Mix0, its route kept; nothing on a neutral or empty cell.
+    if let c = colIndex(name) {
+        PanelMatrixClick(0, Int32(c))
+        PanelReload()
+        PanelMatrixSetCellMix(Int32(c), 2)
+        PanelReload()
+        check(PanelMatrixCell(0, Int32(c)) & Int32(PANEL_CELL_ROUTED) != 0 && PanelMatrixCellMix(0, Int32(c)) == 2,
+              "Mixer -> \(name) routed on Mix2")
+        check(PanelMatrixResetCell(0, Int32(c)) != 0, "a right-click resets it")
+        PanelReload()
+        check(PanelMatrixCellMix(0, Int32(c)) == 0 && PanelMatrixCell(0, Int32(c)) & Int32(PANEL_CELL_ROUTED) != 0,
+              "Mix0, and still routed")
+        check(PanelMatrixResetCell(0, Int32(c)) == 0, "a second right-click changes nothing")
+        PanelMatrixSetCellMix(Int32(c), 2)
+        PanelMatrixClick(0, Int32(c))
+        PanelReload()
+        check(PanelMatrixCell(0, Int32(c)) & Int32(PANEL_CELL_ROUTED) == 0, "unrouted")
+        check(PanelMatrixResetCell(0, Int32(c)) == 0, "a right-click on the empty cell changes nothing")
+        PanelMatrixClick(0, Int32(c))                  // routed again: its column's mix is still Mix2
+        PanelReload()
+        check(PanelMatrixCellMix(0, Int32(c)) == 2, "the empty cell's column kept Mix2")
+        PanelMatrixSetCellMix(Int32(c), 0)
+        PanelMatrixClick(0, Int32(c))
+        PanelReload()
+    } else {
+        check(false, "\(name) has a column")
+    }
+
+    // A Vaux to this Mac's own Netplay (127.0.0.1 - it always serves this
+    // computer), both ways: the agent starts with a route and streams, its
+    // input opens on the Netplay and closes with it (audit 3 N2's normal
+    // path); it stops when unrouted; a rename (copy + delete, audit 3 S1)
+    // keeps it and its routes; deleted, it is gone (V1's normal path: an
+    // agent that stopped gives its name back). Skipped without a Netplay.
+    do {
+        let vx = "SelfTestVaux", vx2 = "SelfTestVaux2"
+        let npLog = NSHomeDirectory() + "/Library/Logs/emusbk Netplay/netplay.log"
+        // The Vaux section's lines for `n`: its row, then its numbers.
+        func vauxLines(_ n: String) -> [String] {
+            let lines = cString(32768) { PanelStatusText($0, $1) }.split(separator: "\n").map(String.init)
+            guard let v = lines.firstIndex(of: "Vaux"),
+                  let i = lines[v...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix(n + " ") })
+            else { return [] }
+            return [lines[i]] + lines[(i + 1)...].prefix { $0.hasPrefix("        ") }
+        }
+        func vauxLine(_ n: String) -> String { vauxLines(n).first ?? "" }
+        let npAlive = !(NSWorkspace.shared.runningApplications.filter { $0.executableURL?.lastPathComponent == "emusbk-netplayd" }.isEmpty)
+        if !npAlive {
+            print("  --    no Netplay running here: the Vaux round trip is skipped")
+        } else {
+            let logBefore = (try? String(contentsOfFile: npLog, encoding: .utf8))?.count ?? 0
+            check(PanelNetSaveFields("", vx, Int32(PANEL_VAUX_NETWORK), "127.0.0.1", 47000, "", "", 0,
+                                 "emusbk~virtual~Vaudio3", "Vaudio3") == 0,
+                  "a Vaux to this Mac's Netplay saved")
+            PanelReload()
+            // Its input to a connected box: hubd opens a Vaux's input only for a
+            // LIVE consumer - a box, or a virtual an app records from
+            // (HubVauxRowListened) - and not back to the Mixer (Mixer -> Vaux ->
+            // Mixer is a loop the Router refuses). It plays the Netplay's
+            // Vaudio3's input on the box - named, not the Netplay's default
+            // input, which can be that same box: then the Netplay records the
+            // box the hub plays into, rule A pauses the route, the input is
+            // not wanted, the box is let go, and round again every 3 s
+            // (2026-12-10: once the Netplay's open of it took 3 min).
+            // Without a box: a virtual, the input checks skipped.
+            let box: String? = (0..<Int(PanelDevCount())).lazy.compactMap { i -> String? in
+                var d = PanelDev()
+                return PanelDevGet(Int32(i), &d) != 0 && d.present != 0 ? tupleString(d.label) : nil
+            }.first { colIndex($0) != nil }
+            if let c = colIndex(vx), let r = rowIndex(vx), let vc = colIndex(box ?? "Vaudio2") {
+                // The output first, playing a while; then the input. The
+                // input's open must not run the output dry: the agent once
+                // waited for the Netplay's device open with nothing sent.
+                func underruns() -> Int? {
+                    for l in vauxLines(vx) {
+                        guard let u = l.range(of: " underruns") else { continue }
+                        let digits = l[..<u.lowerBound].reversed().prefix { $0.isNumber }
+                        return Int(String(digits.reversed()))
+                    }
+                    return nil
+                }
+                PanelMatrixClick(0, Int32(c))             // Mixer -> the Vaux: its output
+                PanelReload()
+                check(waitFor(20) { PanelHubTick() != 0 && vauxLine(vx).hasSuffix("playing") },
+                      "it streams (\(vauxLine(vx).trimmingCharacters(in: .whitespaces)))")
+                _ = waitFor(3) { _ = PanelHubTick(); return false }
+                let before = underruns()
+                PanelMatrixClick(Int32(r), Int32(vc))     // the Vaux -> the box: its input
+                PanelReload()
+                check(PanelMatrixCell(0, Int32(c)) & Int32(PANEL_CELL_ROUTED) != 0 &&
+                      PanelMatrixCell(Int32(r), Int32(vc)) & Int32(PANEL_CELL_ROUTED) != 0, "routed both ways")
+                if box != nil {
+                    let plays = waitFor(15) { PanelHubTick() != 0 && vauxLines(vx).contains { $0.contains(" in  ") && $0.contains("Hz playing,") } }
+                    check(plays, "its input plays, into \(box!)")
+                    if !plays { vauxLines(vx).forEach { print("        | " + $0) } }
+                    _ = waitFor(2) { _ = PanelHubTick(); return false }
+                    let after = underruns()
+                    check(before != nil && after == before,
+                          "the output did not run dry as the input opened (underruns \(before.map(String.init) ?? "?") -> \(after.map(String.init) ?? "?"))")
+                } else {
+                    print("  --    no box connected: its input is not checked")
+                }
+                PanelMatrixClick(0, Int32(c))
+                PanelMatrixClick(Int32(r), Int32(vc))
+                PanelReload()
+                check(waitFor(15) { PanelHubTick() != 0 && vauxLine(vx).hasSuffix("not routed") }, "unrouted, it stops")
+                PanelMatrixClick(0, Int32(c))             // routed again, for the rename to carry
+                PanelReload()
+            } else {
+                check(false, "\(vx) has a row and a column")
+            }
+            check(PanelNetSaveFields(vx, vx2, Int32(PANEL_VAUX_NETWORK), "127.0.0.1", 47000, "", "", 0,
+                                 "emusbk~virtual~Vaudio3", "Vaudio3") == 0,
+                  "renamed \(vx) -> \(vx2)")
+            PanelReload()
+            check(names().contains(vx2) && !names().contains(vx), "only the new name is listed")
+            var np = PanelNetCfg()
+            check(PanelNetGet(vx2, &np) != 0 && tupleString(np.host) == "127.0.0.1", "its settings moved with it")
+            if let c2 = colIndex(vx2) {
+                check(PanelMatrixCell(0, Int32(c2)) & Int32(PANEL_CELL_ROUTED) != 0, "and its route")
+                PanelMatrixClick(0, Int32(c2))
+                PanelReload()
+            }
+            PanelNetForget(vx2)
+            PanelReload()
+            check(!names().contains(vx2), "deleted")
+            // The Netplay's side (N2): an input opened and closed again.
+            let log = (try? String(contentsOfFile: npLog, encoding: .utf8)) ?? ""
+            let new = log.count >= logBefore ? String(log.dropFirst(logBefore)) : log
+            if box != nil {
+                check(new.contains("input open:") && new.contains("input stream closed"),
+                      "the Netplay opened its input and closed it")
+            }
+        }
+
+        // A listening Vaux (audit 3 L1's normal path): hubd opens its port,
+        // closes it when the last listening Vaux goes, and OPENS IT AGAIN for
+        // the next one - the reopen L1's stuck-thread rule must not block
+        // when nothing was stuck. Open = a TCP connect to it succeeds.
+        let lx = "SelfTestListen"
+        func listenPort() -> UInt16? {
+            let l = vauxLine(lx)
+            guard let r = l.range(of: "listening on port ") else { return nil }
+            return UInt16(l[r.upperBound...].prefix { $0.isNumber })
+        }
+        func tcpOpen(_ port: UInt16) -> Bool {
+            let fd = socket(AF_INET, SOCK_STREAM, 0)
+            if fd < 0 { return false }
+            defer { close(fd) }
+            var a = sockaddr_in()
+            a.sin_family = sa_family_t(AF_INET)
+            a.sin_port = port.bigEndian
+            a.sin_addr.s_addr = inet_addr("127.0.0.1")
+            return withUnsafePointer(to: &a) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+            } == 0
+        }
+        var port: UInt16 = 0
+        for round in 1...2 {
+            check(PanelNetSaveFields("", lx, Int32(PANEL_VAUX_LISTEN), "", 0, "", "", 0, "", "") == 0,
+                  round == 1 ? "a listening Vaux saved" : "...added again")
+            PanelReload()
+            check(waitFor(10) { PanelHubTick() != 0 && listenPort() != nil },
+                  "it listens (\(vauxLine(lx).trimmingCharacters(in: .whitespaces)))")
+            port = listenPort() ?? port
+            check(port != 0 && tcpOpen(port), "port \(port) takes a connection")
+            PanelNetForget(lx)
+            PanelReload()
+            check(waitFor(10) { PanelHubTick() != 0 && vauxLine(lx).isEmpty && (port == 0 || !tcpOpen(port)) },
+                  "deleted, port \(port) is closed")
+        }
+
+        // Exclusive (hog) mode, hubd holding it: a Vaux on this Mac's first
+        // output that is not one of ours, opened "(exclusive)" - hubd has
+        // the device alone while it plays, and lets it go when unrouted.
+        let local = NpAnswer.local()
+        let ex = local.outs.first { $0.item.name.hasSuffix(" (exclusive)") && !$0.item.id.contains("emusbk~") && !$0.item.id.contains("emu~") }
+        check(local.outs.contains { $0.item.name.hasSuffix(" (exclusive)") } &&
+              local.ins.contains { $0.item.name.hasSuffix(" (exclusive)") }, "this Mac's devices are listed exclusive too")
+        if let ex = ex {
+            let uid = String(ex.item.id.dropFirst(2))          // past "x|"
+            func hogOwner() -> pid_t {
+                var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyTranslateUIDToDevice,
+                                                   mScope: kAudioObjectPropertyScopeGlobal,
+                                                   mElement: kAudioObjectPropertyElementMain)
+                var cf: CFString = uid as CFString
+                var dev = AudioObjectID(0)
+                var sz = UInt32(MemoryLayout<AudioObjectID>.size)
+                _ = withUnsafeMutablePointer(to: &cf) {
+                    AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a,
+                                               UInt32(MemoryLayout<CFString>.size), $0, &sz, &dev)
+                }
+                a.mSelector = kAudioDevicePropertyHogMode
+                var p: pid_t = -1
+                sz = UInt32(MemoryLayout<pid_t>.size)
+                _ = AudioObjectGetPropertyData(dev, &a, 0, nil, &sz, &p)
+                return p
+            }
+            let hubd: pid_t = {
+                let t = Process(), out = Pipe()
+                t.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+                t.arguments = ["-x", "emusbk-hubd"]
+                t.standardOutput = out
+                try? t.run(); t.waitUntilExit()
+                let s = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+                return pid_t(s.split(separator: "\n").first.flatMap { Int32($0) } ?? -2)
+            }()
+            let lv = "SelfTestExcl"
+            check(PanelNetSaveFields("", lv, Int32(PANEL_VAUX_LOCAL), "", 0, ex.item.id, ex.item.name, 0, "", "") == 0,
+                  "a Vaux on \(ex.item.name) saved")
+            PanelReload()
+            if let c = colIndex(lv) {
+                PanelMatrixClick(0, Int32(c))
+                PanelReload()
+                check(waitFor(10) { PanelHubTick() != 0 && hogOwner() == hubd }, "routed: hubd has the device alone")
+                if hogOwner() != hubd { vauxLines(lv).forEach { print("        | " + $0) } }
+                PanelMatrixClick(0, Int32(c))
+                PanelReload()
+                check(waitFor(10) { PanelHubTick() != 0 && hogOwner() == -1 }, "unrouted: it is let go")
+            } else {
+                check(false, "\(lv) has a column")
+            }
+            PanelNetForget(lv)
+            PanelReload()
+        } else {
+            print("  --    no exclusive output of this Mac's own: hubd's hold is not checked")
+        }
+
+        // An INPUT of this Mac in hubd: macOS guards every input behind the
+        // microphone permission, and hubd, a daemon, has no dialog to ask
+        // with - the open must come back (opened, or refused), never wait.
+        let li = "SelfTestLocalIn"
+        if let tb = (0..<Int(PanelDevCount())).lazy.compactMap({ i -> String? in
+            var d = PanelDev()
+            return PanelDevGet(Int32(i), &d) != 0 && d.present != 0 ? tupleString(d.label) : nil
+        }).first(where: { colIndex($0) != nil }) {
+            check(PanelNetSaveFields("", li, Int32(PANEL_VAUX_LOCAL), "", 0, "", "", 0,
+                                     "emusbk~virtual~Vaudio2", "Vaudio2") == 0, "a Vaux on Vaudio2's input saved")
+            PanelReload()
+            if let r = rowIndex(li), let vc = colIndex(tb) {
+                PanelMatrixClick(Int32(r), Int32(vc))
+                PanelReload()
+                let t0 = Date()
+                let plays = waitFor(15) { PanelHubTick() != 0 && vauxLines(li).contains { $0.contains(" in  ") && $0.contains("Hz playing,") } }
+                check(plays, "hubd opens it, into \(tb) (\(String(format: "%.1f", Date().timeIntervalSince(t0))) s)")
+                if !plays { vauxLines(li).forEach { print("        | " + $0) } }
+                PanelMatrixClick(Int32(r), Int32(vc))
+                PanelReload()
+            } else {
+                check(false, "\(li) has a row")
+            }
+            PanelNetForget(li)
+            PanelReload()
+            check(waitFor(10) { PanelHubTick() != 0 && vauxLine(li).isEmpty }, "deleted")
+        }
+    }
 
     let rate = Int(PanelBusRate())
     let other = rate == 96000 ? 48000 : 96000
@@ -461,21 +719,24 @@ func PanelSelfTest() -> Bool {
     check(Int(PanelBusRate()) == rate, "bus rate back to \(rate) Hz")
 
     // The Devices page: Apply with the settings as they are (nothing moves),
-    // then Restart - the box comes back on what it had.
-    if PanelDevCount() > 0 {
+    // then Restart - the box comes back on what it had. The first CONNECTED
+    // box: a restart of one that is not there fails, rightly.
+    if let i = (0..<PanelDevCount()).first(where: { var x = PanelDev(); return PanelDevGet($0, &x) != 0 && x.present != 0 }) {
         var d = PanelDev()
-        _ = PanelDevGet(0, &d)
-        check(PanelDevApply(0, &d) != 0, "apply \(tupleString(d.name))'s settings unchanged")
+        _ = PanelDevGet(i, &d)
+        check(PanelDevApply(i, &d) != 0, "apply \(tupleString(d.name))'s settings unchanged")
         _ = PanelHubTick()
         var after = PanelDev()
-        _ = PanelDevGet(0, &after)
+        _ = PanelDevGet(i, &after)
         check(after.rate == d.rate && after.buffer == d.buffer && after.urbs == d.urbs
               && after.request_ms == d.request_ms && after.settings_stale == 0, "nothing changed, nothing stale")
         if after.running != 0 && after.idle == 0 {
-            check(PanelDevRestart(0) == 0, "restart \(tupleString(d.name))")
+            check(PanelDevRestart(i) == 0, "restart \(tupleString(d.name))")
         } else {
-            check(PanelDevRestart(0) == 0, "restart \(tupleString(d.name)) (idle: its settings reloaded)")
+            check(PanelDevRestart(i) == 0, "restart \(tupleString(d.name)) (idle: its settings reloaded)")
         }
+    } else {
+        print("  --    no box connected: Apply and Restart are not checked")
     }
 
     // The Mixer page: a strip's fader and the master, through the block and

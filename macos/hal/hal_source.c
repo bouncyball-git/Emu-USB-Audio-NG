@@ -9,6 +9,7 @@
 #include "../../engine/emusbk_os.h"
 
 #include <os/log.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -33,6 +34,14 @@ static const char*      g_kind = "none";
 
 // ---- xpc ---------------------------------------------------------------------
 
+// g_conn is WRITTEN on g_q only (Connect, and the invalid-connection handler
+// that releases it), under g_conn_m. A caller on another thread - StartIO's
+// HalSourceWake, SetPropertyData's HalSourceSetRate, Initialize's first
+// hello - takes its own reference under the same lock (ConnRetain), so the
+// handler cannot release the connection under its send (audit 3 H2). Not a
+// dispatch_sync onto g_q: SetPropertyData holds g_lock, which Poll on g_q
+// takes.
+static pthread_mutex_t  g_conn_m = PTHREAD_MUTEX_INITIALIZER;
 static xpc_connection_t g_conn;
 static int              g_xpc_ok;            // hubd answered a hello
 static HalSourceBox     g_xpc_boxes[MAX_BOXES];
@@ -40,6 +49,16 @@ static int              g_xpc_n;
 static int              g_hello_pending;
 
 static void Hello(void);
+
+// A reference to the connection for a caller off g_q, or NULL (none, or
+// `need_ok` and hubd has not answered a hello). xpc_release it after the send.
+static xpc_connection_t ConnRetain(int need_ok) {
+    xpc_connection_t c = NULL;
+    pthread_mutex_lock(&g_conn_m);
+    if (g_conn && (!need_ok || g_xpc_ok)) c = (xpc_connection_t)xpc_retain(g_conn);
+    pthread_mutex_unlock(&g_conn_m);
+    return c;
+}
 
 static void OnHelloReply(xpc_object_t reply) {
     g_hello_pending = 0;
@@ -78,10 +97,14 @@ static void OnHelloReply(xpc_object_t reply) {
 }
 
 static void Connect(void) {
+    xpc_connection_t c;
     if (g_conn) return;
-    g_conn = xpc_connection_create_mach_service(SERVICE, g_q, 0);
-    if (!g_conn) return;
-    xpc_connection_set_event_handler(g_conn, ^(xpc_object_t ev) {
+    c = xpc_connection_create_mach_service(SERVICE, g_q, 0);
+    if (!c) return;
+    pthread_mutex_lock(&g_conn_m);
+    g_conn = c;
+    pthread_mutex_unlock(&g_conn_m);
+    xpc_connection_set_event_handler(c, ^(xpc_object_t ev) {
         if (xpc_get_type(ev) == XPC_TYPE_DICTIONARY) {
             const char* e = xpc_dictionary_get_string(ev, "event");
             if (e && strcmp(e, "changed") == 0) Hello();
@@ -92,14 +115,19 @@ static void Connect(void) {
             g_xpc_ok = 0;
             Hello();
         } else if (ev == XPC_ERROR_CONNECTION_INVALID) {
+            xpc_connection_t old;
             g_xpc_ok = 0;
             g_xpc_n  = 0;
-            xpc_release(g_conn);
+            pthread_mutex_lock(&g_conn_m);
+            old = g_conn;
             g_conn = NULL;
+            pthread_mutex_unlock(&g_conn_m);
+            // A caller's own reference (ConnRetain) keeps it alive past this.
+            if (old) xpc_release(old);
             if (g_changed) g_changed();
         }
     });
-    xpc_connection_resume(g_conn);
+    xpc_connection_resume(c);
 }
 
 static void Hello(void) {
@@ -122,8 +150,12 @@ static EmuHalRegion* XpcMap(uint32_t hash, uint64_t created) {
     dispatch_semaphore_t done;
     xpc_object_t m;
     void* p;
-    if (!g_conn || !g_xpc_ok) return NULL;
+    if (!g_conn || !g_xpc_ok) return NULL;      // on g_q: g_conn is not written under us
     done = dispatch_semaphore_create(0);
+    if (!done) return NULL;
+    // The reply block holds its own reference to `done` (audit 3 H3): the
+    // waiter releases its one whether the wait succeeded or timed out.
+    dispatch_retain(done);
     m = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_string(m, "op", "map");
     xpc_dictionary_set_uint64(m, "hash", hash);
@@ -136,13 +168,16 @@ static EmuHalRegion* XpcMap(uint32_t hash, uint64_t created) {
             got_created = xpc_dictionary_get_uint64(reply, "created");
         }
         dispatch_semaphore_signal(done);
+        dispatch_release(done);
     });
     xpc_release(m);
     if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, CALL_TIMEOUT_S * NSEC_PER_SEC)) != 0) {
+        dispatch_release(done);
         os_log_error(Log(), "box hw_%08x: map timed out", hash);
         // The reply may still come and set fd: it is leaked then (rare).
         return NULL;
     }
+    dispatch_release(done);
     if (fd < 0 || size < sizeof(EmuHalRegion)) {
         if (fd >= 0) close(fd);
         os_log_error(Log(), "box hw_%08x: hubd handed no region", hash);
@@ -230,17 +265,28 @@ void HalSourceStart(dispatch_queue_t q, void (*changed)(void)) {
     g_mode = (m && strcmp(m, "xpc") == 0) ? 1 : (m && strcmp(m, "directory") == 0) ? 2 : 0;
     if (g_mode == 2) return;
     dispatch_sync_f(q, NULL, FirstHello);
-    if (g_conn) {
+    {
+        // Off g_q: the connection's own reference - with no service
+        // registered, the invalid-connection handler may already be
+        // releasing it on g_q (audit 3 H2).
+        xpc_connection_t c = ConnRetain(0);
         __block xpc_object_t got = NULL;
-        dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        xpc_object_t msg = xpc_dictionary_create(NULL, NULL, 0);
+        dispatch_semaphore_t done;
+        xpc_object_t msg;
+        if (!c) return;
+        done = dispatch_semaphore_create(0);
+        if (!done) { xpc_release(c); return; }
+        dispatch_retain(done);                  // the reply block's reference (audit 3 H3)
+        msg = xpc_dictionary_create(NULL, NULL, 0);
         xpc_dictionary_set_string(msg, "op", "hello");
-        xpc_connection_send_message_with_reply(g_conn, msg, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
+        xpc_connection_send_message_with_reply(c, msg, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
                                                ^(xpc_object_t reply) {
             got = xpc_retain(reply);
             dispatch_semaphore_signal(done);
+            dispatch_release(done);
         });
         xpc_release(msg);
+        xpc_release(c);
         if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, FIRST_HELLO_MS * NSEC_PER_MSEC)) == 0) {
             dispatch_sync(q, ^{ OnHelloReply(got); });
             xpc_release(got);
@@ -248,6 +294,7 @@ void HalSourceStart(dispatch_queue_t q, void (*changed)(void)) {
             // hubd is not answering (yet): the list comes when it does.
             dispatch_async(q, ^{ Hello(); });
         }
+        dispatch_release(done);
     }
 }
 
@@ -280,34 +327,46 @@ int HalSourceWake(uint32_t hash) {
     __block int64_t st = -1;
     dispatch_semaphore_t done;
     xpc_object_t m;
-    if (!g_conn || !g_xpc_ok) return -1;
+    long waited;
+    // StartIO's thread, not g_q: its own reference (audit 3 H2).
+    xpc_connection_t c = ConnRetain(1);
+    if (!c) return -1;
     done = dispatch_semaphore_create(0);
+    if (!done) { xpc_release(c); return -1; }
+    dispatch_retain(done);                      // the reply block's reference (audit 3 H3)
     m = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_string(m, "op", "start");
     xpc_dictionary_set_uint64(m, "hash", hash);
-    xpc_connection_send_message_with_reply(g_conn, m, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
+    xpc_connection_send_message_with_reply(c, m, dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
                                            ^(xpc_object_t reply) {
         if (xpc_get_type(reply) == XPC_TYPE_DICTIONARY) st = xpc_dictionary_get_int64(reply, "status");
         dispatch_semaphore_signal(done);
+        dispatch_release(done);
     });
     xpc_release(m);
+    xpc_release(c);
     // hubd answers within its own 3 s; this bound only guards a hubd that hangs.
-    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC)) != 0) return -2;
+    waited = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC));
+    dispatch_release(done);
+    if (waited != 0) return -2;
     return (int)st;
 }
 
 int HalSourceSetRate(uint32_t hash, int rate) {
     xpc_object_t m;
-    if (!g_conn || !g_xpc_ok) return 0;
+    // SetPropertyData's thread, under g_lock: its own reference (audit 3 H2).
+    xpc_connection_t c = ConnRetain(1);
+    if (!c) return 0;
     m = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_string(m, "op", "set_rate");
     xpc_dictionary_set_uint64(m, "hash", hash);
     xpc_dictionary_set_int64(m, "rate", rate);
-    xpc_connection_send_message_with_reply(g_conn, m, g_q, ^(xpc_object_t reply) {
+    xpc_connection_send_message_with_reply(c, m, g_q, ^(xpc_object_t reply) {
         const int64_t st = xpc_get_type(reply) == XPC_TYPE_DICTIONARY ? xpc_dictionary_get_int64(reply, "status") : -1;
         os_log(Log(), "box hw_%08x: %d Hz asked of hubd -> %lld", hash, rate, (long long)st);
     });
     xpc_release(m);
+    xpc_release(c);
     return 1;
 }
 

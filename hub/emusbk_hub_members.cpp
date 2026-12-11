@@ -880,7 +880,7 @@ void HubPumpRefreshMembers(HubPump* p) {
     // if I change the rate" symptom.
     //
     // Note `ring` vs `label`: the same string for a virtual, different
-    // for hardware ("hw_0f14a507" vs "0204 USB in"). Presence is matched
+    // for hardware ("hw_1a2b3c4d" vs "0204 USB in"). Presence is matched
     // on the LABEL, since that is what HubMixSrc::name holds; the
     // mapping is opened by the RING.
     HubMemberRef want[HUB_MAX_MEMBERS];

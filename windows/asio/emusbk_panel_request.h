@@ -75,7 +75,7 @@ static __inline const wchar_t* EmusbkPanelRequestSwitch(unsigned long kind) {
 
 typedef struct EmusbkPanelOpenRequest {
     unsigned long size;            // sizeof(EmusbkPanelOpenRequest)
-    unsigned long kind;            // EMUSBK_PANEL_OPEN_BOX / _AGG
+    unsigned long kind;            // EMUSBK_PANEL_OPEN_BOX / _AGG / _ROUTER / _ENDPOINT
     unsigned long requester_pid;   // the asking process (a DAW), 0 if none
     unsigned long reserved;
     wchar_t       id[128];         // terminated

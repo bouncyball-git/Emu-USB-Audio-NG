@@ -159,19 +159,8 @@ int  PanelNetPlayerAt(const PanelNetPlayers* ps, int i, char* ip, int ipcap, int
 // 1 = `text` holds one to show now.
 int  PanelNetOutageTake(char* text, int cap);
 
-// ---- the Status page --------------------------------------------------
-typedef struct {
-    char name[80];
-    char state[64];
-    int  rate;
-    unsigned packets, remote_lost, remote_underruns;
-    int  remote_ppm;
-    int  in_on;
-    unsigned in_packets, in_lost, in_underruns;
-    int  in_ppm;
-} PanelNetStatus;
-int  PanelNetStatusCount(void);
-int  PanelNetStatusRow(int i, PanelNetStatus* out);
+// The Status page's Vaux rows are PanelStatusText's (panel_core.c), the
+// Windows pane's section ported whole - not a helper here (audit 3 MAC1).
 
 #ifdef __cplusplus
 }

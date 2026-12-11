@@ -444,37 +444,6 @@ int PanelNetOutageTake(char* text, int cap) {
     return said;
 }
 
-// ---- the Status page's rows -------------------------------------------
-
-int PanelNetStatusCount(void) {
-    EmuModel* m = PanelModel();
-    return m->hub_valid ? (m->hub.n_net_info < EMUSBK_MAX_VAUX ? m->hub.n_net_info : EMUSBK_MAX_VAUX) : 0;
-}
-
-int PanelNetStatusRow(int i, PanelNetStatus* out) {
-    EmuModel* m = PanelModel();
-    const EmusbkHubVauxInfo* r;
-    const EmusbkHubVauxIn* q;
-    const size_t pl = wcslen(EMUSBK_NET_COL_PREFIX_W);
-    if (!out || i < 0 || i >= PanelNetStatusCount()) return 0;
-    r = &m->hub.net_info[i];
-    q = &m->hub.net_in[i];
-    memset(out, 0, sizeof(*out));
-    U8(_wcsnicmp(r->col, EMUSBK_NET_COL_PREFIX_W, pl) == 0 ? r->col + pl : r->col, out->name, sizeof(out->name));
-    U8(EmuStatusNetState(r), out->state, sizeof(out->state));
-    out->rate             = r->rate;
-    out->packets          = r->packets;
-    out->remote_lost      = r->remote_lost;
-    out->remote_underruns = r->remote_underruns;
-    out->remote_ppm       = r->remote_ppm;
-    out->in_on            = q->on;
-    out->in_packets       = q->packets;
-    out->in_lost          = q->lost;
-    out->in_underruns     = q->underruns;
-    out->in_ppm           = q->servo_ppm;
-    return 1;
-}
-
 // ---- the hub's listening (item 8): one port, one allowed list ------------
 
 void PanelNetListenGet(PanelNetListen* out) {

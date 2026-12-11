@@ -193,7 +193,7 @@ static void PresetWriteMaster(int m, int gain, int pan, int mute, int mono,
 // value may itself contain the separator - `Members` is a comma-joined
 // list - so filtering the joined string drops the first token of such a
 // value and leaves the rest behind as orphan fragments. Measured: an
-// aggregate's settings line came out as `hw_2ad1912d,hw_1baddd2d`, the
+// aggregate's settings line came out as `hw_1a2b3c4d,hw_5e6f7a8b`, the
 // tail of a membership list masquerading as settings.
 //
 // The same fact bounds what this format can carry: a REG_SZ whose value

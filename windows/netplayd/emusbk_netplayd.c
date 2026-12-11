@@ -783,6 +783,11 @@ static void StreamCloseOut(void) {
     NpLog("output stream closed");
 }
 
+// A capture thread that did not stop (audit 3 N2): it still writes the
+// packet state in g_s (in_acc, in_acc_n, in_fpp, in_pkt), so no input may
+// open over it until the Netplay restarts. The session thread's own.
+static int g_in_stuck;
+
 // The IN stream's end. The capture thread is the only one that touches
 // its packet state, so it is stopped before anything is freed.
 static void StreamCloseIn(void) {
@@ -792,7 +797,12 @@ static void StreamCloseIn(void) {
     g_s.in = NULL;
     LeaveCriticalSection(&g_s.lock);
     if (!in) return;
-    if (!DevInClose(in)) return;            // its thread still writes the packet state: leak it
+    if (!DevInClose(in)) {                  // its thread still writes the packet state: leak it
+        g_in_stuck = 1;
+        NpLog("input stream: its capture thread did not stop - no input opens until the "
+              "Netplay restarts");
+        return;
+    }
     free(g_s.in_acc);
     free(g_s.in_pkt);
     g_s.in_acc = NULL;
@@ -929,6 +939,14 @@ static void OpenIn(const EmuNetOpen* m, EmuNetOpenAck* a) {
     const char* why = FormatRefused(m, 0);
     memset(&op, 0, sizeof(op));
     StreamCloseIn();
+    // Not over a capture thread that is still running (g_in_stuck): the
+    // packet state below is the one it writes.
+    if (g_in_stuck) {
+        a->result = EMUNET_E_DEVICE;
+        EmuNetStrCopy(a->message, (int)sizeof(a->message),
+                      "the last input did not stop - restart the Netplay");
+        return;
+    }
     if (why) {
         a->result = EMUNET_E_FORMAT;
         EmuNetStrCopy(a->message, (int)sizeof(a->message), why);

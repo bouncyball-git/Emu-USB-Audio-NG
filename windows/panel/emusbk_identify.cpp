@@ -9,8 +9,9 @@
 // oh-four-oh-four U.S.B. 2" (the number every list and every DAW uses for it,
 // engine/emusbk_devname.h) - out of its outputs 1/2, in an English voice.
 //
-// Runs in the hub service's process (the panel never runs audio), on a
-// worker thread of its own, like the latency calibration:
+// Runs in the hub service's process, on a worker thread of its own (the
+// panel runs no hub audio; only the latency measurement streams there, as
+// an ASIO host):
 //
 //   1. Windows' own speech synthesis (SAPI) renders the name into memory,
 //      mono at 48 kHz, normalised to -10.5 dBFS peak - with an English

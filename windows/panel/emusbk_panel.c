@@ -958,10 +958,11 @@ int APIENTRY wWinMain(HINSTANCE hInst, HINSTANCE hPrev,
         return 0;
     }
 
-    // Before anything that starts a thread or asks for a timer - the hub
-    // starts in WM_INITDIALOG below. The panel hosts audio (the bridge
-    // agents, and the hub when no emusbk_hubd.exe does), so it opts out
-    // of power throttling. See emusbk_process_qos.c.
+    // Before anything that starts a thread or asks for a timer. The panel
+    // hosts no hub and no bridge agent since the suite's split by job, but
+    // the latency measurement streams in this process (an ASIO host of the
+    // box's own entry, emusbk_latcal.cpp), so it still opts out of power
+    // throttling. See emusbk_process_qos.c.
     EmuOptOutOfPowerThrottling();
 
     // COM, for the UI thread: the bridge session probe (CoCreateInstance
@@ -980,7 +981,7 @@ int APIENTRY wWinMain(HINSTANCE hInst, HINSTANCE hPrev,
     // not a parameter of it.
     g_panel_st = &st;
     // --tray (written by the autostart Run entry, usable manually too):
-    // come up hidden with just the tray icon; the hub starts either way.
+    // come up hidden with just the tray icon.
     st.start_hidden = cmdLine && wcsstr(cmdLine, L"--tray") != NULL;
     // Started to open one page: the page is what the user asked for, so the
     // panel itself stays in the tray.

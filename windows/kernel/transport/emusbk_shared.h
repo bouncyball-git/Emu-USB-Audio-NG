@@ -30,13 +30,6 @@
 #ifndef __EMUSBK_SHARED_H_
 #define __EMUSBK_SHARED_H_
 
-// Same compile-time-assert macro libusbK used.
-#if defined(_MSC_VER) && _MSC_VER >= 1600
-#define USBK_C_ASSERT(name,x) typedef char C_ASSERT_ ## name ## _COUNTER_ [(x) ? 1 : -1];
-#else
-#define USBK_C_ASSERT(name,x) C_ASSERT(x)
-#endif
-
 #ifndef __USB_H__
 
 //! Values used in the bmAttributes field of a USB_ENDPOINT_DESCRIPTOR.

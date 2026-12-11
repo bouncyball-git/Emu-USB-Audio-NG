@@ -11,7 +11,7 @@
 // so they are in the shared static library every binary links
 // (docs/hub-move-plan.md, step 1) - moved unchanged from
 // emusbk_aggregate.cpp (2026-10-31). Declared in hub/emusbk_aggregate_cfg.h;
-// Linux and the Mac link a stub (macos/os/emusbk_aggregate_cfg_stub.c).
+// Linux and the Mac link the POSIX copy (macos/os/emusbk_aggregate_cfg_posix.c).
 
 #include <windows.h>
 

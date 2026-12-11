@@ -21,9 +21,10 @@
 // bus to its stored rate only once the absence has held too.
 //
 // Keyed by the device hash; a slot not asked about for a while is reused.
-// Supervisor thread only. Windows only, as the reading is (the box status
-// block's External rate); elsewhere HubSteadyExternalHz has nothing to hold.
-#ifdef _WIN32
+// Supervisor thread only. Windows and the Mac, as the reading is (the box
+// status block's External rate, published where the hub runs the box
+// controls); on Linux HubSteadyExternalHz has nothing to hold.
+#if defined(_WIN32) || defined(__APPLE__)
 static const unsigned long long kExtSteadyMs = 750;
 static struct {
     unsigned int       dev_hash;
@@ -35,7 +36,7 @@ static struct {
 #endif
 
 static int HubSteadyExternalHz(unsigned int dev_hash) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     const unsigned long long now = EmuTickMs();
     int slot = -1, oldest = 0;
     for (int i = 0; i < EMUSBK_MAX_DEVICES; i++) {
@@ -62,7 +63,7 @@ static int HubSteadyExternalHz(unsigned int dev_hash) {
     return g_ext_steady[slot].steady_hz;
 #else
     (void)dev_hash;
-    return 0;   // the box status block is Windows only
+    return 0;   // Linux: no box status block (linux/hubd runs its own box controls)
 #endif
 }
 

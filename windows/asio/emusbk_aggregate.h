@@ -80,7 +80,6 @@ public:
 
 private:
     LONG    m_refCount;
-    int     m_slot_idx;
     wchar_t m_name_w[80];
     char    m_name_a[80];
     bool    m_initialized;

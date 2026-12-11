@@ -40,8 +40,6 @@
 // CONFIG contract only - the endpoint class is Windows/ASIO.
 #include "emusbk_aggregate_cfg.h"
 
-#include <math.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,7 +52,7 @@
 
 // HKLM VirtualSlots\<slot>\Name and \Kind. The name reader is in
 // emusbk_hub_shared.cpp; the kind reader and the slot count are the
-// platform's (windows/shared/emusbk_slots.cpp, linux/hubd/hub_host.cpp).
+// platform's (windows/shared/emusbk_slots.cpp, hub/emusbk_hub_host_posix.cpp).
 int ReadVirtualSlotName(int slot, wchar_t* out, size_t out_chars);
 int ReadVirtualSlotKind(int slot);   // EMU_SLOT_VIRTUAL / EMU_SLOT_BRIDGE
 
@@ -967,15 +965,16 @@ void HubStatusBlockPublish(void);
 void HubStatusBlockClose(void);
 // emusbk_hub_boxctl.cpp - the boxes' vendor controls and the 0404's S/PDIF
 // input, for every connected box, on their own thread (Start/Stop from the
-// hub's). Windows only, and the calls are guarded: linux/hubd applies its own.
+// hub's). Windows and the Mac, and the calls are guarded: linux/hubd applies
+// its own.
 void HubBoxCtlStart(void);
 void HubBoxCtlStop(void);
 // emusbk_hub_vaux.cpp - the Vauxes' agents (docs/vaux-plan.md), one
 // thread each, every network call on it: both directions of one session to
 // the Player. Manage: supervisor, once per pass, after the pump - starts,
 // rebuilds and stops agents to match the routes that touch each Vaux,
-// its settings and its sources' rates. Windows only for now; the calls are
-// guarded.
+// its settings and its sources' rates. Windows and the Mac for now (Linux
+// when its build links net/); the calls are guarded.
 void HubManageVaux(void);
 void HubVauxDestroyAll(void);
 // The agents' rows (EmusbkHubStatus.net_info / net_in), on the supervisor's

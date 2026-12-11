@@ -17,6 +17,25 @@
 // brings it to the stream's when the two differ; a mono device feeds both
 // channels, a wider one its first two.
 //
+// EXCLUSIVE (Windows' exclusive mode, docs/vaux-plan.md step 1): each
+// device is listed twice, the exclusive id being the shared one behind
+// NP_EXCL_PREFIX, as Windows' are. Opened exclusive, the device is this
+// process's alone (Core Audio's hog mode; others are silent meanwhile and
+// the system default moves off it) and runs at the STREAM's rate, so
+// nothing converts it; a rate it does not take is refused. When the last
+// exclusive stream of this process on it closes, its rate goes back to
+// what it was and the hog is released.
+//
+// THE MICROPHONE: macOS guards every input device (ours too) behind the
+// microphone permission, asked of the user once per program identity -
+// again after every ad-hoc-signed build. An input unit opened before the
+// answer WAITS in Core Audio until it comes (2026-12-10: the Netplay 27
+// minutes, its session answering no one; hubd, a daemon with no dialog to
+// show, for good - its agent leaked). So NpCaCaptureOpen asks where the
+// permission stands first, which does not wait, and refuses at once
+// unless it is granted; the hub asks again in a few seconds. Windows
+// needs none of this: a capture without access fails there at once.
+//
 // A device that goes (unplugged, its driver gone) is seen through its
 // IsAlive property; the session asks NpCaFailed / NpCaCaptureFailed.
 //
@@ -29,13 +48,25 @@
 #include <CoreAudio/CoreAudio.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach/mach_time.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "emusbk_netplayd.h"
 
 #define NP_MAX_FRAMES 8192          // the largest block either callback handles
+
+// An exclusive id = this + the device's UID (Windows' prefix; a UID that
+// begins with it is not expected).
+#define NP_EXCL_PREFIX   "x|"
+
+// The rates an exclusive entry is offered at, in the order LIST gives
+// them (Windows' kRates).
+static const UInt32 kRates[] = { 32000, 44100, 48000, 88200, 96000, 176400, 192000, 384000 };
 
 // ---- properties ---------------------------------------------------------
 
@@ -130,6 +161,61 @@ static Float64 NominalRate(AudioObjectID d) {
     return r;
 }
 
+// Does the device run at `rate` (one of its nominal rates or ranges)?
+static int TakesRate(AudioObjectID d, UInt32 rate) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyAvailableNominalSampleRates,
+                                        kAudioObjectPropertyScopeGlobal);
+    UInt32 sz = 0, i, n;
+    AudioValueRange* r;
+    int ok = 0;
+    if (AudioObjectGetPropertyDataSize(d, &a, 0, NULL, &sz) != noErr || sz < sizeof(AudioValueRange))
+        return 0;
+    r = (AudioValueRange*)malloc(sz);
+    if (!r) return 0;
+    if (AudioObjectGetPropertyData(d, &a, 0, NULL, &sz, r) == noErr) {
+        n = sz / (UInt32)sizeof(AudioValueRange);
+        for (i = 0; i < n && !ok; i++)
+            ok = r[i].mMinimum <= (Float64)rate + 0.5 && (Float64)rate - 0.5 <= r[i].mMaximum;
+    }
+    free(r);
+    return ok;
+}
+
+// Can this process have the device alone (hog mode settable)?
+static int CanHog(AudioObjectID d) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyHogMode, kAudioObjectPropertyScopeGlobal);
+    Boolean settable = false;
+    return AudioObjectHasProperty(d, &a) &&
+           AudioObjectIsPropertySettable(d, &a, &settable) == noErr && settable;
+}
+
+// The format the device itself carries in that direction (its first
+// stream's physical format), as EMUNET_FMT_*; 0 = unknown.
+static unsigned PhysicalFormat(AudioObjectID d, int input) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyStreams,
+                                        input ? kAudioObjectPropertyScopeInput
+                                              : kAudioObjectPropertyScopeOutput);
+    AudioObjectPropertyAddress pf = Addr(kAudioStreamPropertyPhysicalFormat,
+                                         kAudioObjectPropertyScopeGlobal);
+    AudioStreamID st[8];
+    AudioStreamBasicDescription f;
+    UInt32 sz = sizeof(st);
+    if (AudioObjectGetPropertyData(d, &a, 0, NULL, &sz, st) != noErr || sz < sizeof(AudioStreamID))
+        return 0;
+    sz = sizeof(f);
+    if (AudioObjectGetPropertyData(st[0], &pf, 0, NULL, &sz, &f) != noErr ||
+        f.mFormatID != kAudioFormatLinearPCM)
+        return 0;
+    if (f.mFormatFlags & kAudioFormatFlagIsFloat) return f.mBitsPerChannel == 32 ? EMUNET_FMT_F32 : 0;
+    if (f.mBitsPerChannel == 16) return EMUNET_FMT_S16;
+    if (f.mBitsPerChannel == 24) {
+        const UInt32 per = f.mChannelsPerFrame ? f.mBytesPerFrame / f.mChannelsPerFrame : 0;
+        return per == 4 ? EMUNET_FMT_S24_32 : EMUNET_FMT_S24;
+    }
+    if (f.mBitsPerChannel == 32) return EMUNET_FMT_S32;
+    return 0;
+}
+
 #ifndef NP_LIST_ONLY
 static UInt32 BufferFrames(AudioObjectID d) {
     AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyBufferFrameSize,
@@ -187,6 +273,203 @@ static double TicksToNs(uint64_t t) {
     return (double)t * tb.numer / tb.denom;
 }
 
+// ---- the microphone permission ------------------------------------------------
+//
+// AVCaptureDevice's, through the Objective-C runtime (this file is C, and
+// built into hubd as well as the Netplay). AVAuthorizationStatus:
+// 0 not determined, 1 restricted, 2 denied, 3 authorized.
+extern const void* AVMediaTypeAudio;     // NSString* const (AVFoundation)
+
+static long MicStatus(void) {
+    Class c = objc_getClass("AVCaptureDevice");
+    if (!c) return 3;                    // no AVFoundation: nothing to ask
+    return ((long (*)(id, SEL, const void*))objc_msgSend)(
+        (id)c, sel_registerName("authorizationStatusForMediaType:"), AVMediaTypeAudio);
+}
+
+// GETTING ASKED. A program with a window asks for itself (the Netplay at
+// launch, AVFoundation's request); a daemon cannot that way. A REAL input
+// open makes macOS ask - and waits for the answer - so it is made on a
+// thread of its own that nothing waits on, ONCE per run: the caller has
+// been refused and asks again later, and opens when macOS says it may.
+// Measured 2026-12-10: an ad-hoc-signed hubd is a new program every build -
+// it read "denied" from the old one's entry and every Allow was forgotten
+// (asked again at each open). Signed with a fixed identity (macos/Makefile,
+// "emusbk local signing"; a Developer ID for release) the answer is kept -
+// and AVFoundation inside the daemon STILL reads "denied" (it is wrong
+// there; Core Audio's own check, the one an open waits on, is right). So
+// the probe is timed: back within a second, nothing was asked - the answer
+// is stored, and from then on inputs open (they cannot wait any more).
+// Slow, a dialog was shown: probed once more at once; slow again, the
+// answer is not kept (an ad-hoc build) and nothing more is asked this run.
+// Denied on purpose, an open goes ahead and reads silence: the two answers
+// cannot be told apart here.
+static volatile int g_mic_probed;
+static volatile int g_mic_settled;       // a probe came back without asking
+
+static void* MicProbeThread(void* arg) {
+    AudioObjectID dev = (AudioObjectID)(uintptr_t)arg;
+    UInt32 on = 1, off = 0;
+    int tries;
+    for (tries = 0; tries < 2; tries++) {
+        const uint64_t t0 = mach_absolute_time();
+        AudioUnit u = NewHalUnit();
+        if (!u) break;
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, &on, sizeof(on));
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &off, sizeof(off));
+        // This is where macOS asks the user, and waits for the answer.
+        AudioUnitSetProperty(u, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &dev, sizeof(dev));
+        DisposeUnit(u);
+        if (TicksToNs(mach_absolute_time() - t0) < 1e9) {
+            __atomic_store_n(&g_mic_settled, 1, __ATOMIC_RELEASE);
+            NpLog("microphone: settled, inputs open");
+            break;
+        }
+        NpLog("microphone: the Mac asked (%s)", tries ? "the answer is not kept - not asked again this run"
+                                                      : "asking once more, to see it was kept");
+    }
+    return NULL;
+}
+
+static void MicProbe(AudioObjectID dev) {
+    pthread_t th;
+    pthread_attr_t at;
+    int expected = 0;
+    if (dev == kAudioObjectUnknown) return;
+    if (!__atomic_compare_exchange_n(&g_mic_probed, &expected, 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE))
+        return;                          // once a run
+    pthread_attr_init(&at);
+    pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+    pthread_create(&th, &at, MicProbeThread, (void*)(uintptr_t)dev);
+    pthread_attr_destroy(&at);
+}
+
+// ---- exclusive: the hog, held per device ----------------------------------
+//
+// Setting kAudioDevicePropertyHogMode TOGGLES this process's hold, so the
+// hold is counted here: an output and an input of one device (or two Vaux
+// in hubd) share it, and the last to close gives it back - with the rate
+// the device ran at before.
+
+// The UID behind an id, and whether the id asks for exclusive mode.
+static const char* ParseId(const char* id, int* exclusive) {
+    const size_t n = strlen(NP_EXCL_PREFIX);
+    *exclusive = 0;
+    if (id && strncmp(id, NP_EXCL_PREFIX, n) == 0) {
+        *exclusive = 1;
+        return id + n;
+    }
+    return id;
+}
+
+typedef struct {
+    AudioObjectID dev;
+    int           refs;
+    Float64       old_rate;      // put back when the last closes
+} NpHog;
+
+#define NP_MAX_HOGS 16
+static NpHog g_hogs[NP_MAX_HOGS];
+static pthread_mutex_t g_hog_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static pid_t HogOwner(AudioObjectID d) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyHogMode, kAudioObjectPropertyScopeGlobal);
+    pid_t p = -1;
+    UInt32 sz = sizeof(p);
+    if (AudioObjectGetPropertyData(d, &a, 0, NULL, &sz, &p) != noErr) return -1;
+    return p;
+}
+
+// The toggle: taken when free, released when ours.
+static void HogToggle(AudioObjectID d) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyHogMode, kAudioObjectPropertyScopeGlobal);
+    pid_t p = getpid();
+    AudioObjectSetPropertyData(d, &a, 0, NULL, sizeof(p), &p);
+}
+
+static void SetRate(AudioObjectID d, Float64 r) {
+    AudioObjectPropertyAddress a = Addr(kAudioDevicePropertyNominalSampleRate,
+                                        kAudioObjectPropertyScopeGlobal);
+    AudioObjectSetPropertyData(d, &a, 0, NULL, sizeof(r), &r);
+}
+
+// The device alone, at `rate`. 0 = refused, `err` says why.
+static int HogTake(AudioObjectID d, UInt32 rate, char* err, int errcap) {
+    NpHog* h = NULL;
+    Float64 old;
+    int i, waited;
+    pthread_mutex_lock(&g_hog_lock);
+    for (i = 0; i < NP_MAX_HOGS; i++) if (g_hogs[i].refs && g_hogs[i].dev == d) h = &g_hogs[i];
+    if (h) {
+        // Already ours: the other stream set the rate, and this one must agree.
+        if ((UInt32)(NominalRate(d) + 0.5) != rate) {
+            snprintf(err, (size_t)errcap, "the device runs at %.0f Hz for another exclusive stream",
+                     NominalRate(d));
+            pthread_mutex_unlock(&g_hog_lock);
+            return 0;
+        }
+        h->refs++;
+        pthread_mutex_unlock(&g_hog_lock);
+        return 1;
+    }
+    for (i = 0; i < NP_MAX_HOGS && !h; i++) if (!g_hogs[i].refs) h = &g_hogs[i];
+    if (!h) {
+        snprintf(err, (size_t)errcap, "too many exclusive devices");
+        goto refused;
+    }
+    if (!TakesRate(d, rate)) {
+        snprintf(err, (size_t)errcap, "the device does not take %u Hz in exclusive mode", (unsigned)rate);
+        goto refused;
+    }
+    if (HogOwner(d) != -1 && HogOwner(d) != getpid()) {
+        snprintf(err, (size_t)errcap, "another program has the device in exclusive mode");
+        goto refused;
+    }
+    if (HogOwner(d) == -1) HogToggle(d);
+    if (HogOwner(d) != getpid()) {
+        snprintf(err, (size_t)errcap, "the device would not go exclusive");
+        goto refused;
+    }
+    old = NominalRate(d);
+    if ((UInt32)(old + 0.5) != rate) {
+        // The change is the driver's to make: waited for, up to 2 s.
+        SetRate(d, (Float64)rate);
+        for (waited = 0; waited < 2000 && (UInt32)(NominalRate(d) + 0.5) != rate; waited += 20)
+            usleep(20000);
+        if ((UInt32)(NominalRate(d) + 0.5) != rate) {
+            SetRate(d, old);
+            HogToggle(d);
+            snprintf(err, (size_t)errcap, "the device did not change to %u Hz", (unsigned)rate);
+            goto refused;
+        }
+    }
+    h->dev      = d;
+    h->refs     = 1;
+    h->old_rate = old;
+    pthread_mutex_unlock(&g_hog_lock);
+    return 1;
+refused:
+    pthread_mutex_unlock(&g_hog_lock);
+    return 0;
+}
+
+static void HogRelease(AudioObjectID d) {
+    int i;
+    pthread_mutex_lock(&g_hog_lock);
+    for (i = 0; i < NP_MAX_HOGS; i++) {
+        NpHog* h = &g_hogs[i];
+        if (!h->refs || h->dev != d) continue;
+        if (--h->refs == 0) {
+            // Its rate back while it is still ours, then the hold.
+            if (h->old_rate > 0 && (UInt32)(NominalRate(d) + 0.5) != (UInt32)(h->old_rate + 0.5))
+                SetRate(d, h->old_rate);
+            if (HogOwner(d) == getpid()) HogToggle(d);
+        }
+        break;
+    }
+    pthread_mutex_unlock(&g_hog_lock);
+}
+
 #endif /* !NP_LIST_ONLY */
 
 // ---- the list -------------------------------------------------------------
@@ -229,6 +512,24 @@ int NpCaList(EmuNetEndpoint* eps, int max) {
             e->rate      = (EmuNetU32)(NominalRate(devs[i]) + 0.5);
             e->channels  = ch;
             count++;
+            // The same device, exclusive: at the rates it runs at as they
+            // are, in the format it carries.
+            if (count < max && CanHog(devs[i])) {
+                EmuNetEndpoint* x = &eps[count];
+                unsigned r;
+                *x = *e;
+                x->mode    = EMUNET_MODE_EXCLUSIVE;
+                x->flags  &= ~(unsigned)(EMUNET_EPF_ANY_RATE | EMUNET_EPF_DEFAULT);
+                x->n_rates = 0;
+                for (r = 0; r < sizeof(kRates) / sizeof(kRates[0]); r++)
+                    if (x->n_rates < EMUNET_MAX_RATES && TakesRate(devs[i], kRates[r]))
+                        x->rates[x->n_rates++] = kRates[r];
+                x->formats = PhysicalFormat(devs[i], dir);
+                if (!x->formats) x->formats = EMUNET_FMT_F32;
+                if (x->n_rates &&
+                    snprintf(x->id, sizeof(x->id), "%s%s", NP_EXCL_PREFIX, e->id) < (int)sizeof(x->id))
+                    count++;
+            }
         }
     }
     free(devs);
@@ -244,6 +545,7 @@ struct NpOut {
     EmuNetRecv*    recv;
     double         rate;
     double*        scratch;         // NP_MAX_FRAMES stereo, int32-magnitude
+    int            hog;             // exclusive: HogTake'n, released at close
     volatile int   failed;
 };
 
@@ -293,7 +595,9 @@ NpOut* NpCaOpen(const char* id, EmuNetU32 rate, unsigned bytes, EmuNetRecv* recv
                                             kAudioObjectPropertyScopeGlobal);
     UInt32 maxf = NP_MAX_FRAMES;
     OSStatus st;
+    int excl;
     (void)bytes;
+    id = ParseId(id, &excl);
     o = (NpOut*)calloc(1, sizeof(*o));
     if (!o) { snprintf(err, (size_t)errcap, "out of memory"); return NULL; }
     o->dev     = DeviceFor(id, 0);
@@ -303,6 +607,10 @@ NpOut* NpCaOpen(const char* id, EmuNetU32 rate, unsigned bytes, EmuNetRecv* recv
     if (o->dev == kAudioObjectUnknown || !Channels(o->dev, 0)) {
         snprintf(err, (size_t)errcap, "no such output");
         goto fail;
+    }
+    if (excl) {
+        if (!HogTake(o->dev, rate, err, errcap)) goto fail;
+        o->hog = 1;
     }
     if (!o->scratch || !(o->au = NewHalUnit())) {
         snprintf(err, (size_t)errcap, "Core Audio's output unit is not available");
@@ -333,12 +641,14 @@ NpOut* NpCaOpen(const char* id, EmuNetU32 rate, unsigned bytes, EmuNetRecv* recv
         const Float64 dr = NominalRate(o->dev);
         opened->device_rate   = (EmuNetU32)(dr + 0.5);
         opened->device_frames = dr > 0 ? (EmuNetU32)(BufferFrames(o->dev) * (double)rate / dr + 0.5) : 0;
-        opened->mode          = EMUNET_MODE_SHARED;
-        opened->format        = EMUNET_FMT_F32;
+        opened->mode          = excl ? EMUNET_MODE_EXCLUSIVE : EMUNET_MODE_SHARED;
+        opened->format        = excl && PhysicalFormat(o->dev, 0) ? PhysicalFormat(o->dev, 0)
+                                                                  : EMUNET_FMT_F32;
     }
     return o;
 fail:
     DisposeUnit(o->au);
+    if (o->hog) HogRelease(o->dev);
     free(o->scratch);
     free(o);
     return NULL;
@@ -355,6 +665,7 @@ int NpCaClose(NpOut* o) {
     // AudioOutputUnitStop returns once the IO thread is out of Render.
     DisposeUnit(o->au);
     AudioObjectRemovePropertyListener(o->dev, &alive, OnAlive, (void*)&o->failed);
+    if (o->hog) HogRelease(o->dev);
     free(o->scratch);
     free(o);
     return 1;
@@ -377,6 +688,7 @@ struct NpIn {
     float*             conv_out;         // stereo, at the stream's rate
     UInt32             conv_cap;
     EmuNetI32*         out;              // stereo int32 for the sink
+    int                hog;              // exclusive: HogTake'n, released at close
     volatile int       failed;
     volatile unsigned long glitches;
 };
@@ -402,11 +714,12 @@ static OSStatus ConvFeed(AudioConverterRef c, UInt32* packets, AudioBufferList* 
 
 static void Deliver(NpIn* in, const float* stereo, UInt32 frames) {
     UInt32 i;
+    // Full scale is 2^31, as the output's 1/2^31: a 24-bit sample from the
+    // device lands on its own value, not one below it.
     for (i = 0; i < frames * 2u; i++) {
-        double v = stereo[i];
-        if (v > 1.0) v = 1.0;
-        if (v < -1.0) v = -1.0;
-        in->out[i] = (EmuNetI32)(v * 2147483647.0);
+        const double v = (double)stereo[i] * 2147483648.0;
+        in->out[i] = v >= 2147483647.0 ? 2147483647 : v <= -2147483648.0 ? (EmuNetI32)(-2147483647 - 1)
+                                                                          : (EmuNetI32)v;
     }
     in->sink(in->user, in->out, frames);
 }
@@ -485,6 +798,7 @@ static void InListeners(NpIn* in, int add) {
 static void FreeIn(NpIn* in) {
     if (!in) return;
     DisposeUnit(in->au);
+    if (in->hog) HogRelease(in->dev);
     if (in->conv) AudioConverterDispose(in->conv);
     free(in->cap); free(in->st); free(in->conv_out); free(in->out);
     free(in);
@@ -499,7 +813,20 @@ NpIn* NpCaCaptureOpen(const char* id, EmuNetU32 rate, unsigned bytes,
     UInt32 on = 1, off = 0, maxf = NP_MAX_FRAMES;
     unsigned ch;
     OSStatus st;
+    int excl;
     (void)bytes;
+    id = ParseId(id, &excl);
+    // Not without the microphone: the open would wait for the user's answer.
+    {
+        const long mic = MicStatus();
+        if (mic != 3 && !__atomic_load_n(&g_mic_settled, __ATOMIC_ACQUIRE)) {
+            if (mic != 1) MicProbe(DeviceFor(id, 1));      // 1 = restricted: nothing to ask
+            snprintf(err, (size_t)errcap, "this program has no microphone access - allow it "
+                                          "when the Mac asks, or in System Settings, Privacy & "
+                                          "Security, Microphone");
+            return NULL;
+        }
+    }
     in = (NpIn*)calloc(1, sizeof(*in));
     if (!in) { snprintf(err, (size_t)errcap, "out of memory"); return NULL; }
     in->dev  = DeviceFor(id, 1);
@@ -509,6 +836,11 @@ NpIn* NpCaCaptureOpen(const char* id, EmuNetU32 rate, unsigned bytes,
     ch = in->dev != kAudioObjectUnknown ? Channels(in->dev, 1) : 0;
     if (!ch) { snprintf(err, (size_t)errcap, "no such input"); goto fail; }
     in->dev_ch   = ch >= 2 ? 2 : 1;
+    // Exclusive: the device at the stream's rate, so no converter below.
+    if (excl) {
+        if (!HogTake(in->dev, rate, err, errcap)) goto fail;
+        in->hog = 1;
+    }
     in->dev_rate = NominalRate(in->dev);
     if (in->dev_rate <= 0) { snprintf(err, (size_t)errcap, "the input has no rate"); goto fail; }
     // A converter's output for one block: the ratio, and room to spare.
@@ -560,8 +892,9 @@ NpIn* NpCaCaptureOpen(const char* id, EmuNetU32 rate, unsigned bytes,
     if (opened) {
         opened->device_rate   = (EmuNetU32)(in->dev_rate + 0.5);
         opened->device_frames = (EmuNetU32)(BufferFrames(in->dev) * in->rate / in->dev_rate + 0.5);
-        opened->mode          = EMUNET_MODE_SHARED;
-        opened->format        = EMUNET_FMT_F32;
+        opened->mode          = excl ? EMUNET_MODE_EXCLUSIVE : EMUNET_MODE_SHARED;
+        opened->format        = excl && PhysicalFormat(in->dev, 1) ? PhysicalFormat(in->dev, 1)
+                                                                   : EMUNET_FMT_F32;
     }
     return in;
 fail:

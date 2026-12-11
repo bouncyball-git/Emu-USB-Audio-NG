@@ -280,6 +280,15 @@ typedef struct {
     // next session opens after NET_RESET_RETRY_MS, not NET_RETRY_MS. The
     // agent thread's alone, like `refused`.
     int           reset;
+    // The input's OPEN is answered while the loop streams (the output does
+    // not wait on a device opening far away): its OPEN_ACK, set aside by
+    // whoever reads the control socket - HubVauxPollControl, or an output's
+    // open waiting for its own - for the loop to take. `in_ack_skip`: acks
+    // of OPENs given up on (timed out, or the route went), dropped as they
+    // come. The agent thread's alone.
+    int           in_ack_ready;
+    int           in_ack_skip;
+    EmuNetOpenAck in_ack;
 
     // Published by the thread for the status.
     volatile LONG state;                  // HUB_NET_*
@@ -328,6 +337,37 @@ typedef struct {
 } HubVaux;
 
 static HubVaux* g_nets[HUB_MAX_VAUX];
+
+// Agents that did not stop in time (HubVauxDestroy leaked them): one still
+// owns ring <name> and may write it, so no new agent of that name starts
+// while it runs (audit 3 V1). Each pass frees the ones that have since
+// ended (HubVauxReapLeaked) - an agent held up by a slow driver load
+// elsewhere ends seconds later, and its Vaux comes back then. Supervisor's
+// thread only. Full, no agent starts at all: more stuck agents than Vauxes
+// is no state to start more in.
+static HubVaux* g_net_leaked[HUB_MAX_VAUX];
+static int      g_net_leaked_full;
+
+static void HubVauxFree(HubVaux* n);
+
+static int HubVauxLeakedName(const wchar_t* name) {
+    if (g_net_leaked_full) return 1;
+    for (int i = 0; i < HUB_MAX_VAUX; i++) {
+        if (g_net_leaked[i] && wcscmp(g_net_leaked[i]->cfg.name, name) == 0) return 1;
+    }
+    return 0;
+}
+
+static void HubVauxReapLeaked(void) {
+    for (int i = 0; i < HUB_MAX_VAUX; i++) {
+        HubVaux* n = g_net_leaked[i];
+        if (!n || !EmuThreadJoin(&n->thread, 0)) continue;
+        EmuThreadClose(&n->thread);
+        g_net_leaked[i] = NULL;
+        EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: the leaked agent ended after all\n", n->cfg.name);
+        HubVauxFree(n);
+    }
+}
 
 // A LOCAL far side's input hand-over: the capture thread writes the
 // receiver once it is set (`ready`), the agent reads it on its schedule.
@@ -631,15 +671,18 @@ static unsigned HubVauxProbe(HubVaux* n, EmuSock ctl, EmuSock udp, EmuNetU32 ip,
 
 // One OPEN and its answer. 1 = open. `flags` (EMUNET_OPEN_*) are asked
 // for; `*honoured` (may be NULL) gets the ones the Player says it does.
-static int HubVauxOpen(HubVaux* n, EmuSock ctl, unsigned dir, const char* id, unsigned fpp,
-                      unsigned flags, unsigned* honoured) {
+// An input's OPEN_ACK, read by whoever was reading the control socket.
+static void HubVauxInAck(HubVaux* n, const EmuNetOpenAck* a) {
+    if (n->in_ack_skip > 0) { n->in_ack_skip--; return; }
+    n->in_ack = *a;
+    n->in_ack_ready = 1;
+}
+
+static int HubVauxOpenSend(HubVaux* n, EmuSock ctl, unsigned dir, const char* id, unsigned fpp,
+                           unsigned flags) {
     EmuNetU8 out[512];
     EmuNetW w;
     EmuNetOpen op;
-    EmuNetOpenAck oa;
-    EmuNetR rd;
-    int len = 0;
-    if (honoured) *honoured = 0;
     memset(&op, 0, sizeof(op));
     op.flags = flags;
     EmuNetStrCopy(op.id, (int)sizeof(op.id), id);
@@ -651,26 +694,48 @@ static int HubVauxOpen(HubVaux* n, EmuSock ctl, unsigned dir, const char* id, un
     op.direction         = dir;
     EmuNetWInit(&w, out, (int)sizeof(out));
     EmuNetEncOpen(&w, &op);
-    if (EmuNetCtlSend(ctl, EMUNET_MSG_OPEN, &w) != 0 ||
-        !HubVauxExpect(n, ctl, EMUNET_MSG_OPEN_ACK, NET_REPLY_MS, &len)) {
-        return 0;
-    }
-    EmuNetRInit(&rd, n->ctl_buf, len);
-    EmuNetDecOpenAck(&rd, &oa);
-    if (oa.result != EMUNET_OK) {
+    return EmuNetCtlSend(ctl, EMUNET_MSG_OPEN, &w) == 0;
+}
+
+// The Player's answer to an OPEN: 1 = open.
+static int HubVauxOpenAcked(HubVaux* n, unsigned dir, const EmuNetOpenAck* oa, unsigned fpp,
+                            unsigned flags, unsigned* honoured) {
+    (void)n; (void)dir; (void)fpp;          // in the debug build's lines only
+    if (oa->result != EMUNET_OK) {
         EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: %s refused (%u): %s\n", n->cfg.name,
-                       dir == EMUNET_DIR_IN ? "input" : "output", oa.result, oa.message);
+                       dir == EMUNET_DIR_IN ? "input" : "output", oa->result, oa->message);
         return 0;
     }
-    if (honoured) *honoured = oa.flags & flags;
+    if (honoured) *honoured = oa->flags & flags;
     EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: %s open, %d Hz, %u frames/packet, "
                    "device %lu Hz %s, latency %lu frames%s\n", n->cfg.name,
                    dir == EMUNET_DIR_IN ? "input" : "output", n->cfg.rate, fpp,
-                   (unsigned long)oa.device_rate,
-                   oa.mode == EMUNET_MODE_EXCLUSIVE ? "exclusive" : "shared",
-                   (unsigned long)oa.latency_frames,
-                   (oa.flags & flags & EMUNET_OPEN_PACED) ? ", paced" : "");
+                   (unsigned long)oa->device_rate,
+                   oa->mode == EMUNET_MODE_EXCLUSIVE ? "exclusive" : "shared",
+                   (unsigned long)oa->latency_frames,
+                   (oa->flags & flags & EMUNET_OPEN_PACED) ? ", paced" : "");
     return 1;
+}
+
+// The OUTPUT's open, waited for (at a session's start, or routed in while
+// it runs). The input's is not: see `in_ack`. One of its acks met here is
+// set aside, and the wait goes on.
+static int HubVauxOpen(HubVaux* n, EmuSock ctl, unsigned dir, const char* id, unsigned fpp,
+                      unsigned flags, unsigned* honoured) {
+    EmuNetOpenAck oa;
+    EmuNetR rd;
+    int len = 0, tries;
+    if (honoured) *honoured = 0;
+    if (!HubVauxOpenSend(n, ctl, dir, id, fpp, flags)) return 0;
+    for (tries = 0; tries < 3; tries++) {
+        if (!HubVauxExpect(n, ctl, EMUNET_MSG_OPEN_ACK, NET_REPLY_MS, &len)) return 0;
+        memset(&oa, 0, sizeof(oa));
+        EmuNetRInit(&rd, n->ctl_buf, len);
+        EmuNetDecOpenAck(&rd, &oa);
+        if (oa.direction == dir) return HubVauxOpenAcked(n, dir, &oa, fpp, flags, honoured);
+        if (oa.direction == EMUNET_DIR_IN) HubVauxInAck(n, &oa);
+    }
+    return 0;
 }
 
 // ---- PACED output (the redesign's step 3) ----------------------------------
@@ -858,6 +923,13 @@ static int HubVauxPollControl(HubVaux* n, EmuSock ctl) {
             InterlockedExchange(&n->remote_backlog, (LONG)st.backlog_frames);
             InterlockedExchange(&n->in_remote_glitches, (LONG)st.in_glitches);
             InterlockedIncrement(&n->status_seq);
+        } else if (type == EMUNET_MSG_OPEN_ACK) {
+            EmuNetR rd;
+            EmuNetOpenAck oa;
+            memset(&oa, 0, sizeof(oa));
+            EmuNetRInit(&rd, n->ctl_buf, len);
+            EmuNetDecOpenAck(&rd, &oa);
+            if (oa.direction == EMUNET_DIR_IN) HubVauxInAck(n, &oa);
         } else if (type == EMUNET_MSG_ERROR) {
             EmuNetR rd;
             EmuNetError e;
@@ -1485,6 +1557,11 @@ local_ready:
         EmuNetU32 ts;
         ULONGLONG last_status = 0, last_src_try = 0, in_retry_at = 0, out_retry_at = 0;
         int first = 1;
+        // The input's OPEN sent, its answer not yet in (see `in_ack`).
+        int in_opening = 0;
+        ULONGLONG in_open_at = 0;
+        n->in_ack_ready = 0;
+        n->in_ack_skip  = 0;
         // THE INPUT'S SCHEDULE (the redesign's step 3b, 2026-12-05): blocks
         // into the ring at the REMOTE device's rate. The frames are copied as
         // they came (the receiver paced); the schedule's rate is the hub's
@@ -1838,24 +1915,50 @@ local_ready:
                 if (ls.on && ls.in_reopen && !in_on) ls.in_reopen = 0;
                 const int want = ls.on ? (ls.in_req && !ls.in_reopen)
                                        : (n->want_in && version >= 2);
-                if (want && !in_on && EmuTickMs() >= in_retry_at) {
-                    // A refusal (the device does not take the rate in
-                    // exclusive mode, it is busy) is not the session's end:
-                    // the output carries on, and the input is asked again
-                    // in a while.
-                    unsigned cushion = (unsigned)((unsigned long long)c->rate * in_lat / 1000u);
-                    int opened;
-                    if (cushion < fpp * 2u) cushion = fpp * 2u;
+                // A refusal (the device does not take the rate in exclusive
+                // mode, it is busy) is not the session's end: the output
+                // carries on, and the input is asked again in a while.
+                // Network: the OPEN goes now and its answer is taken on a
+                // later pass, the output streaming meanwhile - waited for
+                // here, the Player's device open (0.5 s on a Mac, more when
+                // Core Audio is slow) ran the Player's output dry.
+                unsigned cushion = (unsigned)((unsigned long long)c->rate * in_lat / 1000u);
+                int opened = -1;                    // -1: nothing decided this pass
+                if (cushion < fpp * 2u) cushion = fpp * 2u;
+                if (want && !in_on && !in_opening && EmuTickMs() >= in_retry_at) {
                     if (lo.on) {
                         opened = HubVauxLocalInOpen(n, &lo, block, &recv);
                     } else if (ls.on) {
                         // Refused (no memory): answered so, and not asked
                         // again until the remote opens it again.
                         opened = HubVauxListenInOpen(n, &ls, lc, c->rate, &recv);
+                    } else if (HubVauxOpenSend(n, ctl, EMUNET_DIR_IN, n->in_a, fpp, 0)) {
+                        n->in_ack_ready = 0;
+                        in_opening = 1;
+                        in_open_at = EmuTickMs();
                     } else {
-                        opened = HubVauxOpen(n, ctl, EMUNET_DIR_IN, n->in_a, fpp, 0, NULL) &&
-                                 (recv = EmuNetRecvOpen((EmuNetU32)c->rate, fpp, cushion)) != NULL;
+                        opened = 0;
                     }
+                }
+                if (in_opening) {
+                    if (!want) {
+                        // Unrouted before the answer: the Player opens it
+                        // and is told to stop it (in order, on one socket).
+                        in_opening = 0;
+                        n->in_ack_skip++;
+                        HubVauxSendStop(ctl, EMUNET_DIR_IN);
+                    } else if (n->in_ack_ready) {
+                        n->in_ack_ready = 0;
+                        in_opening = 0;
+                        opened = HubVauxOpenAcked(n, EMUNET_DIR_IN, &n->in_ack, fpp, 0, NULL) &&
+                                 (recv = EmuNetRecvOpen((EmuNetU32)c->rate, fpp, cushion)) != NULL;
+                    } else if (EmuTickMs() - in_open_at >= NET_REPLY_MS) {
+                        in_opening = 0;
+                        n->in_ack_skip++;
+                        opened = 0;
+                    }
+                }
+                if (opened >= 0) {
                     if (opened) {
                         if (!lo.on && !ls.on) {
                             // As they came: the schedule below follows the
@@ -1882,7 +1985,8 @@ local_ready:
                         if (!lo.on && !ls.on && recv == NULL) HubVauxSendStop(ctl, EMUNET_DIR_IN);
                         if (!ls.on) in_retry_at = EmuTickMs() + NET_RETRY_MS;
                     }
-                } else if (!want && in_on) {
+                }
+                if (!want && in_on) {
                     if (lo.on) {
                         HubVauxLocalInClose(&lo);    // the receiver is its: closed with it
                     } else if (ls.on) {
@@ -2094,15 +2198,27 @@ static void HubVauxDestroy(int slot) {
     EmuEventSet(&n->stop);
     if (EmuThreadValid(&n->thread)) {
         if (!EmuThreadJoin(&n->thread, NET_JOIN_MS)) {
-            // Stuck in the network stack: leave it the object it uses.
-            EMU_DBG("[emusbk_hub] vaux agent did not exit; leaking it\n");
+            // Stuck (the network stack, a driver's load): leave it the
+            // object it uses, and its name to nobody else until it ends
+            // (HubVauxLeakedName, HubVauxReapLeaked).
+            int i = 0;
+            EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: agent did not exit; leaking it - "
+                           "no agent of this name while it runs\n", n->cfg.name);
+            while (i < HUB_MAX_VAUX && g_net_leaked[i]) i++;
+            if (i < HUB_MAX_VAUX) g_net_leaked[i] = n;
+            else g_net_leaked_full = 1;           // and this one is never freed
             return;
         }
         EmuThreadClose(&n->thread);
     }
+    EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: stopped\n", n->cfg.name);
+    HubVauxFree(n);
+}
+
+// An agent whose thread has ended (joined and closed): the rest of it.
+static void HubVauxFree(HubVaux* n) {
     EmuEventClose(&n->stop);
     EmuLockDelete(&n->src_lock);
-    EMU_DBG_PRINTF("[emusbk_hub] vaux %ls: stopped\n", n->cfg.name);
     free(n);
 }
 
@@ -2303,6 +2419,7 @@ void HubManageVaux(void) {
         HubListenManage(any, HubVauxListenPort());
     }
 
+    HubVauxReapLeaked();                    // a leaked agent that ended gives its name back
     for (k = 0; k < nn; k++) {
         int have = 0, free_slot = -1;
         if (!wanted[k]) continue;
@@ -2311,6 +2428,7 @@ void HubManageVaux(void) {
             if (!g_nets[i] && free_slot < 0) free_slot = i;
         }
         if (have || free_slot < 0) continue;
+        if (HubVauxLeakedName(want[k].name)) continue;    // its old agent still runs
         HubVauxCreate(free_slot, &want[k]);
     }
 

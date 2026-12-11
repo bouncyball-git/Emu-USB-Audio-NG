@@ -76,11 +76,11 @@
 #define EMUSBK_ASIO_VERSION_MAJOR 1
 #define EMUSBK_ASIO_VERSION_MINOR 0
 #define EMUSBK_ASIO_VERSION_BUILD 2
-#define EMUSBK_ASIO_VERSION_REV   153
+#define EMUSBK_ASIO_VERSION_REV   155
 
 // String form for About-tab + VS_VERSION_INFO StringFileInfo block.
-#define EMUSBK_ASIO_VERSION_STR   "1.0.2.153"
-#define EMUSBK_ASIO_VERSION_DATE  "2026-11-20"   // the day this number was set
+#define EMUSBK_ASIO_VERSION_STR   "1.0.2.155"
+#define EMUSBK_ASIO_VERSION_DATE  "2026-12-10"   // the day this number was set
 
 // Comma form for VS_VERSION_INFO FILEVERSION / PRODUCTVERSION.
 #define EMUSBK_ASIO_VERSION_COMMA EMUSBK_ASIO_VERSION_MAJOR,EMUSBK_ASIO_VERSION_MINOR,EMUSBK_ASIO_VERSION_BUILD,EMUSBK_ASIO_VERSION_REV
@@ -97,10 +97,10 @@
 #define EMUSBK_PANEL_VERSION_MAJOR 1
 #define EMUSBK_PANEL_VERSION_MINOR 0
 #define EMUSBK_PANEL_VERSION_BUILD 3
-#define EMUSBK_PANEL_VERSION_REV   157
+#define EMUSBK_PANEL_VERSION_REV   158
 
-#define EMUSBK_PANEL_VERSION_STR   "1.0.3.157"
-#define EMUSBK_PANEL_VERSION_DATE  "2026-12-10"  // the day this number was set
+#define EMUSBK_PANEL_VERSION_STR   "1.0.3.158"
+#define EMUSBK_PANEL_VERSION_DATE  "2026-12-11"  // the day this number was set
 #define EMUSBK_PANEL_VERSION_COMMA EMUSBK_PANEL_VERSION_MAJOR,EMUSBK_PANEL_VERSION_MINOR,EMUSBK_PANEL_VERSION_BUILD,EMUSBK_PANEL_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -158,10 +158,10 @@
 #define EMUSBK_HUBD_VERSION_MAJOR 1
 #define EMUSBK_HUBD_VERSION_MINOR 0
 #define EMUSBK_HUBD_VERSION_BUILD 0
-#define EMUSBK_HUBD_VERSION_REV   116
+#define EMUSBK_HUBD_VERSION_REV   121
 
-#define EMUSBK_HUBD_VERSION_STR   "1.0.0.116"
-#define EMUSBK_HUBD_VERSION_DATE  "2026-12-09"   // the day this number was set
+#define EMUSBK_HUBD_VERSION_STR   "1.0.0.121"
+#define EMUSBK_HUBD_VERSION_DATE  "2026-12-11"   // the day this number was set
 #define EMUSBK_HUBD_VERSION_COMMA EMUSBK_HUBD_VERSION_MAJOR,EMUSBK_HUBD_VERSION_MINOR,EMUSBK_HUBD_VERSION_BUILD,EMUSBK_HUBD_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -257,14 +257,37 @@
 //                       beside it (the audio service's client); the drivers'
 //                       pairs listed from a cache a thread refreshes; the
 //                       tray's panel says "ASIO" for the mode.
+// 1.0.0.19 (2026-12-10, audit 3 N2): a capture thread that did not stop
+//                       keeps the input's packet state; no input opens
+//                       over it until the Netplay restarts (Windows and Mac).
+// 1.0.0.20 (2026-12-10, audit 3 N3): --quit with no Netplay running exits
+//                       0 (none left), not 1 (Windows).
+// 1.0.0.21 (2026-12-10, audit 3 A1): a third-party ASIO driver's pair just
+//                       closed is not reopened in the same slot until the
+//                       helper's switch count moves (Windows).
+// 1.0.0.22 (2026-12-10, macos-plan item 5): exclusive (hog) mode on the
+//                       Mac - each device listed twice, as on Windows (Mac).
+// 1.0.0.23 (2026-12-10): asks for the microphone at launch, and an input is
+//                       refused at once until it is allowed - it waited in
+//                       Core Audio for the user's answer, 27 minutes once (Mac).
+// 1.0.0.24 (2026-12-10): with no access, a real open on a thread of its own
+//                       gets macOS to ask (a rebuilt program reads "denied"
+//                       from its old entry and is never asked otherwise) (Mac).
+// 1.0.0.25 (2026-12-10): the probe gone again - an input opens only with
+//                       access granted; the app asks at launch (Mac).
+// 1.0.0.26 (2026-12-11): a real open on a thread of its own, once a run,
+//                       gets macOS to ask; signed with the local certificate
+//                       (this Mac only) the answer is kept (Mac).
+// 1.0.0.27 (2026-12-11): the probe timed - back at once, the answer is stored
+//                       and inputs open (Mac).
 // ---------------------------------------------------------------------
 #define EMUSBK_NETPLAYD_VERSION_MAJOR 1
 #define EMUSBK_NETPLAYD_VERSION_MINOR 0
 #define EMUSBK_NETPLAYD_VERSION_BUILD 0
-#define EMUSBK_NETPLAYD_VERSION_REV   18
+#define EMUSBK_NETPLAYD_VERSION_REV   27
 
-#define EMUSBK_NETPLAYD_VERSION_STR   "1.0.0.18"
-#define EMUSBK_NETPLAYD_VERSION_DATE  "2026-12-09"   // the day this number was set
+#define EMUSBK_NETPLAYD_VERSION_STR   "1.0.0.27"
+#define EMUSBK_NETPLAYD_VERSION_DATE  "2026-12-10"   // the day this number was set
 #define EMUSBK_NETPLAYD_VERSION_COMMA EMUSBK_NETPLAYD_VERSION_MAJOR,EMUSBK_NETPLAYD_VERSION_MINOR,EMUSBK_NETPLAYD_VERSION_BUILD,EMUSBK_NETPLAYD_VERSION_REV
 
 // The Netplay's own setup (netplay.iss, RETIRED 2026-12-09: the Netplay is
@@ -303,19 +326,106 @@
 //                       1.0.3.155 the same).
 // PANEL 1.0.0.6 (2026-12-09): no status-line note about a dropped choice
 //                       (owner) - Apply on says it (Windows 1.0.3.156).
+// HUBD 1.0.0.2, PANEL 1.0.0.7 (2026-12-10, audit 3 M2): the firmware start
+//                       refuses an aggregate's member (HUBD_FW_START_MEMBER,
+//                       appended) and a box an aggregate holds, as Windows'
+//                       flasher does; the app says which.
+// HAL 1.0.0.2 (2026-12-10, audit 3 H2 H3): a send to hubd from Core Audio's
+//                       threads (StartIO's wake, a rate request, the first
+//                       hello) holds its own reference to the connection,
+//                       which the invalid-connection handler on the
+//                       plug-in's queue could release under it; the
+//                       semaphores those calls wait on are released.
+// HUBD 1.0.0.3, PANEL 1.0.0.8 (2026-12-10, audit 3 S1): the settings
+//                       file's key copy refuses a copy onto itself (0, so a
+//                       rename's caller does not delete the key), and frees
+//                       a destination string only after its copy is made.
+// HUBD 1.0.0.4, PANEL 1.0.0.9 (2026-12-10, audit 3 DC): dead code out - the
+//                       hub resampler's hist_head (hubd), and
+//                       PanelMatrixColHubOwned / PanelMixColor, which no
+//                       Swift called (app). Nothing behaves differently.
+// HUBD 1.0.0.5, PANEL 1.0.0.10, MIDI 1.0.0.2 (2026-12-10, audit 3 T1 L1): the
+//                       IOKit transport's reap cap leaves a request IOKit
+//                       never returned ABANDONED - its slot never
+//                       re-submitted or freed, the caller's request never
+//                       written late (all three link the transport); the
+//                       hub's listen port opens no more after one of its
+//                       threads leaked (hubd).
+// HUBD 1.0.0.6, PANEL 1.0.0.11 (2026-12-10, audit 3 V1 S2 S3): a Vaux whose
+//                       agent was leaked starts no second agent while the
+//                       first still runs, and comes back once it ends
+//                       (hubd); the settings file skips an overlong line
+//                       whole and lists any number of subkeys without a
+//                       duplicate (both).
+// PANEL 1.0.0.12 (2026-12-10, audit 3 on the Mac, plan item 11): the
+//                       Router's right-click resets a routed cell as
+//                       Windows' does (Mix0, pair 1/2 alone, never the
+//                       route); the unused PanelNetStatus* rows are gone
+//                       (the Status page's Vaux section is PanelStatusText's).
+// PANEL 1.0.0.13 (2026-12-10, plan item 11 on the box): --selftest runs a
+//                       Vaux to this Mac's Netplay and a listening Vaux,
+//                       and Apply/Restart on the first CONNECTED box.
+// HUBD 1.0.0.7 (Windows hubd 1.0.0.120), PANEL 1.0.0.14 (2026-12-10, plan
+//                       item 5): a network Vaux's input OPEN is answered
+//                       while the agent streams - it waited up to 2 s for the
+//                       Player's device open with nothing sent, running the
+//                       Player's output dry (an underrun per open). The
+//                       self-test checks the output across the input's open.
+// HUBD 1.0.0.8, PANEL 1.0.0.15, NETPLAY 1.0.0.22, HAL 1.0.0.3 (2026-12-10,
+//                       plan item 5): exclusive (hog) mode in the Core Audio
+//                       backend - a Vaux on this Mac's devices (hubd), the
+//                       Vaux dialog's list (panel), the Netplay; the plug-in
+//                       lists its stream formats at every rate (Core Audio
+//                       offered a device only its current one) and takes a
+//                       stream format at another rate as a rate change.
+// HUBD 1.0.0.9, NETPLAY 1.0.0.23, PANEL 1.0.0.16 (2026-12-10): an input is
+//                       opened only with the microphone permission granted -
+//                       before the user's answer the open WAITED in Core
+//                       Audio (the Netplay's "stall"; hubd's agent for a
+//                       Vaux on this Mac's input, for good). --selftest opens
+//                       one in hubd.
+// HUBD 1.0.0.10-12 (2026-12-10): a rebuilt hubd reads "denied" from
+//                       its old entry (System Settings shows it on) and is
+//                       never asked again - a real open on a thread of its
+//                       own gets the dialog; the agent never waits for it;
+//                       once it came back, opens go ahead (a daemon's status
+//                       stays "denied" after the user allowed it).
+// HUBD 1.0.0.13 (2026-12-10): all of that undone - every Allow given to hubd
+//                       was forgotten by its next open, and each asking open
+//                       hung its agent: an input opens only with access
+//                       granted, and nothing asks.
+// HUBD 1.0.0.14 (2026-12-11): signed with a fixed identity on this Mac
+//                       (macos/Makefile's local certificate, never the
+//                       package); a real open on a thread of its own, ONCE a
+//                       run, gets macOS to ask - the answer is now kept.
+// HUBD 1.0.0.15 (2026-12-11): AVFoundation in the daemon reads "denied" even
+//                       with the answer kept; the probe is timed instead -
+//                       back within a second, nothing was asked: inputs open.
+// HAL 1.0.0.4 (2026-12-11, audit 3 H1): a region's channel counts are
+//                       clamped to the rings' EMU_HAL_MAX_CH lanes where the
+//                       plug-in publishes them and where it checks them for
+//                       a change, as the ring calls already clamp.
+// HUBD 1.0.0.16, PANEL 1.0.0.17 (2026-12-11, audit 3 nit): the model's
+//                       routing keys give the empty key for a negative row
+//                       or column, as for one past the last (both link the
+//                       model). HUBD also (audit 3 M1): a box on External
+//                       clock is opened at its locked S/PDIF rate, and the
+//                       mixer bus follows it once it has held, as on
+//                       Windows - the box status block those read is the
+//                       Mac service's too.
 // ---------------------------------------------------------------------
-#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.1"      // emusbk-hubd (macos/hubd)
-#define EMUSBK_MAC_HUBD_VERSION_REV    1
-#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-09"   // the day this number was set
-#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.6"      // E-MU USB.app (macos/app)
-#define EMUSBK_MAC_PANEL_VERSION_REV   6
-#define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-09"
-#define EMUSBK_MAC_HAL_VERSION_STR     "1.0.0.1"      // emusbk.driver, the Core Audio plug-in (macos/hal)
-#define EMUSBK_MAC_HAL_VERSION_REV     1
-#define EMUSBK_MAC_HAL_VERSION_DATE    "2026-12-09"
-#define EMUSBK_MAC_MIDI_VERSION_STR    "1.0.0.1"      // emusbk.plugin, the CoreMIDI driver (macos/midi)
-#define EMUSBK_MAC_MIDI_VERSION_REV    1
-#define EMUSBK_MAC_MIDI_VERSION_DATE   "2026-12-09"
+#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.16"      // emusbk-hubd (macos/hubd)
+#define EMUSBK_MAC_HUBD_VERSION_REV    16
+#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-11"   // the day this number was set
+#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.17"     // E-MU USB.app (macos/app)
+#define EMUSBK_MAC_PANEL_VERSION_REV   17
+#define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-11"
+#define EMUSBK_MAC_HAL_VERSION_STR     "1.0.0.4"      // emusbk.driver, the Core Audio plug-in (macos/hal)
+#define EMUSBK_MAC_HAL_VERSION_REV     4
+#define EMUSBK_MAC_HAL_VERSION_DATE    "2026-12-11"
+#define EMUSBK_MAC_MIDI_VERSION_STR    "1.0.0.2"      // emusbk.plugin, the CoreMIDI driver (macos/midi)
+#define EMUSBK_MAC_MIDI_VERSION_REV    2
+#define EMUSBK_MAC_MIDI_VERSION_DATE   "2026-12-10"
 
 // ---------------------------------------------------------------------
 // The SUITE - the packaged installer (windows/installer). Its own number,

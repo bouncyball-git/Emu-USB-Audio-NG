@@ -12,6 +12,16 @@ set -u
 dir="/Library/Application Support/emusbk"
 plist=/Library/LaunchDaemons/com.emusbk.hubd.plist
 log() { echo "emusbk postinstall: $*"; }
+# `bootout` can return while the daemon is still stopping - one taking down
+# a box that does not answer takes seconds (2026-12-10: the install failed
+# with "launchd refused the daemon" that way). Wait until launchd has let
+# go of it, up to launchd's own 20 s before it kills one.
+hubd_gone() {
+    i=0
+    while launchctl print system/com.emusbk.hubd >/dev/null 2>&1 && [ $i -lt 125 ]; do
+        sleep 0.2; i=$((i + 1))
+    done
+}
 
 user=$(stat -f%Su /dev/console 2>/dev/null)
 if [ -z "$user" ] || [ "$user" = root ] || [ "$user" = loginwindow ]; then
@@ -24,7 +34,15 @@ sed -e "s|@HUBD@|$dir/emusbk-hubd|" -e "s|@USER@|$user|" "$dir/com.emusbk.hubd.p
 plutil -lint "$plist.new" >/dev/null || { log "the daemon's plist does not parse"; exit 1; }
 chown root:wheel "$plist.new"; chmod 644 "$plist.new"; mv -f "$plist.new" "$plist"
 launchctl bootout system/com.emusbk.hubd 2>/dev/null || true
-launchctl bootstrap system "$plist" || { log "launchd refused the daemon"; exit 1; }
+hubd_gone
+# Still refused while launchd finishes with the old one: a few tries, then
+# launchd's own words.
+n=0
+until err=$(launchctl bootstrap system "$plist" 2>&1); do
+    n=$((n + 1))
+    if [ $n -ge 5 ]; then log "launchd refused the daemon: $err"; exit 1; fi
+    sleep 1
+done
 log "emusbk-hubd running as $user"
 
 # Core Audio loads the plug-in at its start: restart it (audio pauses for a

@@ -21,6 +21,7 @@ enum {                                  // phase
 enum {                                  // fw_start's answer (the Windows EMUSBK_FW_START_*)
     HUBD_FW_START_OK = 0, HUBD_FW_START_RUNNING, HUBD_FW_START_UNKNOWN, HUBD_FW_START_MODEL,
     HUBD_FW_START_NOT_FOUND, HUBD_FW_START_IN_USE, HUBD_FW_START_BAD, HUBD_FW_START_FAILED,
+    HUBD_FW_START_MEMBER,               // an aggregate's member (appended: an older app reads it as a failure)
 };
 
 typedef struct HubdFwStatus {

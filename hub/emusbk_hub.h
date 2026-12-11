@@ -7,7 +7,7 @@
 // The ROUTING HUB's interface — the centralized mixer / SRC /
 // hardware-fanout engine that one process runs on behalf of the whole
 // routing graph: the hub service (emusbk_hubd.exe) on Windows, emusbk-hubd
-// on Linux, linked into it (see below). See docs/hub-plan.md for the
+// on Linux and the Mac, linked into it (see below). See docs/hub-plan.md for the
 // architecture and docs/hub-move-plan.md for how it left the ASIO DLL,
 // whose exports it used to be.
 //
@@ -33,7 +33,8 @@ extern "C" {
 #endif
 
 // Plain declarations. The hub is LINKED into the binary that runs it - the
-// hub service on Windows, emusbk-hubd on Linux - and exported by nothing.
+// hub service on Windows, emusbk-hubd on Linux and the Mac - and exported
+// by nothing.
 // It used to be the ASIO DLL's exports (__declspec(dllexport) here); the
 // suite's split by job took it out of the DLL (docs/hub-move-plan.md,
 // step 3).
@@ -183,7 +184,7 @@ typedef struct EmusbkHubVauxIn {
 //
 // Filled by EmusbkHubGetStatus. The caller sets struct_size before the
 // call so future fields can be appended without breaking older hosts
-// (the DLL copies min(struct_size, its own size)).
+// (the hub copies min(struct_size, its own size)).
 // =====================================================================
 typedef struct EmusbkHubStatus {
     unsigned int struct_size;      // set by CALLER = sizeof(EmusbkHubStatus)
@@ -398,7 +399,7 @@ typedef struct EmusbkHubStatus {
     int load_prof_on;
     //
     // struct_size versioning tolerates a caller built against a SHORTER
-    // struct: the DLL copies min(struct_size, its own) and the caller
+    // struct: the hub copies min(struct_size, its own) and the caller
     // simply never sees the tail. It does NOT tolerate insertion, which
     // shifts every following field and makes an older consumer read
     // neighbouring values as if they were its own — silently, with
@@ -713,8 +714,9 @@ EMUSBK_HUB_API int __cdecl EmusbkHubBoxRateOneShot(const wchar_t* instance_id, i
 // status block's heartbeat (EmusbkBoxStatusHeartbeat). See BoxFwHeld.
 
 // ---------------------------------------------------------------------
-// Per-sink mix selection. INTERNAL to the DLL - not exported, not part
-// of the panel's contract; the hub and the virtual endpoints share them
+// Per-sink mix selection. Not exported, not part of the panel's contract:
+// in emusbk_hub_shared.cpp, which the hub and the ASIO DLL both link, so
+// the hub and the virtual endpoints share them
 // so there is exactly ONE spelling of a mix's ring name and ONE reader
 // of a sink's choice.
 // ---------------------------------------------------------------------

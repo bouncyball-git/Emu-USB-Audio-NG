@@ -349,6 +349,16 @@ static UInt32 OutRequestFrames(const EmuHalRegion* r, Float64 rate) {
     return f ? f : (UInt32)(rate / 1000.0);
 }
 
+// A region's channel count as the plug-in carries it: the rings have
+// EMU_HAL_MAX_CH lanes and the ring calls clamp to them, so a larger count
+// would publish a layout the audio does not have. Describe and ShapeChanged
+// both read through this, or a count above the cap would read as a change
+// on every poll.
+static UInt32 RegionCh(const _Atomic uint32_t* n) {
+    const UInt32 c = atomic_load(n);
+    return c > EMU_HAL_MAX_CH ? EMU_HAL_MAX_CH : c;
+}
+
 // What a device publishes, from its region. Under g_lock.
 static void Describe(Device* d) {
     const EmuHalRegion* r = d->r;
@@ -377,8 +387,8 @@ static void Describe(Device* d) {
         d->model = CFStr(m);
     }
     d->rate  = rate ? (Float64)rate : 48000.0;
-    d->in_ch  = atomic_load(&r->in_channels);
-    d->out_ch = atomic_load(&r->out_channels);
+    d->in_ch  = RegionCh(&r->in_channels);
+    d->out_ch = RegionCh(&r->out_channels);
     // The safety offsets measured in step 2 (docs/macos-plan.md): input 2 ms
     // behind the newest anchor, output 2 ms beyond hubd's fill lead.
     // Capture arrives a whole request at a time, so the input safety offset is
@@ -418,8 +428,8 @@ static int ShapeChanged(const Device* d) {
     const Float64 r = rate ? (Float64)rate : d->rate;
     return (rate && (Float64)rate != d->rate) ||
            OutRequestFrames(d->r, r) + (UInt32)(r / 1000.0) != d->safety_in ||
-           atomic_load(&d->r->in_channels) != d->in_ch ||
-           atomic_load(&d->r->out_channels) != d->out_ch ||
+           RegionCh(&d->r->in_channels) != d->in_ch ||
+           RegionCh(&d->r->out_channels) != d->out_ch ||
            atomic_load(&d->r->out_lead_frames) + OutRequestFrames(d->r, r) + (UInt32)(r / 1000.0)
                != d->safety_out ||                              // the URB count or the request length moved
            (!d->virt && atomic_load(&d->r->cal_round_trip) != d->cal) ||   // a calibration saved or reset
@@ -855,7 +865,8 @@ static OSStatus GetPropertyDataSize(AudioServerPlugInDriverRef drv, AudioObjectI
                 case kAudioStreamPropertyVirtualFormat: case kAudioStreamPropertyPhysicalFormat:
                     *out = sizeof(AudioStreamBasicDescription); break;
                 case kAudioStreamPropertyAvailableVirtualFormats: case kAudioStreamPropertyAvailablePhysicalFormats:
-                    *out = sizeof(AudioStreamRangedDescription); break;
+                    *out = (UInt32)(sizeof(kRates) / sizeof(kRates[0])) * (UInt32)sizeof(AudioStreamRangedDescription);
+                    break;
                 default: *out = sizeof(UInt32); break;
             }
         }
@@ -1020,10 +1031,19 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef drv, AudioObjectID id
                 }
                 case kAudioStreamPropertyAvailableVirtualFormats:
                 case kAudioStreamPropertyAvailablePhysicalFormats: {
-                    AudioStreamRangedDescription f;
-                    FillFormat(d, ch, &f.mFormat);
-                    f.mSampleRateRange.mMinimum = f.mSampleRateRange.mMaximum = d->rate;
-                    PUT(AudioStreamRangedDescription, f);
+                    // The format at EVERY rate the device takes: Core Audio
+                    // offers a device only the rates its streams list too
+                    // (with the current one alone, a program, Audio MIDI
+                    // Setup or an exclusive open saw one rate).
+                    AudioStreamRangedDescription* v = (AudioStreamRangedDescription*)data;
+                    const UInt32 cap = size / (UInt32)sizeof(AudioStreamRangedDescription);
+                    UInt32 k2;
+                    for (k2 = 0; k2 < cap && k2 < sizeof(kRates) / sizeof(kRates[0]); k2++) {
+                        FillFormat(d, ch, &v[k2].mFormat);
+                        v[k2].mFormat.mSampleRate = kRates[k2];
+                        v[k2].mSampleRateRange.mMinimum = v[k2].mSampleRateRange.mMaximum = kRates[k2];
+                    }
+                    *outSize = k2 * (UInt32)sizeof(AudioStreamRangedDescription);
                     break;
                 }
                 default: st = kAudioHardwareUnknownPropertyError; break;
@@ -1034,6 +1054,20 @@ static OSStatus GetPropertyData(AudioServerPlugInDriverRef drv, AudioObjectID id
     }
     pthread_mutex_unlock(&g_lock);
     return st;
+}
+
+// A client's rate for the device. The box's rate is its own setting (its
+// device key, hubd's): another is forwarded to hubd, which stores it and
+// restarts the box; the new rate is published by a configuration change
+// once the box is back (Poll's shape check). The HAL allows that: a rate
+// change may complete asynchronously.
+static OSStatus RequestRate(Device* d, Float64 want) {
+    unsigned k2;
+    int known = 0;
+    for (k2 = 0; k2 < sizeof(kRates) / sizeof(kRates[0]); k2++) if (want == kRates[k2]) known = 1;
+    if (!known) return kAudioDeviceUnsupportedFormatError;
+    if (want == d->rate) return kAudioHardwareNoError;
+    return HalSourceSetRate(d->hash, (int)want) ? kAudioHardwareNoError : kAudioHardwareUnsupportedOperationError;
 }
 
 static OSStatus SetPropertyData(AudioServerPlugInDriverRef drv, AudioObjectID id, pid_t client,
@@ -1047,24 +1081,21 @@ static OSStatus SetPropertyData(AudioServerPlugInDriverRef drv, AudioObjectID id
     pthread_mutex_lock(&g_lock);
     d = DeviceFor(id, &role);
     if (d && role == 0 && a->mSelector == kAudioDevicePropertyNominalSampleRate) {
-        // The box's rate is its own setting (its device key, hubd's): a
-        // client asking for another is forwarded to hubd, which stores it and
-        // restarts the box; the new rate is published by a configuration
-        // change once the box is back (Poll's shape check). The HAL allows
-        // that: a rate change may complete asynchronously.
-        const Float64 want = size >= sizeof(Float64) ? *(const Float64*)data : 0;
-        unsigned k2;
-        int known = 0;
-        for (k2 = 0; k2 < sizeof(kRates) / sizeof(kRates[0]); k2++) if (want == kRates[k2]) known = 1;
-        if (!known) st = kAudioDeviceUnsupportedFormatError;
-        else if (want == d->rate) st = kAudioHardwareNoError;
-        else st = HalSourceSetRate(d->hash, (int)want) ? kAudioHardwareNoError : kAudioHardwareUnsupportedOperationError;
+        st = RequestRate(d, size >= sizeof(Float64) ? *(const Float64*)data : 0);
     } else if (d && ROLE_IS_STREAM(role) && (a->mSelector == kAudioStreamPropertyVirtualFormat ||
                                              a->mSelector == kAudioStreamPropertyPhysicalFormat)) {
-        AudioStreamBasicDescription f;
+        // The format as it is, or at another of the rates (Audio MIDI
+        // Setup's Format menu sets the stream's): that is a rate change.
+        AudioStreamBasicDescription f, w;
         FillFormat(d, role == ROLE_IN_STREAM ? d->in_ch : d->out_ch, &f);
-        st = (size >= sizeof(f) && memcmp(data, &f, sizeof(f)) == 0)
-             ? kAudioHardwareNoError : kAudioDeviceUnsupportedFormatError;
+        if (size < sizeof(w)) {
+            st = kAudioDeviceUnsupportedFormatError;
+        } else {
+            memcpy(&w, data, sizeof(w));
+            const Float64 want = w.mSampleRate;
+            w.mSampleRate = f.mSampleRate;
+            st = memcmp(&w, &f, sizeof(f)) == 0 ? RequestRate(d, want) : kAudioDeviceUnsupportedFormatError;
+        }
     } else if (d && ControlExists(d, role)) {
         const int in = ROLE_IS_INPUT(role);
         const unsigned slot = (unsigned)(d - g_dev);

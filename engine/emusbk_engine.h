@@ -29,10 +29,11 @@
 //   pcm.c:670-699        snd_usb_pcm_prepare init order
 //   quirks.c:1731-1767   set_format_emu_quirk (EU 12 SET_CUR)
 //
-// Project notes:
-//   project_0204_rate_set_protocol.md — corrected control selector 0x03
-//   project_windows_iso_min_urb_size.md — Windows iso URB ≥ 1 USB frame
-//   project_creative_urb_recipe.md — Creative's HS-3 / 2-pkt-per-URB pattern
+// The hardware findings behind this (docs/findings.md):
+//   §5 Sample rate          — the rate is set by EU 12 SET_CUR, selector 0x03
+//   §7 Isochronous streaming — a Windows iso URB spans at least one USB
+//                              frame; the vendor's HS-3 recipe is 2 packets
+//                              per URB with chained StartFrame
 
 #pragma once
 

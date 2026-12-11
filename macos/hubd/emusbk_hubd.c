@@ -1173,9 +1173,15 @@ static int XpcFwStart(const char* key, const unsigned char* img, unsigned len) {
         if (strcasecmp(k, key) != 0) continue;
         if (!EmuFwPidSupported(b->info.pid)) return HUBD_FW_START_MODEL;
         if (!EmuFwFindImage(img, len)) return HUBD_FW_START_UNKNOWN;
+        // An aggregate's member, held or idle - the Windows flasher's rule
+        // (BoxIsMember there too). The app's dialog refuses it first; this
+        // is the check that guards the flash itself.
+        if (BoxIsMember(b)) return HUBD_FW_START_MEMBER;
         // In use: a Core Audio program, the hub (a route, the mixer, a
-        // capture), a virtual's direct route. Refused, never taken from it.
-        if (ClientActive(b) || b->out_yielded || b->in_yielded || VdevDirectHolds(b->hash) || b->stuck)
+        // capture), a virtual's direct route, an aggregate streaming through
+        // it. Refused, never taken from it.
+        if (ClientActive(b) || b->out_yielded || b->in_yielded || VdevDirectHolds(b->hash) ||
+            AdevHoldsBox(b->hash) || b->stuck)
             return HUBD_FW_START_IN_USE;
         fprintf(stderr, "hubd: %s: firmware update - its engines stop\n", b->info.family_name);
         BoxDown(b);

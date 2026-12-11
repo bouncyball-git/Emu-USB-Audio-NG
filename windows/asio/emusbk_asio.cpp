@@ -1078,8 +1078,8 @@ DWORD WINAPI EmuAsioDriver::WorkerThreadProcOut(LPVOID param) {
     EmuAsioDriver* self = (EmuAsioDriver*)param;
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
     if (self->m_eng_out) EngineRun(self->m_eng_out, EMUSBK_ENGINE_RUN_FOREVER);
-    // EngineRun returns either when the user callback signals stop
-    // (engine_stop) or when the engine detected the device disappeared.
+    // EngineRun returns either when the user callback asks to stop (its
+    // return value) or when the engine detected the device disappeared.
     // The second case is the one we care about: signal the host so it can
     // re-init. (It once had a 24 h horizon too, which stopped the stream
     // with nothing told to the host.)
@@ -2334,12 +2334,17 @@ ASIOError EmuAsioDriver::createBuffers(ASIOBufferInfo* bufferInfos, long numChan
     // just pass our suggestion back? Compare what arrived against what
     // we'd have offered as preferredSize. Mismatch = host actively chose
     // (a DAW with an explicit user setting); match = pass-through.
-    bool buf_overrode = (bufferSize != m_preferred_buffer_frames);
+    // Against the size getBufferSize OFFERED - the stored one snapped to
+    // whole URBs - not the stored one (audit 3 B1). Display only: the
+    // settings page reads the flag; nothing in the audio path does.
+    const long offered = EmuBufferPrefFrames((int)m_sampleRate, m_preferred_buffer_frames,
+                                             kMaxBufferFrames);
+    bool buf_overrode = (bufferSize != offered);
     InterlockedExchange(&m_shared->host_overrode_buffer, buf_overrode ? 1 : 0);
     EMU_DBG_PRINTF(
-        "[emusbk_asio] createBuffers: this=%p host_picked=%ld our_preferred=%ld "
+        "[emusbk_asio] createBuffers: this=%p host_picked=%ld our_offered=%ld "
         "n_in=%ld n_out=%ld -> host_overrode_buffer=%d\n",
-        (void*)this, bufferSize, (long)m_preferred_buffer_frames,
+        (void*)this, bufferSize, offered,
         n_in, n_out, buf_overrode ? 1 : 0);
 
     // Allocate the input FIFO. We allocate per channel; the ring has

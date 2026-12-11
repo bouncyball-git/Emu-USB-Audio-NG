@@ -168,13 +168,6 @@ EmuSock EmuTcpConnect(EmuNetU32 ip, EmuNetU16 port, unsigned timeout_ms) {
     return (EmuSock)s;
 }
 
-EmuNetU32 EmuSockPeerIp(EmuSock s) {
-    struct sockaddr_in sa;
-    int len = (int)sizeof(sa);
-    if (getpeername(S(s), (struct sockaddr*)&sa, &len) == SOCKET_ERROR) return 0;
-    return ntohl(sa.sin_addr.s_addr);
-}
-
 int EmuSockSendAll(EmuSock s, const void* p, int n) {
     const char* b = (const char*)p;
     while (n > 0) {

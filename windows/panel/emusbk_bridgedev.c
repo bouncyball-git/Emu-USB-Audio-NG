@@ -309,8 +309,6 @@ static int FnList(HDEVINFO set, SP_DEVINFO_DATA* dd, const wchar_t* nn, const wc
     return 0;
 }
 
-static int Create(const wchar_t* name) { return CreateEx(name, 0); }
-
 int wmain(int argc, wchar_t** argv) {
     int rc = 0;
     if (argc >= 3 && !_wcsicmp(argv[1], L"create")) {

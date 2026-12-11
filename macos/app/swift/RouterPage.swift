@@ -354,9 +354,38 @@ private struct MatrixCell: View {
             }
             .contentShape(Rectangle())
             .onTapGesture { PanelMatrixClick(Int32(r), Int32(c)); state.reload() }
+            // Right-click ANYWHERE in the cell, its label too: back to
+            // neutral - Mix0, pair 1/2 alone - at once, no menu; never the
+            // route (Windows' WM_RBUTTONDOWN, PanelMatrixResetCell).
+            .overlay(RightClick { if PanelMatrixResetCell(Int32(r), Int32(c)) != 0 { state.reload() } })
             .help(tip)
         }
     }
 
     private var tip: String { cString(1200) { PanelMatrixCellTip(Int32(r), Int32(c), $0, $1) } }
+}
+
+/// A right-click and nothing else: an AppKit view laid over a SwiftUI one
+/// that claims the right button's press and lets every other event through -
+/// the left click, the label's menu, the tooltip - as if it were not there.
+/// (SwiftUI's own right-click is a context MENU; Windows' is an action.)
+struct RightClick: NSViewRepresentable {
+    let action: () -> Void
+
+    final class View: NSView {
+        var action: () -> Void = {}
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            // Only while the event being routed is a right press (or a
+            // control-click, the one-button mouse's right-click).
+            guard let e = NSApp.currentEvent else { return nil }
+            let right = e.type == .rightMouseDown ||
+                        (e.type == .leftMouseDown && e.modifierFlags.contains(.control))
+            return right ? super.hitTest(point) : nil
+        }
+        override func rightMouseDown(with event: NSEvent) { action() }
+        override func mouseDown(with event: NSEvent) { action() }      // control-click
+    }
+
+    func makeNSView(context: Context) -> View { let v = View(); v.action = action; return v }
+    func updateNSView(_ v: View, context: Context) { v.action = action }
 }

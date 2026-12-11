@@ -97,6 +97,7 @@ final class FirmwareUI: ObservableObject {
         case Int(HUBD_FW_START_MODEL):     message = "This firmware is not for this model."
         case Int(HUBD_FW_START_NOT_FOUND): message = "The box is not connected."
         case Int(HUBD_FW_START_IN_USE):    message = "This box is in use - close the program using it and stop audio routed to it, then try again."
+        case Int(HUBD_FW_START_MEMBER):    message = "This box is a member of an aggregate - remove it from the aggregate to update it."
         case -1:                           message = "The audio service is not running (Status tab), and it is what writes the firmware."
         case -2:                           message = "The file could not be read."
         default:                           message = "Could not start the update (\(rc))."

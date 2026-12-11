@@ -29,6 +29,12 @@
 #define FW_TIMER_ID  1
 #define FW_TIMER_MS  100
 
+// A file this dialog accepts (up to EMU_FW_IMAGE_MAX) is copied whole into
+// the job's image[EMUSBK_FWJOB_IMAGE_MAX]: the first may never outgrow the
+// second (audit 3 F1). A compile error if it does - C without /std:c11, so
+// the negative-array form rather than _Static_assert.
+typedef char EmuFwJobHoldsAnyImage[(EMU_FW_IMAGE_MAX <= EMUSBK_FWJOB_IMAGE_MAX) ? 1 : -1];
+
 typedef struct FwCtx {
     PanelState*        st;
     wchar_t            inst[128];

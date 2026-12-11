@@ -37,7 +37,7 @@ VOID Policy_InitPipe(
 
 		// Both OUT data and IN feedback URBs use chained StartFrame
 		// (IsoAlwaysStartAsap = FALSE), matching Creative's emusba10 captures
-		// (project_creative_urb_recipe.md) and ALSA's behaviour as ported in
+		// (docs/findings.md, section 7) and ALSA's behaviour as ported in
 		// engine/emusbk_engine.c. Without chained StartFrame, fractional rates (44.1k, 88.2k,
 		// 176.4k) distort because packets of varying length land at
 		// non-deterministic frames. Integer rates tolerate ASAP because every

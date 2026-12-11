@@ -63,7 +63,7 @@ EMU_INLINE int  EmuThreadStart(EmuThread* t, EmuThreadFn fn, void* arg) {
 }
 EMU_INLINE int  EmuThreadValid(const EmuThread* t) { return t->h != NULL; }
 // 1 = joined, 0 = still running after ms (the caller must then leak,
-// never terminate - feedback_bounded_join_must_check_result).
+// never terminate: the thread may still be using what it was given).
 EMU_INLINE int  EmuThreadJoin(EmuThread* t, unsigned ms) {
     return WaitForSingleObject(t->h, ms) == WAIT_OBJECT_0;
 }

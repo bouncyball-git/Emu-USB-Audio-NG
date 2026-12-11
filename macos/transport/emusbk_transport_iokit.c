@@ -136,6 +136,11 @@ struct EmuIsoSlot {
     unsigned long long        done_seq;        // completion order, for "oldest first"
     int                       in_flight;
     int                       done;
+    // Completed by the reap cap while IOKit still held it (audit 3 T1): its
+    // buffers and the slot itself (IsoComplete's refcon) stay IOKit's, so it
+    // is never submitted again and never freed - leaked, as Windows leaks a
+    // stuck engine. Cleared if IOKit gives it back after all.
+    int                       abandoned;
     EmuIsoSlot*               next;
 };
 
@@ -687,13 +692,17 @@ static void SlotFreeBuffers(EmuIsoSlot* s) {
 void EmuIsoSlotDestroy(EmuIsoSlot* s) {
     Shared* sh;
     EmuIsoSlot** pp;
+    int abandoned;
     if (!s) return;
     sh = s->sh;
     pthread_mutex_lock(&sh->m);
     for (pp = &sh->slots; *pp; pp = &(*pp)->next) {
         if (*pp == s) { *pp = s->next; break; }
     }
+    abandoned = s->abandoned;
     pthread_mutex_unlock(&sh->m);
+    // IOKit may still write its buffers and call back with it: leaked.
+    if (abandoned) return;
     SlotFreeBuffers(s);   // the engine destroys slots before it closes the transport
     free(s);
 }
@@ -732,6 +741,17 @@ static void IsoComplete(void* refcon, IOReturn result, void* arg0) {
     USHORT errs = 0;
     (void)arg0;
     pthread_mutex_lock(&sh->m);
+    if (s->abandoned) {
+        // IOKit gave back a request the reap cap already completed: the
+        // engine has had its answer (s->req is NULL), so this is no
+        // completion to report - only the slot is the caller's again.
+        s->abandoned = 0;
+        s->in_flight = 0;
+        if (IsGoneCode(result)) sh->gone = 1;
+        pthread_cond_broadcast(&sh->cv);
+        pthread_mutex_unlock(&sh->m);
+        return;
+    }
     req = s->req;
     if (req) {
         s->stamp = 0;
@@ -783,6 +803,15 @@ int EmuIsoSubmit(EmuTransport* t, EmuIsoSlot* s, EmuIsoRequest* req,
     (void)req_size;
 
     pthread_mutex_lock(&sh->m);
+    if (s->abandoned) {
+        // IOKit still holds its buffers (audit 3 T1); the reap cap fires only
+        // for a box that vanished under its requests. Not a completion to
+        // report either (`done` cleared, as below, or WaitAny spins on it).
+        s->done = 0;
+        pthread_mutex_unlock(&sh->m);
+        t->last_err = kIOReturnNoDevice;
+        return EMU_TR_GONE;
+    }
     pi = sh->pipe[ep];
     // A slot handed back for submission is no longer a completion to
     // report, whether or not this submit flies. Left set by a refusal below,
@@ -919,6 +948,12 @@ int EmuIsoResult(EmuTransport* t, EmuIsoSlot* s, int wait, ULONG* got) {
                 if (s->req) { s->req->UrbStatus = (UINT)kIOReturnNoDevice; s->req->ErrorCount = s->req->NumberOfPackets; }
                 s->status = kIOReturnNoDevice; s->in_flight = 0; s->done = 1; s->got = 0;
                 s->done_seq = ++sh->seq;
+                // IOKit still owns it: a late IsoComplete must not write the
+                // caller's request, and the slot is not reused or freed
+                // (audit 3 T1).
+                s->req = NULL;
+                s->user_buf = NULL;
+                s->abandoned = 1;
                 break;
             }
             RelWait(sh, (unsigned)(deadline - now));

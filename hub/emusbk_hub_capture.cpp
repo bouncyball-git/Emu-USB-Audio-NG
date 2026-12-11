@@ -9,7 +9,7 @@
 
 #include "emusbk_hub_internal.h"
 #include "../engine/emusbk_sink_layout.h"   // OutputChannels and SinkPair: one copy
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
 #include "emusbk_box_status_block.h"         // the box thread's S/PDIF reading (HubDeviceOpenRate)
 #endif
 
@@ -525,11 +525,11 @@ static int HubDeviceSettingRate(const wchar_t* instance_id) {
 // undo that). The block is at most one poll old, and is exactly what the
 // settings page shows. No fresh row - no service reading, or a box it
 // cannot read - means no claim on the source's behalf: the stored setting.
-// Windows only, like the block; elsewhere the stored setting stands.
+// Windows and the Mac, like the block; on Linux the stored setting stands.
 // Identify's own open of an idle box asks it too (emusbk_identify.cpp).
 int HubDeviceOpenRate(const wchar_t* instance_id) {
     const int stored = HubDeviceSettingRate(instance_id);
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     EmusbkBoxStatusRow row;
     if (stored > 0 && instance_id && instance_id[0] &&
         EmusbkBoxStatusRead(EmuFnv1aHashW(instance_id), &row) && row.spdif_read) {
@@ -871,9 +871,6 @@ int HubCaptureWanted(const wchar_t* hw_key,
     return 0;
 }
 
-// Supervisor step: one capture engine per connected device that a live
-// virtual is listening to. Slots are keyed by device index so a device
-// keeps its slot across ticks.
 // Should device `dev` (an index into g_hub_devs) be captured, and at what
 // rate? Its hw_ key into `hw_key`.
 static int HubCaptureWantFor(int dev, const EmusbkHubStatus* st,
@@ -970,6 +967,8 @@ static int HubCaptureWantFor(int dev, const EmusbkHubStatus* st,
 // else a free one. `g_cap_key` is that memory.
 static wchar_t g_cap_key[HUB_MAX_CAPTURES][32];
 
+// Supervisor step: one capture engine per connected device that something
+// listens to (HubCaptureWantFor), each in its box's slot (above).
 void HubManageCaptures(EmusbkHubStatus* st) {
     int active = 0;
     int want[EMUSBK_MAX_DEVICES];

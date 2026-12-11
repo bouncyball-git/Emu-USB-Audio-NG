@@ -18,8 +18,8 @@
 // the routing it replaces:
 //
 //   Software\\emusbk\\Aggregates\\<name>
-//       Members  REG_SZ    "hw_2ad1912d,hw_1baddd2d"
-//       Master   REG_SZ    "hw_2ad1912d"
+//       Members  REG_SZ    "hw_1a2b3c4d,hw_5e6f7a8b"
+//       Master   REG_SZ    "hw_1a2b3c4d"
 //
 // HKCU because membership is a user's arrangement of their own rig, and
 // because the ASIO driver reads it from inside the DAW's process where

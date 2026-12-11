@@ -759,7 +759,8 @@ static int QuitOthers(void) {
     }
     if (n) r = WaitForMultipleObjects(n, procs, TRUE, 10000);
     for (k = 0; k < n; k++) CloseHandle(procs[k]);
-    return r < WAIT_OBJECT_0 + n ? 0 : 1;
+    // None running is none left (audit 3 N3: with n = 0 the test read 0 < 0).
+    return (n == 0 || r < WAIT_OBJECT_0 + n) ? 0 : 1;
 }
 
 // --autostart off: the logon entry goes only if it starts THIS copy - an

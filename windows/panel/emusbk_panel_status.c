@@ -135,8 +135,8 @@ static void StatusApplyColors(HWND rich) {
 }
 
 // Monospace face for the status pane only. The parameter rows are
-// aligned by padding the label to a fixed character count (ST_ROW's
-// %-17s), and that only produces a column in a fixed-width font — in
+// aligned by padding the label to a fixed character count (the rows'
+// "  %-10s"), and that only produces a column in a fixed-width font — in
 // the dialog's proportional Segoe UI the same padding gives ragged
 // edges, worst on the rows whose labels are near the pad width. Built
 // from the dialog's OWN font so it inherits the DPI-scaled height and
@@ -800,20 +800,6 @@ static const wchar_t* StatusMemberLabel(PanelState* st, const wchar_t* name,
     return StatusShown(st, name, out, cch);
 }
 
-// The NAME COLUMN IS EMU_STATUS_NAME_FIELD WIDE and the field does not
-// enforce it: a longer name pushes every column after it right, and the row stops
-// lining up with the header and with its neighbours. A table whose
-// columns move is harder to read than one with an elided name.
-//
-// The rule itself - which part of a name survives, and why the field is
-// one wider than the name it holds - is in the shared unit, where the Qt
-// panel reads the same reasoning.
-
-static const wchar_t* StatusElide(const wchar_t* name, wchar_t* out,
-                                  size_t cch) {
-    return EmuStatusElide(name, out, cch);       // the shared unit's
-}
-
 static void StatusFmtPhys(wchar_t* out, size_t cch, const wchar_t* name,
                           int mix,
                           int backlog, int target, int ppm, int ppm_valid,
@@ -1256,10 +1242,6 @@ void HubStatusTick(PanelState* st) {
 
             size_t o = 0;
             text[0] = L'\0';
-            // 22 leaves a clear gap after the longest label ("Member
-            // underruns", 16). At 17 that label ran straight into its
-            // value with a single space and read as one word.
-            #define ST_ROW  L"    %-22s"
             #define STLINE(...) do { \
                 if (pane_open && o + 2 < _countof(text)) { \
                     int n_ = swprintf(text + o, _countof(text) - o, \
@@ -2676,7 +2658,6 @@ void HubStatusTick(PanelState* st) {
             // cannot say which one is failing. Fourth aggregate removed
             // from this pane for that reason.
             #undef STLINE
-            #undef ST_ROW
             if (s.mixer_active) {
                 // Every destination, as the pane's own summary names them:
                 // dest_name is the ONE device the single-destination logic

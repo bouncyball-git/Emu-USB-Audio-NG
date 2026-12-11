@@ -192,6 +192,14 @@ static int StoreParse(Store* st, const char* path) {
     while (fgets(line, sizeof(line), f)) {
         char* p = line;
         char* end;
+        const size_t got = strlen(line);
+        if (got == sizeof(line) - 1 && line[got - 1] != '\n') {
+            // Longer than any key and value the writer makes: skipped whole,
+            // never read as a head and a tail line of its own (audit 3 S3).
+            int c;
+            while ((c = fgetc(f)) != EOF && c != '\n') {}
+            continue;
+        }
         while (*p == ' ' || *p == '\t') p++;
         end = p + strlen(p);
         while (end > p && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ' || end[-1] == '\t')) *--end = 0;
@@ -449,8 +457,14 @@ int EmuSettingsEnumSubkey(EmuSettingsKey* k, unsigned idx, wchar_t* name, size_t
     unsigned seen = 0;
     int i, j;
     size_t plen;
-    char found[64][128];
-    if (!e) return 0;
+    // The distinct names so far: as many as the store has entries, so a
+    // duplicate is never returned however many subkeys there are (audit 3
+    // S2: a fixed 64 let one through past 64).
+    char (*found)[128];
+    int r = 0;
+    if (!e || e->st.n <= 0) return 0;
+    found = (char (*)[128])malloc((size_t)e->st.n * sizeof(*found));
+    if (!found) return 0;
     plen = strlen(e->section);
     for (i = 0; i < e->st.n; i++) {
         const char* s = e->st.e[i].section;
@@ -471,14 +485,16 @@ int EmuSettingsEnumSubkey(EmuSettingsKey* k, unsigned idx, wchar_t* name, size_t
             if (sl >= sizeof(seg)) sl = sizeof(seg) - 1;
             memcpy(seg, rest, sl); seg[sl] = 0;
         }
-        for (j = 0; j < (int)seen && j < 64; j++) if (strcmp(found[j], seg) == 0) { dup = 1; break; }
+        for (j = 0; j < (int)seen; j++) if (strcmp(found[j], seg) == 0) { dup = 1; break; }
         if (dup) continue;
-        if (seen < 64) snprintf(found[seen], sizeof(found[0]), "%s", seg);
+        snprintf(found[seen], sizeof(found[0]), "%s", seg);    // seen <= i < st.n
         if (seen++ != idx) continue;
         EmuUtf8ToWide(seg, name, cch);
-        return 1;
+        r = 1;
+        break;
     }
-    return 0;
+    free(found);
+    return r;
 }
 
 void EmuSettingsClose(EmuSettingsKey* k) {
@@ -593,6 +609,10 @@ int EmuSettingsCopyKey(int scope, const wchar_t* from, const wchar_t* to) {
     (void)scope;
     MapSection(from, f, sizeof(f));
     MapSection(to,   t, sizeof(t));
+    // Onto itself: nothing copied - 0, because the callers delete the source
+    // after a copy that succeeded, and here that is the key itself. (Below,
+    // the destination entry would be the source's own: audit 3 S1.)
+    if (strcmp(f, t) == 0) return 0;
     fl = strlen(f);
     fd = LockOpen();
     StoreLoad(&st);
@@ -616,10 +636,15 @@ int EmuSettingsCopyKey(int scope, const wchar_t* from, const wchar_t* to) {
                 snprintf(e->section, sizeof(e->section), "%s", dst);
                 snprintf(e->name, sizeof(e->name), "%s", src.name);
             }
-            free(e->str); e->str = NULL;
-            e->is_dword = src.is_dword;
-            e->dword    = src.dword;
-            if (!e->is_dword) e->str = strdup(src.str ? src.str : "");
+            {
+                // The copy first, then the old string: never a free of what
+                // is about to be copied.
+                char* s = src.is_dword ? NULL : strdup(src.str ? src.str : "");
+                free(e->str);
+                e->str      = s;
+                e->is_dword = src.is_dword;
+                e->dword    = src.dword;
+            }
         } else {
             SectionEnsure(&st, dst);
         }

@@ -45,6 +45,10 @@ fi
 
 echo "== 1. stopping a previous $label, if any"
 launchctl bootout system/$label 2>/dev/null || true
+# Until launchd has let go of it: bootout can return while a daemon stopping
+# a box that does not answer is still at it (packaging/scripts/postinstall).
+i=0
+while launchctl print system/$label >/dev/null 2>&1 && [ $i -lt 125 ]; do sleep 0.2; i=$((i + 1)); done
 
 echo "== 2. emusbk-hubd -> $dest_dir"
 mkdir -p "$dest_dir"

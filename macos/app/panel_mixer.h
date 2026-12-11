@@ -78,7 +78,6 @@ double   PanelMeterFrac(double db);           // the bar's height, 0..1 (-60 .. 
 double   PanelFaderPos(int cdb);              // the fader law: gain -> travel 0..1 (unity at 0.75)
 int      PanelFaderCdb(double pos);           // ...and back
 void     PanelPanLabel(int pan, char* out, int cap);    // "C", "L40", "R12"
-unsigned PanelMixColor(int mix);              // 0xRRGGBB: Mix0 green, Mix1 purple, Mix2 orange, Mix3 teal, All pink
 
 // The bottom row's settings: the buffer targets (0 = Auto), Filter by mix,
 // and whether the bus rate follows S/PDIF in (then the combo is off).

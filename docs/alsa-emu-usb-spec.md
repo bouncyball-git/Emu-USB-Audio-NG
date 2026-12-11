@@ -390,8 +390,8 @@ DAW 2-channel IN (record):
 ## 11. EU control map (comprehensive)
 
 Originally mapped with two throwaway probe tools (since deleted — use
-`windows/tools/test-spdif-clock --snapshot | --probe | --apply`, which supersedes
-both). CS values not listed have not been probed or returned STALL with
+`windows/tools/test-spdif-clock --snapshot | --getx | --apply`, which supersedes
+both; its old `--probe` write sweep was removed). CS values not listed have not been probed or returned STALL with
 `wLength=1`. **Note the CS 1 / CS 3 correction in the banner at the top.**
 
 ### EU 12 (0xE301) — clock / rate management
@@ -453,12 +453,13 @@ Project artifacts (all under `emu-usb\`):
   one-shot probes whose conclusion (CS 1) was wrong, and both were built
   against libusbK, which the project no longer uses.
   `windows/tools/test-spdif-clock` does everything they did, over our own driver:
-  `--snapshot` (read every selector), `--probe [--eu N]` (brute-force SET_CUR
-  with before/after diff), `--apply EU SEL VAL` (targeted hypothesis test).
+  `--snapshot` (read every selector), `--getx EU SEL LEN` (one read at an
+  explicit length), `--apply EU SEL VAL` (targeted hypothesis test). Its
+  old `--probe` SET_CUR sweep was removed: a write sweep is a fuzzer.
 - `etc/research/nuke-scripts/cleanup-emu.ps1` — old-driver removal (kept for reference).
 - `etc/research/nuke-scripts/nuke-creative*` — removes Creative's vendor driver,
   which must go before `emusbk.sys` can bind.
 - The WinUSB/libusbK signing helpers (`sign-inf.ps1`,
   `install-cert-and-inf.ps1`) were removed with the rest of that
   tooling. Driver signing now lives in `Invoke-EmuSign` (`Emu.psm1`),
-  with the key `Get-EmuSigningCert` picks.
+  with the key `Get-EmuSigningCert` picks (the README, *Signing*).

@@ -28,6 +28,17 @@ INCS      := -I$(ENGINE) -I$(HUB) -I$(MODEL) -I$(REPO)/third_party
 WARN      := -Wall -Wextra -Werror -Wno-unused-parameter
 CFLAGS    ?= -O2 -g $(WARN) $(ARCHS) -mmacosx-version-min=$(MIN_OS) $(INCS)
 CXXFLAGS  ?= $(CFLAGS) -std=c++17
+
+# LOCAL SIGNING - this Mac only, never the package (build-pkg.sh re-signs
+# everything itself: ad-hoc, or a Developer ID). A code-signing certificate
+# named "emusbk local signing" in the keychain signs hubd, the panel and the
+# Netplay: one identity across rebuilds, so macOS remembers their
+# microphone permission - an ad-hoc signature is new every build, and a
+# rebuilt hubd read "denied" and forgot every Allow (2026-12-10). The
+# plug-ins stay ad-hoc (Core Audio and CoreMIDI load them; they need no
+# permission). No such certificate: everything ad-hoc, as before.
+LOCAL_SIGN := $(shell security find-identity -p codesigning 2>/dev/null | grep -q '"emusbk local signing"' && echo 'emusbk local signing')
+SIGN_ME    := $(if $(LOCAL_SIGN),$(LOCAL_SIGN),-)
 LDFLAGS   ?= $(ARCHS) -mmacosx-version-min=$(MIN_OS)
 FRAMEWORKS:= -framework CoreFoundation -framework IOKit
 
@@ -160,7 +171,8 @@ $(BUILD)/hubd/hub_glue.o: hubd/hub_glue.cpp $(wildcard $(HUB)/*.h) $(SHARED_H) |
 $(BUILD)/hubd/np_coreaudio.o: netplayd/emusbk_netplayd_coreaudio.c netplayd/emusbk_netplayd.h $(wildcard $(NET_DIR)/*.h) $(SHARED_H) | $(BUILD)/hubd
 	$(CC) $(CFLAGS) -c $< -o $@
 $(BUILD)/emusbk-hubd: $(BUILD)/hubd/emusbk_hubd.o $(BUILD)/hubd/hal_box.o $(BUILD)/hubd/hubd_xpc.o $(BUILD)/hubd/desc_dump.o $(BUILD)/hubd/emusbk_descfmt.o $(BUILD)/hubd/fw_flash.o $(BUILD)/hubd/vdev.o $(BUILD)/hubd/adev.o $(BUILD)/hubd/hub_glue.o $(BUILD)/hubd/np_coreaudio.o $(BUILD)/libemusbk_hub.a $(BUILD)/libemusbk_model.a $(ENGINE_OBJ) $(OS_OBJ) $(NET_OBJ)
-	$(CXX) $^ -o $@ $(LDFLAGS) $(FRAMEWORKS) -framework CoreAudio -framework AudioToolbox
+	$(CXX) $^ -o $@ $(LDFLAGS) $(FRAMEWORKS) -framework CoreAudio -framework AudioToolbox -framework AVFoundation
+	codesign --force -s "$(SIGN_ME)" -i com.emusbk.hubd $@
 
 hubd: $(BUILD)/emusbk-hubd
 
@@ -314,7 +326,7 @@ $(BUILD)/emusbk-panel.signed: $(BUILD)/app/emusbk-panel-arm64 $(BUILD)/app/emusb
 	$(call stamp,$(PANEL)/Contents/Info.plist,MAC_PANEL)
 	cp $(BUILD)/app/AppIcon.icns $(PANEL)/Contents/Resources/AppIcon.icns
 	cp $(ICON_SVG) $(PANEL)/Contents/Resources/emusbk_icon.svg
-	codesign --force -s - $(PANEL)
+	codesign --force -s "$(SIGN_ME)" $(PANEL)
 	touch $@
 
 panel: $(BUILD)/emusbk-panel.signed
@@ -341,7 +353,7 @@ $(BUILD)/netplay/cfg.o: netplayd/emusbk_netplayd_cfg.c $(NETPLAY_H) | $(BUILD)/n
 	$(CC) $(CFLAGS) -c $< -o $@
 $(BUILD)/netplay/coreaudio.o: netplayd/emusbk_netplayd_coreaudio.c $(NETPLAY_H) | $(BUILD)/netplay
 	$(CC) $(CFLAGS) -c $< -o $@
-NETPLAY_LIBS := -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework SystemConfiguration -lc++
+NETPLAY_LIBS := -framework CoreFoundation -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework SystemConfiguration -lc++
 $(BUILD)/netplay/emusbk-netplayd-arm64: $(NETPLAY_SWIFT) netplay/Netplay-Bridging.h $(NETPLAY_C)
 	swiftc $(NETPLAY_SWIFTFLAGS) -target arm64-apple-macos13.0 $(NETPLAY_SWIFT) $(NETPLAY_C) -o $@ $(NETPLAY_LIBS)
 $(BUILD)/netplay/emusbk-netplayd-x86_64: $(NETPLAY_SWIFT) netplay/Netplay-Bridging.h $(NETPLAY_C)
@@ -358,7 +370,7 @@ $(BUILD)/netplay.signed: $(BUILD)/netplay/emusbk-netplayd-arm64 $(BUILD)/netplay
 	cp netplay/Info.plist $(NETPLAY_Q)/Contents/Info.plist
 	$(call stamp,$(NETPLAY_Q)/Contents/Info.plist,NETPLAYD)
 	cp $(BUILD)/netplay/AppIcon.icns $(NETPLAY_Q)/Contents/Resources/AppIcon.icns
-	codesign --force -s - $(NETPLAY_Q)
+	codesign --force -s "$(SIGN_ME)" $(NETPLAY_Q)
 	touch $@
 
 netplay: $(BUILD)/netplay.signed

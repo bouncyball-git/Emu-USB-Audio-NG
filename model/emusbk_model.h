@@ -429,7 +429,7 @@ void DevicesEnumerate(EmuModel* m);
 void VirtualsEnumerate(EmuModel* m);
 
 // VAUXES (docs/vaux-plan.md, stage 3). Their settings, as the hub's
-// sender reads them (hub/emusbk_hub_vaux.cpp, HubVauxReadConfig): sized as
+// sender reads them (hub/emusbk_hub_vaux.cpp, HubVauxWanted): sized as
 // net/'s control codec sizes the Player's answers (EMUNET_ID_MAX,
 // EMUNET_NAME_MAX), so an id or a name the Player gave always fits.
 typedef struct EmuVauxCfg {

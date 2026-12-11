@@ -280,6 +280,65 @@ int main(void) {
                   EmuSettingsGetString(EMU_SETTINGS_USER, k, L"Big", back, 10000) && wcscmp(back, big) == 0,
                   "a 10 KB string round-trips");
         }
+        {
+            // Audit 3 S1: a key copied onto itself copies nothing and says
+            // so (0) - the callers delete the source after a copy that
+            // succeeded, and here that is the key itself.
+            CHECK(!EmuSettingsCopyKey(EMU_SETTINGS_USER, k, k) &&
+                  EmuSettingsGetString(EMU_SETTINGS_USER, k, L"Name", s, 64) && wcscmp(s, L"Vasioé") == 0,
+                  "CopyKey onto itself returns 0 and the key is intact");
+        }
+        {
+            // Audit 3 S2: more than 64 subkeys, each listed once (a fixed
+            // 64-name table let duplicates through past 64).
+            wchar_t sub[64], key[96];
+            int i, n = 0, ok = 1;
+            for (i = 0; i < 70 && ok; i++) {
+                swprintf(key, 96, L"Software\\emusbk\\OsTest\\Many\\S%02d", i);
+                ok = EmuSettingsSetDword(EMU_SETTINGS_USER, key, L"V", (DWORD)i) &&
+                     EmuSettingsSetDword(EMU_SETTINGS_USER, key, L"W", (DWORD)i);
+            }
+            CHECK(ok, "70 subkeys written, two values each");
+            if (EmuSettingsOpen(EMU_SETTINGS_USER, L"Software\\emusbk\\OsTest\\Many", &ek)) {
+                char seen[70] = {0};
+                int dup = 0;
+                while (EmuSettingsEnumSubkey(&ek, (unsigned)n, sub, 64)) {
+                    const int j = (sub[0] == L'S') ? (int)wcstol(sub + 1, NULL, 10) : -1;
+                    if (j < 0 || j >= 70 || seen[j]) dup = 1; else seen[j] = 1;
+                    n++;
+                }
+                EmuSettingsClose(&ek);
+                CHECK(n == 70 && !dup, "EnumSubkey lists all 70, none twice");
+            } else {
+                CHECK(0, "the 70 subkeys' parent opens");
+            }
+        }
+        {
+            // Audit 3 S3: a line longer than the parser's buffer. The writer
+            // can make one - a value under the 16 KB cap whose escapes double
+            // it (each " is written \") - and its tail must not be read as a
+            // line of its own: here the tail would be `\"\"... = 1"`, a value
+            // named `\"\"...`. Skipped whole, the values after it still read.
+            static wchar_t q[9100];
+            const wchar_t* lk = L"Software\\emusbk\\OsTest\\Long";
+            wchar_t vn[64]; int is_dword = 0; DWORD v = 0; int i, n = 0, bogus = 0;
+            for (i = 0; i < 9000; i++) q[i] = L'"';
+            wcscpy(q + 9000, L" = 1");
+            CHECK(EmuSettingsSetDword(EMU_SETTINGS_USER, lk, L"Before", 1) &&
+                  EmuSettingsSetString(EMU_SETTINGS_USER, lk, L"Long", q) &&
+                  EmuSettingsSetDword(EMU_SETTINGS_USER, lk, L"After", 2), "an 18 KB line written");
+            if (EmuSettingsOpen(EMU_SETTINGS_USER, lk, &ek)) {
+                while (EmuSettingsEnumValue(&ek, (unsigned)n, vn, 64, &is_dword, &v)) {
+                    if (wcscmp(vn, L"Before") != 0 && wcscmp(vn, L"After") != 0) bogus = 1;
+                    n++;
+                }
+                EmuSettingsClose(&ek);
+            }
+            CHECK(!bogus, "no value made of the overlong line's tail");
+            CHECK(EmuSettingsGetDword(EMU_SETTINGS_USER, lk, L"Before", &d) && d == 1 &&
+                  EmuSettingsGetDword(EMU_SETTINGS_USER, lk, L"After", &d) && d == 2,
+                  "the values around it still read");
+        }
         CHECK(EmuSettingsClearKey(EMU_SETTINGS_USER, L"Software\\emusbk\\OsTest"), "ClearKey");
         CHECK(!EmuSettingsGetString(EMU_SETTINGS_USER, k, L"Name", s, 64), "nothing under it now");
         {

@@ -70,6 +70,11 @@ static int              g_net_up;
 static EmuThread        g_accept_thread;
 static EmuThread        g_net_thread;
 static EmuEvent         g_stop;                      // manual-reset: the threads stop
+// An accept or network thread that did not stop (HubListenClose leaked it)
+// still runs on g_stop and g_workers[]: no port opens again until the hub
+// service restarts - a reset g_stop would set it running beside the new
+// ones (audit 3 L1). The aggregate capture worker's g_agg_cap_stuck rule.
+static int              g_stuck;
 
 // Sessions holding g_udp (handed over and not yet released). The port's
 // socket is closed only at 0; a session whose agent would not stop keeps
@@ -557,6 +562,12 @@ static EMU_THREAD_PROC(HubListenNetProc) {
             EmuNetWInit(&w, b, (int)sizeof(b));
             EmuNetPutU32(&w, id);
             EmuNetPutU16(&w, (unsigned)n);
+            // Sent UNDER g_lock on purpose (audit 3 L2, kept): the lock is
+            // what keeps `c` alive - every free takes it out of g_table
+            // under g_lock first. The record is a few bytes into a kernel
+            // send buffer of tens of KB, and probes come only while a
+            // session sets up, so a peer that does not read would need
+            // thousands unread before this could block.
             HubListenCtlSend(c, EMUNET_MSG_PROBE_ACK, &w);
         } else if (c && p.pt == EMUNET_PT_HERE) {
             // The latest one wins: a client whose socket moved says so.
@@ -614,6 +625,7 @@ static void HubListenClose(void) {
             }
         }
     }
+    if (!accept_joined || !net_joined) g_stuck = 1;
     if (accept_joined) EmuSockClose(g_tcp);
     else EMU_DBG("[emusbk_hub] listen: the accept thread did not stop; leaking it\n");
     if (net_joined && InterlockedCompareExchange(&g_users, 0, 0) == 0) EmuSockClose(g_udp);
@@ -653,6 +665,16 @@ void HubListenManage(int want, unsigned port) {
     }
     if (g_open && g_port == port) return;
     HubListenClose();                       // another port: this one let go first
+    if (g_stuck) {
+        // Said once; the Vaux rows show the port closed.
+        if (g_state != EMUSBK_HUB_LISTEN_OFF) {
+            EMU_DBG("[emusbk_hub] listen: a thread of the last port did not stop - "
+                    "no port opens until the audio service restarts\n");
+        }
+        g_state = EMUSBK_HUB_LISTEN_OFF;
+        g_want_port = port;
+        return;
+    }
     if (port != g_want_port) g_retry_at = 0;
     g_want_port = port;
     if (EmuTickMs() < g_retry_at) return;

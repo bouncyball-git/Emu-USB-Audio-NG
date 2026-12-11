@@ -34,6 +34,7 @@
 // minutes; clicking it opens Allowed computers with that address typed in.
 
 import AppKit
+import AVFoundation
 import SwiftUI
 import UserNotifications
 
@@ -146,6 +147,12 @@ final class Netplay: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNoti
         LogStart()
         npLog("\(kTitle) \(EMUSBK_NETPLAYD_VERSION_STR)")
         NpInit()
+        // The microphone asked for now, while someone is here to answer -
+        // not first when a hub opens an input, hours later (an input is
+        // refused until it is allowed: NpCaCaptureOpen).
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { _ in }
+        }
         var list = [NpNet](repeating: NpNet(), count: Int(NP_ALLOWED_MAX))
         let n = Int(NpCfgLoadAllowed(&list, NP_ALLOWED_MAX))
         allowedApply(Array(list.prefix(n)))      // read only: a start writes no setting

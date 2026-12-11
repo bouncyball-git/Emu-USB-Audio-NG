@@ -503,8 +503,8 @@ VOID Device_OnFileClose(__in WDFFILEOBJECT FileObject)
 		// Interface_ReleaseAll reconfigures interfaces back to alt 0, which
 		// deletes pipe queues and pipe objects. Another handle's IOCTL may
 		// be resolving one of those pipes right now, so take the same lock
-		// the IOCTL dispatcher uses. This is the only other acquisition
-		// site, and it is unreachable from the dispatcher — no nesting.
+		// the IOCTL dispatcher uses. The other site is the D0 exit above
+		// (bounded); neither is reachable from the dispatcher - no nesting.
 		WDFWAITLOCK pipeLock = pFileContext->DeviceContext->PipeConfigLock;
 		if (pipeLock) WdfWaitLockAcquire(pipeLock, NULL);
 		Interface_ReleaseAll(pFileContext->DeviceContext, WdfFileObjectWdmGetFileObject(FileObject));

@@ -394,7 +394,7 @@ static void DevCells(int i, PanelDev* d) {
              (d->channels == 4 && caps && caps->supports_4ch_in) ? 4 : 2, d->channels);
     d->in_ch_4 = (caps && caps->supports_4ch_in) ? 4 : 2;
 
-    // The S/PDIF readout, in the settings page's words (PanelSpdifStatus).
+    // The S/PDIF readout, in the settings page's words (PanelRefreshSpdifStatus).
     if (!caps || !caps->supports_multi_clock) {
         snprintf(d->spdif, sizeof(d->spdif), "absent on this device");
     } else {
@@ -763,8 +763,6 @@ int PanelMatrixCell(int r, int c) {
     return f;
 }
 
-int PanelMatrixColHubOwned(int c) { return MatrixColHubOwned(&g_m, c); }
-
 void PanelMatrixClick(int r, int c) {
     const int f = PanelMatrixCell(r, c);
     if (f & (PANEL_CELL_ABSENT | PANEL_CELL_FORBIDDEN)) return;
@@ -1018,10 +1016,29 @@ void PanelMatrixPairNote(int r, int c, int pair, char* out, int cap) {
     }
 }
 
-// Back to neutral: Mix0 and 1/2 alone - mirror ticks reset with it.
-void PanelMatrixResetCell(int r, int c) {
-    if (r == 0 && c > 0) PanelMatrixSetCellMix(c, 0);
-    if (PanelMatrixCellPairCount(r, c)) PanelMatrixSetCellPair(r, c, 0);    // one pair: clears the mirrors
+// A right-click anywhere in a ROUTED cell: back to neutral (Windows
+// WM_RBUTTONDOWN in emusbk_panel_matrix.c) - both selectors where it has
+// two: Mix0, and 1/2 alone (mirror ticks reset with it). Never the route:
+// unrouting is the left button's. Nothing written where it is neutral
+// already, and nothing on an empty cell - its column's mix is not shown
+// there. 1 = something changed.
+int PanelMatrixResetCell(int r, int c) {
+    int did = 0;
+    if (r < 0 || c < 0 || r >= MatrixRowCount(&g_m) || c >= MatrixRowCount(&g_m) || !g_m.routing[r][c]) return 0;
+    if (r == 0 && c > 0 && RoutingSinkMixGet(&g_m, c) != 0) {
+        RoutingSinkMixSet(&g_m, c, 0);
+        did = 1;
+    }
+    if (CellPairSink(r, c) && (RoutingSinkPairGet(&g_m, c) != 0 || RoutingSinkPairMaskGet(&g_m, c) != 1u)) {
+        RoutingSinkPairSet(&g_m, c, 0);              // one pair: clears the mirrors
+        did = 1;
+    }
+    if (CellPairSrc(r, c) && RoutingSrcPairGet(&g_m, r) != 0) {
+        RoutingSrcPairSet(&g_m, r, 0);
+        did = 1;
+    }
+    if (did && g_m.hub_api.nudge) g_m.hub_api.nudge();
+    return did;
 }
 
 // RULE A: does row/column `idx` name a box or an aggregate a program has

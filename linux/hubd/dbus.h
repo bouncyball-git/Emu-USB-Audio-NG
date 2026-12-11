@@ -13,7 +13,7 @@
 // from a shell.
 //
 //   busctl --user call org.emusbk.Hub1 /org/emusbk/Hub1 org.emusbk.Hub1 GetStatus
-//   busctl --user call org.emusbk.Hub1 /org/emusbk/Hub1 org.emusbk.Hub1 RestartBox s hw_35b4b3a4
+//   busctl --user call org.emusbk.Hub1 /org/emusbk/Hub1 org.emusbk.Hub1 RestartBox s hw_1a2b3c4d
 
 #ifndef EMUSBK_HUBD_DBUS_H
 #define EMUSBK_HUBD_DBUS_H

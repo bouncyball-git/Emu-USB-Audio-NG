@@ -1671,7 +1671,6 @@ INT_PTR CALLBACK SettingsPage::PageDeviceDlgProc(HWND hDlg, UINT msg, WPARAM wp,
         return FALSE;
     }
     return FALSE;
-    (void)lp;
 }
 
 INT_PTR CALLBACK SettingsPage::PageAboutDlgProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
@@ -1811,20 +1810,21 @@ void SettingsPage::PanelInit(HWND hDlg) {
         SendMessageA(ch_combo, CB_SETITEMDATA, idx0, (LPARAM)n);
         SendMessageA(ch_combo, CB_SETCURSEL, idx0, 0);
         EnableWindow(ch_combo, FALSE);
-    } else
-    for (int i = 0; i < kChannelChoicesCount; i++) {
-        // Skip 4-ch entry on devices that don't support it.
-        if (kChannelChoices[i].n == 4 && !m_supports_4ch_out) continue;
-        // Label format depends on whether the device's input expands
-        // alongside output. 0404: "2 in / 2 out" / "4 in / 4 out".
-        // 0204 (4-ch out, fixed 2-ch in): "2 in / 2 out" / "2 in / 4 out".
-        char ch_label[64];
-        int  in_for_this_choice = (kChannelChoices[i].n == 4 && m_supports_4ch_in) ? 4 : 2;
-        snprintf(ch_label, sizeof(ch_label), "%d in / %d out",
-                 in_for_this_choice, kChannelChoices[i].n);
-        int idx = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0, (LPARAM)ch_label);
-        SendMessageA(ch_combo, CB_SETITEMDATA, idx, (LPARAM)kChannelChoices[i].n);
-        if (kChannelChoices[i].n == m_out_channels) ch_select_idx = idx;
+    } else {
+        for (int i = 0; i < kChannelChoicesCount; i++) {
+            // Skip 4-ch entry on devices that don't support it.
+            if (kChannelChoices[i].n == 4 && !m_supports_4ch_out) continue;
+            // Label format depends on whether the device's input expands
+            // alongside output. 0404: "2 in / 2 out" / "4 in / 4 out".
+            // 0204 (4-ch out, fixed 2-ch in): "2 in / 2 out" / "2 in / 4 out".
+            char ch_label[64];
+            int  in_for_this_choice = (kChannelChoices[i].n == 4 && m_supports_4ch_in) ? 4 : 2;
+            snprintf(ch_label, sizeof(ch_label), "%d in / %d out",
+                     in_for_this_choice, kChannelChoices[i].n);
+            int idx = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0, (LPARAM)ch_label);
+            SendMessageA(ch_combo, CB_SETITEMDATA, idx, (LPARAM)kChannelChoices[i].n);
+            if (kChannelChoices[i].n == m_out_channels) ch_select_idx = idx;
+        }
     }
     SendMessageA(ch_combo, CB_SETCURSEL, ch_select_idx, 0);
     // Disable the combo entirely on single-mode devices — visual cue that

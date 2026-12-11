@@ -230,7 +230,7 @@ void PanelMixSet(int index, int field, int v, int persist) {
         case PANEL_F_MONO_SRC: InterlockedExchange(&m->mono_src, Clamp(v, 0, 2)); break;
         case PANEL_F_DIM:
             // Dim MOVES THE FADER to the dim level and remembers where it was
-            // (the Windows panel's MixerToggleDim).
+            // (the Windows panel's MixerMasterDimToggle).
             if (v && !m->dim) {
                 InterlockedExchange(&m->dim_prev_cdb, m->gain_cdb);
                 InterlockedExchange(&m->gain_cdb, EMUSBK_MASTER_DIM_CDB);
@@ -289,7 +289,6 @@ void PanelMeterStep(PanelMeter* m, int peak_cdb) {
 double   PanelMeterFrac(double db)   { return EmuMeterFrac(db); }
 double   PanelFaderPos(int cdb)      { return EmuFaderPosFromDb((long)cdb); }
 int      PanelFaderCdb(double pos)   { return (int)EmuFaderDbFromPos(pos); }
-unsigned PanelMixColor(int mix)      { return EmuMixColorRgb(mix); }
 
 void PanelPanLabel(int pan, char* out, int cap) {
     wchar_t w[16];

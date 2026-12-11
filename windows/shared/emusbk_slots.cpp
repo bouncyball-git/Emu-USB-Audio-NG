@@ -9,7 +9,7 @@
 // shared static library both link (docs/hub-move-plan.md, step 1), moved
 // unchanged from emusbk_asio_dll.cpp (2026-10-31). The slot NAME reader
 // is the hub's, platform-neutral (hub/emusbk_hub_shared.cpp); Linux
-// defines these two itself (linux/hubd/hub_host.cpp).
+// defines these two itself (hub/emusbk_hub_host_posix.cpp).
 
 #include <windows.h>
 #include <stdio.h>
