@@ -37,7 +37,10 @@ static const wchar_t* BaseNameOf(const wchar_t* path) {
 // user-mode binaries carry it as "VersionDate" in their version resource
 // (EMUSBK_*_VERSION_DATE, engine/emusbk_version.h); the drivers' date is
 // their INF DriverVer date, read back from an installed device
-// (DriverDateOf). ISO yyyy-mm-dd, never the locale short date: this column
+// (DriverDateOf) or, when no device of the driver exists at all (every box
+// unplugged and its old records removed - install.ps1 clears them), from
+// the driver package in the DriverStore (DriverStoreDateOf): the same
+// DriverVer. ISO yyyy-mm-dd, never the locale short date: this column
 // is read out and compared, and "08/09" is two days depending on the reader.
 
 // File size, written the way EXPLORER writes it: StrFormatByteSizeW is
@@ -82,6 +85,48 @@ static void DriverDateOf(const wchar_t* service, const GUID* cls,
         }
     }
     SetupDiDestroyDeviceInfoList(set);
+}
+
+// The DriverVer date of the driver PACKAGE staged in the DriverStore whose
+// DriverVer version is `ver` - the installed binary's, so an older package
+// still staged beside it is not read - as yyyy-mm-dd, or empty when none
+// matches. For when DriverDateOf has no device node to ask: DriverVer is
+// what a node's DriverDate is copied from, so the two agree.
+static void DriverStoreDateOf(const wchar_t* inf_name, const wchar_t* ver,
+                              wchar_t* out, size_t cch) {
+    wchar_t sys[MAX_PATH], pattern[MAX_PATH], path[MAX_PATH];
+    WIN32_FIND_DATAW fd;
+    HANDLE f;
+    size_t vlen;
+    out[0] = L'\0';
+    if (!ver || !ver[0]) return;
+    vlen = wcscspn(ver, L" ");                  // "1.0.0.24 (debug)": the number only
+    if (!GetSystemDirectoryW(sys, MAX_PATH)) return;
+    if (swprintf(pattern, MAX_PATH, L"%ls\\DriverStore\\FileRepository\\%ls_*", sys, inf_name) < 0) return;
+    f = FindFirstFileW(pattern, &fd);
+    if (f == INVALID_HANDLE_VALUE) return;
+    do {
+        HINF       inf;
+        INFCONTEXT ctx;
+        wchar_t    date[32], dver[64];
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+        if (swprintf(path, MAX_PATH, L"%ls\\DriverStore\\FileRepository\\%ls\\%ls",
+                     sys, fd.cFileName, inf_name) < 0) continue;
+        inf = SetupOpenInfFileW(path, NULL, INF_STYLE_WIN4, NULL);
+        if (inf == INVALID_HANDLE_VALUE) continue;
+        // DriverVer = mm/dd/yyyy,a.b.c.d
+        if (SetupFindFirstLineW(inf, L"Version", L"DriverVer", &ctx) &&
+            SetupGetStringFieldW(&ctx, 1, date, _countof(date), NULL) &&
+            SetupGetStringFieldW(&ctx, 2, dver, _countof(dver), NULL) &&
+            wcslen(dver) == vlen && _wcsnicmp(dver, ver, vlen) == 0) {
+            unsigned m = 0, d = 0, y = 0;
+            if (swscanf_s(date, L"%u/%u/%u", &m, &d, &y) == 3 &&
+                m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1980 && y <= 9999)
+                swprintf(out, cch, L"%04u-%02u-%02u", y, m, d);
+        }
+        SetupCloseInfFile(inf);
+    } while (!out[0] && FindNextFileW(f, &fd));
+    FindClose(f);
 }
 
 // FileVersion of a file on disk, and its VersionDate (see THE DATE COLUMN)
@@ -286,6 +331,29 @@ static HFONT g_about_link;
 static const wchar_t kEmuGithubUrl[] =
     L"https://github.com/bouncyball-git/Emu-USB-Audio-NG";
 
+// The link's control exactly as wide as its text, in its own font: the
+// hand cursor (WM_SETCURSOR) shows over the whole control, so it must end
+// where the link ends - and a fixed width in the .rc cut the public
+// repository's longer address short ("...Emu-USB-"). Measured, it fits
+// any address at any DPI.
+static void AboutFitLink(HWND hDlg) {
+    HWND  h = GetDlgItem(hDlg, IDC_ABOUT_GITHUB);
+    HDC   dc;
+    HFONT f, old = NULL;
+    SIZE  sz;
+    RECT  rc;
+    if (!h || !(dc = GetDC(h))) return;
+    f = (HFONT)SendMessageW(h, WM_GETFONT, 0, 0);
+    if (f) old = (HFONT)SelectObject(dc, f);
+    if (GetTextExtentPoint32W(dc, kEmuGithubUrl, (int)wcslen(kEmuGithubUrl), &sz) &&
+        GetWindowRect(h, &rc)) {
+        SetWindowPos(h, NULL, 0, 0, sz.cx + 2, rc.bottom - rc.top,
+                     SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    if (old) SelectObject(dc, old);
+    ReleaseDC(h, dc);
+}
+
 static void AboutFill(HWND hDlg) {
         wchar_t path[MAX_PATH], bin[MAX_PATH];
         wchar_t ver[32], size[32], date[24];
@@ -389,6 +457,7 @@ static void AboutFill(HWND hDlg) {
         // The bridge's nodes are root-enumerated MEDIA devices (bridgedev).
         DriverDateOf(L"emusbk_bridge", &kClassMedia, L"ROOT",
                      date, _countof(date));
+        if (!date[0]) DriverStoreDateOf(L"emusbk_bridge.inf", ver, date, _countof(date));
         SetDlgItemTextW(hDlg, IDC_ABOUT_D_BRIDGE, date);
         SetDlgItemTextW(hDlg, IDC_ABOUT_F_BRIDGE,
                         bin[0] ? BaseNameOf(bin) : L"emusbk_bridge.sys");
@@ -400,6 +469,8 @@ static void AboutFill(HWND hDlg) {
         // A box's function node, under the USB enumerator, in whatever
         // class it is bound in.
         DriverDateOf(L"emusbk_usb", NULL, L"USB", date, _countof(date));
+        // No box connected and no record of one: the staged package's date.
+        if (!date[0]) DriverStoreDateOf(L"emusbk_usb.inf", ver, date, _countof(date));
         SetDlgItemTextW(hDlg, IDC_ABOUT_D_SYS, date);
         SetDlgItemTextW(hDlg, IDC_ABOUT_F_SYS,
                         bin[0] ? BaseNameOf(bin) : L"emusbk_usb.sys");
@@ -532,6 +603,7 @@ INT_PTR CALLBACK PageAboutProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
             HWND h = GetDlgItem(hDlg, IDC_ABOUT_GITHUB);
             if (h) SendMessageW(h, WM_SETFONT, (WPARAM)g_about_link, TRUE);
         }
+        AboutFitLink(hDlg);                 // after its font: measured in it
 
         AboutFill(hDlg);
         return TRUE;
