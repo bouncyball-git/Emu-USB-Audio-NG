@@ -1019,7 +1019,12 @@ static int fetch_string(HANDLE h, uint8_t idx, char *out, size_t outsz) {
                         USB_LANGID_EN_US,
                         buf, sizeof(buf));
     if (got < 2 || buf[1] != DT_STRING) return 0;
-    size_t chars = (buf[0] - 2) / 2;
+    // Read no further than what both the descriptor claims AND what came
+    // back: a box with an erased string sends odd headers (bLength 3 with
+    // one byte of payload, or more than it delivers), and bLength < 2
+    // would wrap the count.
+    size_t len = buf[0] < got ? buf[0] : got;
+    size_t chars = len >= 2 ? (len - 2) / 2 : 0;
     size_t i;
     for (i = 0; i < chars && (i + 1) < outsz; i++) {
         WCHAR w = (WCHAR)(buf[2 + i*2] | (buf[2 + i*2 + 1] << 8));
@@ -1166,7 +1171,7 @@ static void dump_status_requests(HANDLE h, const uint8_t* cfg, DWORD cfg_bytes) 
             uint8_t len  = cfg[off];
             uint8_t type = cfg[off + 1];
             if (len == 0 || off + len > cfg_bytes) break;
-            if (type == DT_INTERFACE && cfg[off + 3] == 0) {
+            if (type == DT_INTERFACE && len >= 9 && cfg[off + 3] == 0) {
                 // Only query alt 0 - one query per interface number.
                 uint8_t ifnum = cfg[off + 2];
                 EMUSBK_CONTROL_TRANSFER_IN_HEADER hdr = {0};
@@ -1403,24 +1408,26 @@ static void dump_extension_unit_probe(HANDLE h) {
                 // Per-channel CN=1..bNrChannels. Most STALL (the typical
                 // master-only case) but any non-STALL response reveals
                 // hidden per-channel state worth knowing about.
-                for (uint8_t cn = 1; cn <= n->channels; cn++) {
+                // int, not uint8_t: a descriptor that says 255 channels
+                // would wrap a byte counter and never end.
+                for (int cn = 1; cn <= n->channels; cn++) {
                     uint8_t buf[8] = {0};
                     int got_cur = probe_ext_unit_cn(h, n->id, n->iface,
-                                                    cs, cn, 0x81, buf, 4);
+                                                    cs, (uint8_t)cn, 0x81, buf, 4);
                     if (got_cur <= 0) {
-                        printf("      CN=%u           : GET_CUR <stalled>\n", cn);
+                        printf("      CN=%d           : GET_CUR <stalled>\n", cn);
                         continue;
                     }
                     // First CN that responds gets the full GET_CUR/MIN/MAX/RES
                     // dump - subsequent channels usually hold similar shape.
-                    printf("      CN=%u:\n", cn);
+                    printf("      CN=%d:\n", cn);
                     printf("        %-7s :", "GET_CUR");
                     for (int i = 0; i < got_cur; i++) printf(" %02X", buf[i]);
                     printf("\n");
                     for (int r = 1; r < (int)(sizeof(reqs)/sizeof(reqs[0])); r++) {
                         memset(buf, 0, sizeof(buf));
                         int got = probe_ext_unit_cn(h, n->id, n->iface,
-                                                    cs, cn, reqs[r].breq, buf, 4);
+                                                    cs, (uint8_t)cn, reqs[r].breq, buf, 4);
                         if (got <= 0) {
                             printf("        %-7s : <stalled / not supported>\n",
                                    reqs[r].name);

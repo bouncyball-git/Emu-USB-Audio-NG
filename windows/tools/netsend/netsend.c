@@ -327,6 +327,11 @@ int main(int argc, char** argv) {
     gain = pow(10.0, level_db / 20.0);
     if (gain > 1.0) gain = 1.0;
 
+    // Both divide the pacing and the signal: 0 (or a clock at -100 %)
+    // would be a division by zero, and the samples NaN.
+    if (rate < 8000 || rate > 768000) { printf("--rate must be 8000..768000\n"); return 2; }
+    if (ppm <= -100000.0 || ppm >= 100000.0) { printf("--ppm must be within +-100000\n"); return 2; }
+
     if (EmuNetInit() != 0 || EmuNetResolve(host, &ip) != 0) {
         printf("cannot resolve %s\n", host);
         return 1;

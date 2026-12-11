@@ -110,7 +110,11 @@ static int RecordCallback(void* user, unsigned char* buf, unsigned long bytes, u
         // channels interleaved — exactly the WAV PCM 24-bit layout.
         ULONG to_write = (ULONG)frames * r->bytes_per_frame;
         if (to_write > bytes) to_write = bytes;
-        size_t wrote = fwrite(buf, 1, to_write, r->wav_fp);
+        // A WAV's sizes are 32-bit: past 4 GB its header would lie, so
+        // the file stops there (the counts and the stream go on).
+        if (r->wav_data_bytes + (long long)to_write > 0xFFFFFFFFLL - 36)
+            to_write = 0;
+        size_t wrote = to_write ? fwrite(buf, 1, to_write, r->wav_fp) : 0;
         r->wav_data_bytes += (long long)wrote;
     }
     return 0;

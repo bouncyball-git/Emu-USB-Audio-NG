@@ -238,13 +238,14 @@ static int open_0404(HANDLE* out_h) {
                 fprintf(stderr, "CreateFile failed: %lu\n", GetLastError());
                 return -1;
             }
-            printf("Found 0404 %ls\n  on %ls\n\n", devs[i].instance_id,
-                   devs[i].interface_path);
+            printf("Found PID 0x%04X %ls\n  on %ls\n\n", g_target_pid,
+                   devs[i].instance_id, devs[i].interface_path);
             *out_h = h;
             return 0;
         }
     }
-    fprintf(stderr, "No 0404 (PID 0x3F04) bound to emusbk_usb.sys.\n");
+    fprintf(stderr, "No box with PID 0x%04X%s%ls bound to emusbk_usb.sys.\n",
+            g_target_pid, g_match[0] ? " matching " : "", g_match);
     return -1;
 }
 
@@ -446,7 +447,7 @@ int main(int argc, char** argv) {
         DWORD got = 0;
         Snapshot before, after;
         BOOL ok;
-        printf("[Reset mode - EMUSBK_IOCTL_RESET_DEVICE (USB port reset)]\n\n");
+        printf("[Reset mode - EMUSBK_IOCTL_RESET_DEVICE (the driver's pipe-level reset)]\n\n");
         take_snapshot(h, &before);
         printf("Before:\n");
         print_snapshot(&before);

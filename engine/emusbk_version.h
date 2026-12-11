@@ -418,12 +418,20 @@
 //                       struct's char array is read no further than its
 //                       own size; the latency columns sum Core Audio's
 //                       readings without a UInt32 overflow trap.
+// HUBD 1.0.0.17, PANEL 1.0.0.19 (2026-12-11, audit 3, the C read): HUBD
+//                       (MC1, MC2): an aggregate's clock master is worked
+//                       out on the main queue, not by its 1 ms thread from
+//                       the settings files every tick of the start's hold;
+//                       member keys parsed only past a real "hw_". PANEL
+//                       (MC3, MC4): Renumber counts a member listed twice
+//                       once (a longer Members list overran its plan); a
+//                       Router cell's mix is read only inside the matrix.
 // ---------------------------------------------------------------------
-#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.16"      // emusbk-hubd (macos/hubd)
-#define EMUSBK_MAC_HUBD_VERSION_REV    16
+#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.17"      // emusbk-hubd (macos/hubd)
+#define EMUSBK_MAC_HUBD_VERSION_REV    17
 #define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-11"   // the day this number was set
-#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.18"     // E-MU USB.app (macos/app)
-#define EMUSBK_MAC_PANEL_VERSION_REV   18
+#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.19"     // E-MU USB.app (macos/app)
+#define EMUSBK_MAC_PANEL_VERSION_REV   19
 #define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-11"
 #define EMUSBK_MAC_HAL_VERSION_STR     "1.0.0.4"      // emusbk.driver, the Core Audio plug-in (macos/hal)
 #define EMUSBK_MAC_HAL_VERSION_REV     4

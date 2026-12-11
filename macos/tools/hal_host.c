@@ -225,7 +225,7 @@ static EmuHalRegion* OpenRegionFor(const char* uid) {
         EmuHalRegionNameA(h, rn, sizeof(rn));
         if (EmuShmOpen(&m, rn, 0)) {
             EmuHalRegion* t = (EmuHalRegion*)EmuShmMap(&m, sizeof(EmuHalRegion), 0);
-            if (t && strcmp(t->uid, uid) == 0 && t->created == atomic_load(&dir->box[i].created)) return t;
+            if (t && strncmp(t->uid, uid, sizeof(t->uid)) == 0 && t->created == atomic_load(&dir->box[i].created)) return t;
             EmuShmClose(&m);
         }
     }
@@ -247,6 +247,8 @@ static void Run(Dev* d, int buffer, int seconds, double tone, double amp) {
     EmuHalRegion* r = NULL;
     uint64_t in_miss0 = 0, out_late0 = 0, hub_miss0 = 0, hub_frames0 = 0;
     OSStatus st;
+
+    if (!ib || !ob) { fprintf(stderr, "hal_host: out of memory\n"); free(ib); free(ob); return; }
 
     // The region, read-only, for the counters the plug-in and hubd keep.
     r = OpenRegionFor(d->uid);
@@ -416,6 +418,10 @@ int main(int argc, char** argv) {
         fprintf(stderr, "usage: hal_host [--bundle=PATH] [--buffer=N] [--seconds=N] [--tone=HZ] [--amp=A] [--list]\n");
         return 2;
     }
+    // Run divides by the buffer and allocates from it: 0 was a division
+    // by zero, a negative one a wrapped allocation.
+    if (buffer < 16 || buffer > 8192) { fprintf(stderr, "hal_host: --buffer must be 16..8192\n"); return 2; }
+    if (seconds < 1) { fprintf(stderr, "hal_host: --seconds must be at least 1\n"); return 2; }
     {
         mach_timebase_info_data_t tb;
         mach_timebase_info(&tb);

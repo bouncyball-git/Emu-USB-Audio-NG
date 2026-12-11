@@ -52,41 +52,58 @@ static PFN_NtQueryObject            g_qo;
 #define ObjectNameInformation            1
 #define ObjectTypeInformation            2
 
-static HANDLE g_name_h;
-static wchar_t g_name_buf[1024];
-static volatile LONG g_name_ok;
+// One query's own state. A worker that does not answer in time is left
+// running, so it must share NOTHING with later queries: it once wrote its
+// name into the next query's buffer and set that query's flag, reporting
+// one handle under another's name. It also queries its OWN duplicate, so
+// the caller closing its handle cannot hand the stuck query a reused one.
+// Whichever side finishes last frees it.
+typedef struct {
+    HANDLE        h;
+    wchar_t       buf[1024];
+    volatile LONG ok;
+    volatile LONG refs;
+} NameJob;
+
+static void NameJobRelease(NameJob* j) {
+    if (InterlockedDecrement(&j->refs) == 0) { CloseHandle(j->h); free(j); }
+}
 
 static DWORD WINAPI NameProc(LPVOID p) {
-    (void)p;
+    NameJob* j = (NameJob*)p;
     BYTE buf[2048];
     ULONG len = 0;
     memset(buf, 0, sizeof(buf));
-    if (NT_OK(g_qo(g_name_h, ObjectNameInformation, buf, sizeof(buf), &len))) {
+    if (NT_OK(g_qo(j->h, ObjectNameInformation, buf, sizeof(buf), &len))) {
         const UNI_STR* u = (const UNI_STR*)buf;
         if (u->Buffer && u->Length) {
             size_t n = u->Length / sizeof(wchar_t);
             if (n > 1023) n = 1023;
-            wmemcpy(g_name_buf, u->Buffer, n);
-            g_name_buf[n] = L'\0';
-            InterlockedExchange(&g_name_ok, 1);
+            wmemcpy(j->buf, u->Buffer, n);
+            j->buf[n] = L'\0';
+            InterlockedExchange(&j->ok, 1);
         }
     }
+    NameJobRelease(j);
     return 0;
 }
 
 // 1 = *out holds the name. A query that does not answer in `ms` is left
 // running (the thread is leaked, never terminated) and reported as unknown.
 static int NameOf(HANDLE h, wchar_t* out, size_t cch, DWORD ms) {
-    g_name_h = h;
-    g_name_buf[0] = L'\0';
-    InterlockedExchange(&g_name_ok, 0);
-    HANDLE t = CreateThread(NULL, 0, NameProc, NULL, 0, NULL);
-    if (!t) return 0;
+    NameJob* j = (NameJob*)calloc(1, sizeof(*j));
+    if (!j) return 0;
+    if (!DuplicateHandle(GetCurrentProcess(), h, GetCurrentProcess(), &j->h,
+                         0, FALSE, DUPLICATE_SAME_ACCESS)) { free(j); return 0; }
+    j->refs = 2;
+    HANDLE t = CreateThread(NULL, 0, NameProc, j, 0, NULL);
+    if (!t) { CloseHandle(j->h); free(j); return 0; }
     const DWORD w = WaitForSingleObject(t, ms);
-    if (w == WAIT_OBJECT_0) CloseHandle(t);
-    if (w != WAIT_OBJECT_0 || !InterlockedCompareExchange(&g_name_ok, 0, 0)) return 0;
-    wcsncpy_s(out, cch, g_name_buf, _TRUNCATE);
-    return 1;
+    CloseHandle(t);                 // closing the handle does not stop the thread
+    const int ok = (w == WAIT_OBJECT_0) && InterlockedCompareExchange(&j->ok, 0, 0);
+    if (ok) wcsncpy_s(out, cch, j->buf, _TRUNCATE);
+    NameJobRelease(j);
+    return ok;
 }
 
 // A DEVICE OBJECT, i.e. anything that is not an ordinary file on a disk or

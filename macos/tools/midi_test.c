@@ -303,8 +303,12 @@ static int Loopback(void) {
     memcpy(s, head, sizeof(head));
     n = sizeof(head);
     s[n++] = 0xF0;
+    // ID 0x7D (non-commercial / test use): no product acts on it. A
+    // counting payload from 0x00 addressed the 3-byte manufacturer ID
+    // 00 01 02 - a real maker's - and a synth on MIDI OUT instead of the
+    // loopback cable would have been sent 400 bytes in its name.
     for (i = 0; i < 400; i++) {
-        s[n++] = (uint8_t)(i & 0x7F);
+        s[n++] = (uint8_t)(i == 0 ? 0x7D : (i & 0x7F));
         if (i == 200) s[n++] = 0xF8;              // a clock inside the SysEx
     }
     s[n++] = 0xF7;

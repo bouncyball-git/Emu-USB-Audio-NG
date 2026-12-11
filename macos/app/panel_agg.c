@@ -695,6 +695,10 @@ static int RenumPlan(int ai, RenumSlot* s, int* n_out) {
             if (_wcsicmp(hk, k) == 0) found = j;
         }
         if (found < 0) return -1;
+        // A key listed twice (a hand-edited store): its first place only.
+        // Each slot counted once keeps count <= n <= EMUSBK_MAX_DEVICES,
+        // the size of at[] - Members holds 40 keys.
+        if (is_member[found]) continue;
         if (pid && s[found].pid != pid) return -2;
         pid = s[found].pid;
         at[count++] = found;

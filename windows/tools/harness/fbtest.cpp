@@ -7,7 +7,9 @@
 // Why this exists: the multi-destination drift servo's feed-forward term
 // is freqm/freqn, and on all three E-mu boxes it read exactly 0 ppm —
 // three independent crystals reporting precisely nominal, which is not
-// credible. This opens ONE device directly (no ASIO, no hub) and prints
+// credible. This opens a device directly (no ASIO, no hub; --index N for
+// one, otherwise every box in turn - one the hub streams refuses the
+// open, the driver's per-interface claim) and prints
 // the raw feedback bytes and the decoded state every second, so the
 // question "does freqm ever move, and what is the device actually
 // sending?" gets an answer instead of a theory.
@@ -115,7 +117,13 @@ int wmain(int argc, wchar_t** argv) {
             prev_m = fm;
         }
         InterlockedExchange(&g_stop, 1);
-        if (WaitForSingleObject(th, 8000) == WAIT_OBJECT_0) CloseHandle(th);
+        if (WaitForSingleObject(th, 8000) != WAIT_OBJECT_0) {
+            // The run thread still uses the engine: closing it now would
+            // free it under that thread. Leave both and stop here.
+            wprintf(L"  the stream did not stop within 8 s; engine left open, exiting\n");
+            return 1;
+        }
+        CloseHandle(th);
         EngineClose(eng);
 
         wprintf(L"  -> freqm %s during the run\n",

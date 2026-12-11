@@ -209,9 +209,21 @@ static void Probe(const wchar_t* path) {
                 rangeCount = mi->Count;
                 // Walk the ranges and print the audio parameters. This is
                 // what the endpoint builder reads to decide a format.
+                // Bounded by the bytes that came back, not the driver's
+                // Count and sizes: this probes ANY audio driver's filter.
                 BYTE* p2 = buf + sizeof(KSMULTIPLE_ITEM);
+                BYTE* end = buf + (ret < needed ? ret : needed);
                 for (ULONG r = 0; r < mi->Count; r++) {
                     KSDATARANGE_AUDIO* a = (KSDATARANGE_AUDIO*)p2;
+                    if (p2 + sizeof(KSDATARANGE) > end ||
+                        a->DataRange.FormatSize < sizeof(KSDATARANGE) ||
+                        a->DataRange.FormatSize > (ULONG)(end - p2)) break;
+                    if (a->DataRange.FormatSize < sizeof(KSDATARANGE_AUDIO)) {
+                        wprintf(L"        range %lu: size=%lu (not an audio range)\n",
+                                r, a->DataRange.FormatSize);
+                        p2 += ((a->DataRange.FormatSize + 7) & ~7u);
+                        continue;
+                    }
                     wprintf(L"        range %lu: size=%lu ch=%lu bits=%lu-%lu "
                             L"rate=%lu-%lu\n",
                             r, a->DataRange.FormatSize, a->MaximumChannels,

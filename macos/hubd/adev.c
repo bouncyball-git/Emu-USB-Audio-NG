@@ -102,6 +102,10 @@ typedef struct Adev {
     uint64_t  clk_host;                 // mach time of the latest count
     _Atomic uint64_t last_client;       // mach time a client's IO was last fresh
     uint64_t  last_target;              // "now" on the timeline at the last tick
+    // The clock master's pair, -1 = none (software): MasterPair's answer,
+    // worked out on the main queue (AdevUp, every AdevScan) - it reads the
+    // settings, which the 1 ms thread's hold must not do every tick.
+    _Atomic int master_k;
 
     unsigned long long ticks, stalls, out_frames, clock_changes;
 } Adev;
@@ -310,10 +314,12 @@ static void TrimApply(Adev* v, unsigned long age) {
 // pair's age is noisy, but the DIFFERENCE between two pairs' ages read at one
 // instant is steady; so each window of HOLD_WIN_MS, a slave whose mean
 // difference from the master is past a quarter transfer is moved onto it.
+// Main queue only (it reads the settings): the thread reads v->master_k.
 static int MasterPair(const Adev* v) {
-    wchar_t m[64];
+    wchar_t m[64] = L"";
     int k;
     if (!EmuAggregateClockMaster(v->name, v->rate_hz, m, 64)) return -1;
+    if (wcsncmp(m, L"hw_", 3) != 0) return -1;            // no master stored: nothing to parse
     {
         const uint32_t mh = (uint32_t)wcstoul(m + 3, NULL, 16);
         for (k = 0; k < v->n; k++) if (v->member_hash[k] == mh) return k;
@@ -323,9 +329,9 @@ static int MasterPair(const Adev* v) {
 
 static void HoldTick(Adev* v, const long* ages, const int* have, unsigned long per) {
     const uint64_t now = mach_absolute_time();
-    const int mi = MasterPair(v);
+    const int mi = atomic_load_explicit(&v->master_k, memory_order_relaxed);
     int k;
-    if (now >= v->hold_until || mi < 0 || !have[mi]) { if (now >= v->hold_until) v->hold_until = 0; return; }
+    if (now >= v->hold_until || mi < 0 || mi >= v->n || !have[mi]) { if (now >= v->hold_until) v->hold_until = 0; return; }
     for (k = 0; k < v->n; k++) {
         if (k == mi || !have[k]) continue;
         v->p[k].hold_sum += (double)(ages[k] - ages[mi]);
@@ -666,7 +672,7 @@ static int AdevUp(Adev* v, const wchar_t* name, int slot, int rate, const wchar_
     char map[80], evt[80];
     EmuHalRegion* r;
     int k, existed = 0;
-    wchar_t keys[NPAIR][32];
+    wchar_t keys[NPAIR][32] = { { 0 } };     // zeroed: a key under 3 characters parses as 0 below, not past its end
     const int n = EmuAggregateReadMembers(name, keys, NPAIR);
     if (n < 1) return 0;
 
@@ -733,6 +739,8 @@ static int AdevUp(Adev* v, const wchar_t* name, int slot, int rate, const wchar_
     HostClock(v, mach_absolute_time());
     atomic_store(&r->in_live, 1);
     atomic_store(&r->out_live, 1);
+
+    atomic_store(&v->master_k, MasterPair(v));
 
     if (!g_th_up) {
         g_th_up = pthread_create(&g_th, NULL, Thread, NULL) == 0;
@@ -922,6 +930,7 @@ int AdevScan(void) {
         }
         InputsTick(v);
         LatencyPublish(v);
+        atomic_store(&v->master_k, MasterPair(v));          // the master moved in the panel: within a second
     }
     for (i = 0; i < ADEV_MAX; i++) {
         if (g_a[i].used && !seen[i]) { AdevDown(&g_a[i]); changed = 1; }

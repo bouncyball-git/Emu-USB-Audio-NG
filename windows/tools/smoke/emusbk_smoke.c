@@ -391,6 +391,11 @@ static int TestIsoSubmitIn(HANDLE h) {
     for (USHORT i = 0; i < numPkts; i++) {
         ULONG off = req->Packets[i].Offset;
         USHORT len = req->Packets[i].Length;
+        if (off > audioSize - 4) {      // the request comes back from the driver
+            printf("  packet[%u]: offset=%u length=%u status=0x%04X (offset out of the buffer)\n",
+                   i, off, len, req->Packets[i].Status);
+            continue;
+        }
         printf("  packet[%u]: offset=%u length=%u status=0x%04X data=%02X %02X %02X %02X\n",
                i, off, len, req->Packets[i].Status,
                buf[off+0], buf[off+1], buf[off+2], buf[off+3]);
@@ -565,6 +570,19 @@ int main(int argc, char** argv) {
 
     printf("\n--- TestQueryPipeInfo ---\n");
     int rc3 = TestQueryPipeInfo(h);
+
+    // Everything below changes the box's alt settings and sends iso
+    // packets, with interface, alt and packet sizes that are the 0204's.
+    // The device opened is the FIRST in the list, whatever box that is:
+    // any other model gets only the reads above. (An interface another
+    // program streams is safe either way: the driver refuses an alt change
+    // from any other handle, drv_interface.c's exclusivity gate.)
+    if (rc1 != 0) {
+        printf("\nNot an E-MU 0204 (or its descriptor could not be read):\n"
+               "the alt-setting and iso tests are 0204-only and were skipped.\n");
+        CloseHandle(h);
+        return rc1 | rc2 | rc3;
+    }
 
     printf("\n--- TestAltRoundTrip ---\n");
     int rc4 = TestAltRoundTrip(h);

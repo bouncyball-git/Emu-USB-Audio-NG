@@ -914,7 +914,7 @@ static int CellStalled(int r, int c) {
 }
 
 int PanelMatrixCellMix(int r, int c) {
-    if (r != 0 || c <= 0 || !g_m.routing[r][c]) return -1;
+    if (r != 0 || c <= 0 || c >= MatrixColCount(&g_m) || !g_m.routing[r][c]) return -1;
     return RoutingSinkMixGet(&g_m, c);
 }
 

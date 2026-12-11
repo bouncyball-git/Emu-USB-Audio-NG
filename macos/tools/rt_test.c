@@ -291,6 +291,13 @@ int main(int argc, char** argv) {
         }
         g.ref = (float*)calloc((size_t)g.n, sizeof(float));
         g.cap = (float*)calloc((size_t)g.n, sizeof(float));
+        {
+            // Proc writes cap and every cap2 unchecked: a run too long to
+            // allocate stops here, not in the IO thread.
+            int a, ok = g.n > 0 && g.ref && g.cap;
+            for (a = 0; a < n_also; a++) if (!g.cap2[a]) ok = 0;
+            if (!ok) { fprintf(stderr, "rt_test: no memory for a %.0f s run\n", secs); return 1; }
+        }
         if (AudioDeviceCreateIOProcID(d, Proc, NULL, &pid) != noErr || AudioDeviceStart(d, pid) != noErr) {
             fprintf(stderr, "rt_test: the device did not start\n");
             return 1;

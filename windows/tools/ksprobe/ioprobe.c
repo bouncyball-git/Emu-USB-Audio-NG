@@ -18,6 +18,13 @@
 //       non-zero samples, while feeding a 1 kHz tone through pended
 //       WRITE_CAPTURE requests. PASS when WASAPI delivers the tone.
 //
+//   render and capture share the bridge's one request queue with the
+//   hub service: each period completes ONE pended request, whoever's.
+//   With the hub running, render takes periods from it (gaps in what it
+//   plays) and capture mixes a 1 kHz tone into what the endpoint
+//   records. Stop the hub service first, or use play / ring, which leave
+//   the requests to the hub.
+//
 // Exit 0 on PASS, 1 otherwise.
 
 #define COBJMACROS
@@ -85,7 +92,7 @@ static int wait_state(HANDLE h, unsigned instance, unsigned seq_seen, EmuBridgeS
     if (DeviceIoControl(h, IOCTL_EMUBRIDGE_WAIT_STATE, &w, sizeof w, st, sizeof *st, &got, &ov)) ok = 1;
     else if (GetLastError() == ERROR_IO_PENDING) {
         if (WaitForSingleObject(ov.hEvent, timeout_ms) == WAIT_OBJECT_0 && GetOverlappedResult(h, &ov, &got, FALSE)) ok = 1;
-        else CancelIoEx(h, &ov);
+        else { CancelIoEx(h, &ov); GetOverlappedResult(h, &ov, &got, TRUE); }   /* ov and st are ours until it ends */
     }
     CloseHandle(ov.hEvent);
     return ok;
@@ -134,11 +141,12 @@ static const char* pid_name(unsigned long pid)
     HANDLE ph; char path[MAX_PATH]; DWORD n = MAX_PATH;
     if (!pid) return "-";
     ph = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid);
-    if (!ph) { sprintf(buf, "pid %lu (gone)", pid); return buf; }
+    /* snprintf: a program's file name can be longer than buf. */
+    if (!ph) { snprintf(buf, sizeof buf, "pid %lu (gone)", pid); return buf; }
     if (QueryFullProcessImageNameA(ph, 0, path, &n)) {
         const char* base = strrchr(path, '\\');
-        sprintf(buf, "%s (%lu)", base ? base + 1 : path, pid);
-    } else sprintf(buf, "pid %lu", pid);
+        snprintf(buf, sizeof buf, "%s (%lu)", base ? base + 1 : path, pid);
+    } else snprintf(buf, sizeof buf, "pid %lu", pid);
     CloseHandle(ph);
     return buf;
 }
@@ -471,16 +479,22 @@ static DWORD WINAPI capture_thread(LPVOID p)
 
 static int do_render(HANDLE h, const char* want, unsigned instance)
 {
-    char name[256]; wasapi_ctx c = {0}; HANDLE th; EmuBridgeState st = {0};
+    /* static: the WASAPI thread holds &c, and a failure below returns
+       while it runs (or it outlives the 3 s stop) - never a dead frame. */
+    char name[256]; static wasapi_ctx c; HANDLE th; EmuBridgeState st = {0};
     EmuBridgeSelect sel = { sizeof sel, instance };
-    OVERLAPPED ov[PENDED] = {0}; BYTE* buf[PENDED]; HANDLE ev[PENDED]; int i;
+    static OVERLAPPED ov[PENDED];   /* static: the kernel completes into it after a failure returns */
+    BYTE* buf[PENDED]; HANDLE ev[PENDED]; int i;
     unsigned long long packets = 0, bytes = 0, nonzero = 0; long maxabs = 0; DWORD t0;
 
     c.dev = find_endpoint(eRender, want, name, sizeof name);
     if (!c.dev) { printf("FAIL no render endpoint matching \"%s\"\n", want); return 1; }
     printf("endpoint: %s\n", name);
 
-    for (i = 0; i < PENDED; ++i) { ev[i] = CreateEvent(NULL, TRUE, FALSE, NULL); ov[i].hEvent = ev[i]; buf[i] = (BYTE*)malloc(MAX_PERIOD_BYTES); }
+    for (i = 0; i < PENDED; ++i) {
+        ev[i] = CreateEvent(NULL, TRUE, FALSE, NULL); ov[i].hEvent = ev[i]; buf[i] = (BYTE*)malloc(MAX_PERIOD_BYTES);
+        if (!ev[i] || !buf[i]) return fail("out of memory", GetLastError());
+    }
 
     th = CreateThread(NULL, 0, render_thread, &c, 0, NULL);
     while (!c.ok && WaitForSingleObject(th, 0) != WAIT_OBJECT_0) Sleep(10);
@@ -510,7 +524,7 @@ static int do_render(HANDLE h, const char* want, unsigned instance)
         }
     }
     InterlockedExchange(&c.stop, 1); WaitForSingleObject(th, 3000);
-    for (i = 0; i < PENDED; ++i) CancelIoEx(h, &ov[i]);
+    for (i = 0; i < PENDED; ++i) { DWORD g; CancelIoEx(h, &ov[i]); GetOverlappedResult(h, &ov[i], &g, TRUE); }
 
     printf("packets=%llu bytes=%llu (%.1f ms of audio) nonzero-samples=%llu max|s|=%ld (%.1f dBFS)\n",
            packets, bytes, st.render_rate ? bytes * 1000.0 / (st.render_rate * EMUBRIDGE_FRAME_BYTES) : 0.0,
@@ -523,9 +537,12 @@ static int do_render(HANDLE h, const char* want, unsigned instance)
 
 static int do_capture(HANDLE h, const char* want, unsigned instance)
 {
-    char name[256]; wasapi_ctx c = {0}; HANDLE th; EmuBridgeState st = {0};
+    /* static: the WASAPI thread holds &c, and a failure below returns
+       while it runs (or it outlives the 3 s stop) - never a dead frame. */
+    char name[256]; static wasapi_ctx c; HANDLE th; EmuBridgeState st = {0};
     EmuBridgeSelect sel = { sizeof sel, instance };
-    OVERLAPPED ov[PENDED] = {0}; BYTE* buf[PENDED]; HANDLE ev[PENDED]; int i;
+    static OVERLAPPED ov[PENDED];   /* static: the kernel completes into it after a failure returns */
+    BYTE* buf[PENDED]; HANDLE ev[PENDED]; int i;
     unsigned long long writes = 0; double phase = 0; DWORD t0, period;
 
     c.dev = find_endpoint(eCapture, want, name, sizeof name);
@@ -541,7 +558,10 @@ static int do_capture(HANDLE h, const char* want, unsigned instance)
     if (!st.capture_running || !st.capture_period_bytes) { printf("FAIL capture stream not running\n"); return 1; }
     period = st.capture_period_bytes;
 
-    for (i = 0; i < PENDED; ++i) { ev[i] = CreateEvent(NULL, TRUE, FALSE, NULL); ov[i].hEvent = ev[i]; buf[i] = (BYTE*)malloc(period); }
+    for (i = 0; i < PENDED; ++i) {
+        ev[i] = CreateEvent(NULL, TRUE, FALSE, NULL); ov[i].hEvent = ev[i]; buf[i] = (BYTE*)malloc(period);
+        if (!ev[i] || !buf[i]) return fail("out of memory", GetLastError());
+    }
 
     /* fill + pend */
     #define FILL(b) do { unsigned k; LONG* s = (LONG*)(b); for (k = 0; k < period / EMUBRIDGE_FRAME_BYTES; ++k) { \
@@ -565,7 +585,7 @@ static int do_capture(HANDLE h, const char* want, unsigned instance)
         }
     }
     InterlockedExchange(&c.stop, 1); WaitForSingleObject(th, 3000);
-    for (i = 0; i < PENDED; ++i) CancelIoEx(h, &ov[i]);
+    for (i = 0; i < PENDED; ++i) { DWORD g; CancelIoEx(h, &ov[i]); GetOverlappedResult(h, &ov[i], &g, TRUE); }
 
     printf("writes consumed=%llu  WASAPI frames=%llu nonzero-samples=%llu\n", writes, c.frames, c.nonzero);
     if (writes == 0)     { printf("FAIL: no WRITE_CAPTURE was consumed\n"); return 1; }
@@ -579,7 +599,7 @@ static int do_capture(HANDLE h, const char* want, unsigned instance)
 /* play: WASAPI tone into the render endpoint for N seconds. */
 static int do_play(const char* want, int seconds)
 {
-    char name[256]; wasapi_ctx c = {0}; HANDLE th;
+    char name[256]; static wasapi_ctx c; HANDLE th;   /* static: see do_render */
     c.dev = find_endpoint(eRender, want, name, sizeof name);
     if (!c.dev) { printf("FAIL no render endpoint matching \"%s\"\n", want); return 1; }
     printf("playing 1 kHz -6 dBFS into %s for %d s\n", name, seconds);
@@ -601,7 +621,7 @@ typedef EmuVirtualSharedState VRing;
 static int do_ring(const char* bridge_name, int seconds)
 {
     wchar_t wname[80]; char map[80]; HANDLE m; VRing* v; LONG w0, w1; int t; unsigned long long nonzero = 0; long maxabs = 0;
-    MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80);
+    if (!MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80)) { printf("FAIL bridge name too long\n"); return 1; }
     sprintf(map, EMUSBK_VIRTUAL_STATE_MAP_FMT_A, fnv1a_w(wname));
     m = OpenFileMappingA(FILE_MAP_READ, FALSE, map);
     if (!m) { printf("FAIL ring %s not found (is the panel running with a '%s' slot?)\n", map, bridge_name); return 1; }
@@ -632,7 +652,7 @@ static int do_ringrec(const char* bridge_name, int seconds, const char* path)
 {
     wchar_t wname[80]; char map[80]; HANDLE m; VRing* v; FILE* f;
     LONG rd; DWORD t0; unsigned long long total = 0; unsigned lapped = 0;
-    MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80);
+    if (!MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80)) { printf("FAIL bridge name too long\n"); return 1; }
     sprintf(map, EMUSBK_VIRTUAL_STATE_MAP_FMT_A, fnv1a_w(wname));
     m = OpenFileMappingA(FILE_MAP_READ, FALSE, map);
     if (!m) { printf("FAIL ring %s not found\n", map); return 1; }
@@ -682,7 +702,7 @@ static int do_watch(const char* bridge_name, int seconds, const char* hwhash)
     LONG w_prev; DWORD t_prev; int ticks = 0;
     LONG gap_max = 0; DWORD gap_at = 0;
 
-    MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80);
+    if (!MultiByteToWideChar(CP_ACP, 0, bridge_name, -1, wname, 80)) { printf("FAIL bridge name too long\n"); return 1; }
     sprintf(map, EMUSBK_VIRTUAL_STATE_MAP_FMT_A, fnv1a_w(wname));
     m = OpenFileMappingA(FILE_MAP_READ, FALSE, map);
     if (!m) { printf("FAIL ring %s not found\n", map); return 1; }
@@ -695,7 +715,7 @@ static int do_watch(const char* bridge_name, int seconds, const char* hwhash)
     printf("stats block %s: %s\n", map, stats ? "present" : "ABSENT (no consumer instance)");
 
     if (hwhash) {
-        sprintf(map, "Local\\emusbk_asio_state_v2_%s", hwhash);
+        snprintf(map, sizeof map, "Local\\emusbk_asio_state_v2_%s", hwhash);   /* hwhash is argv */
         md = OpenFileMappingA(FILE_MAP_READ, FALSE, map);
         if (md) dev = (volatile LONG*)MapViewOfFile(md, FILE_MAP_READ, 0, 0, 0);
         printf("device block %s: %s\n", map, dev ? "present" : "ABSENT (nobody holds it)");
@@ -710,11 +730,12 @@ static int do_watch(const char* bridge_name, int seconds, const char* hwhash)
            while it is absent. */
         if (hwhash && !dev) {
             char dm[80];
-            sprintf(dm, "Local%c%cemusbk_asio_state_v2_%s", 92, 92, hwhash);
+            snprintf(dm, sizeof dm, "Local%c%cemusbk_asio_state_v2_%s", 92, 92, hwhash);
             md = OpenFileMappingA(FILE_MAP_READ, FALSE, dm);
             if (md) {
                 dev = (volatile LONG*)MapViewOfFile(md, FILE_MAP_READ, 0, 0, 0);
                 if (dev) printf("%7.3f s  device block appeared\n", (now - t0) / 1000.0);
+                else { CloseHandle(md); md = NULL; }   /* retried next tick */
             }
         }
         LONG w = v->ring_wpos;
@@ -1025,7 +1046,7 @@ int main(int argc, char** argv)
     if (!strcmp(mode, "dev")) {
         /* Mirror of EmuSharedState's leading fields (asio/emusbk_asio.h): hardware device block. */
         char map[80]; HANDLE m; volatile LONG* d;
-        sprintf(map, "Local\\emusbk_asio_state_v2_%s", argc > 2 ? argv[2] : "nodev");
+        snprintf(map, sizeof map, "Local\\emusbk_asio_state_v2_%s", argc > 2 ? argv[2] : "nodev");
         m = OpenFileMappingA(FILE_MAP_READ, FALSE, map);
         if (!m) { printf("no device block %s (nobody holds the device)\n", map); return 1; }
         d = (volatile LONG*)MapViewOfFile(m, FILE_MAP_READ, 0, 0, 0);
