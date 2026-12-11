@@ -735,15 +735,18 @@ Needs the Xcode Command Line Tools (clang and swiftc); no Xcode.
 
 ```
 cd macos
-make            # everything, universal (arm64 + x86_64), ad-hoc signed
-make test       # the OS layer, the identity rule and the MIDI codec
-make pkg        # the installer: build/E-MU-USB-<version>.pkg
+./build.sh                  # everything, universal (arm64 + x86_64), ad-hoc signed
+./build.sh --test           # ...then the OS layer, the identity rule and the MIDI codec
+./build.sh --rebuild --pkg  # the release build: build/E-MU-USB-<version>.pkg
+./build.sh --clean          # delete build/
 ```
 
-The package has three choices: **Routing** (the hub as a launch daemon,
+`build.sh` is `windows\build.ps1`'s counterpart over the Makefile; `make`,
+`make test` and `make pkg` do the same steps directly. The package has
+three choices: **Routing** (the hub as a launch daemon,
 the Core Audio plug-in, the app, and the MIDI driver), **Netplay**, and a
 hidden part with the uninstaller. The app needs macOS 13 or later.
-`macos/install.sh` installs a build tree directly, for development. For
+`sudo macos/install.sh` installs a build tree directly, for development. For
 distribution, `macos/packaging/build-pkg.sh` takes `EMUSBK_SIGN_APP` and
 `EMUSBK_SIGN_PKG` (Developer ID identities).
 

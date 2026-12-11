@@ -5,7 +5,7 @@
 
 # install.sh - install the emusbk Mac driver for development (docs/macos-plan.md, step 3c).
 #
-#   sudo macos/install.sh          (after `cd macos && make`)
+#   sudo macos/install.sh          (after `cd macos && ./build.sh`, or make)
 #
 # What it does, in order - nothing else:
 #   1. stops a previous emusbk-hubd LaunchDaemon, if one is loaded
@@ -34,9 +34,9 @@ bundle=emusbk.driver
 [ "$(id -u)" -eq 0 ] || { echo "install.sh: run it with sudo" >&2; exit 1; }
 user=${SUDO_USER:-}
 [ -n "$user" ] && [ "$user" != root ] || { echo "install.sh: run it with sudo from your own account (SUDO_USER is not set)" >&2; exit 1; }
-[ -x "$build/emusbk-hubd" ] || { echo "install.sh: $build/emusbk-hubd is missing - run make first" >&2; exit 1; }
-[ -d "$build/$bundle" ] || { echo "install.sh: $build/$bundle is missing - run make first" >&2; exit 1; }
-[ -d "$build/emusbk.plugin" ] || { echo "install.sh: $build/emusbk.plugin is missing - run make first" >&2; exit 1; }
+[ -x "$build/emusbk-hubd" ] || { echo "install.sh: $build/emusbk-hubd is missing - run ./build.sh (or make) first" >&2; exit 1; }
+[ -d "$build/$bundle" ] || { echo "install.sh: $build/$bundle is missing - run ./build.sh (or make) first" >&2; exit 1; }
+[ -d "$build/emusbk.plugin" ] || { echo "install.sh: $build/emusbk.plugin is missing - run ./build.sh (or make) first" >&2; exit 1; }
 codesign --verify --strict "$build/$bundle" || { echo "install.sh: $build/$bundle does not verify" >&2; exit 1; }
 if pgrep -x emusbk-hubd >/dev/null 2>&1 && ! launchctl print system/$label >/dev/null 2>&1; then
     echo "install.sh: an emusbk-hubd is running outside launchd - stop it first (it holds the boxes)" >&2
