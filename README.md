@@ -27,6 +27,17 @@ of the control panel on Windows and macOS.
 > free project with one developer, so for now it does without. Details:
 > [what this means for you](https://bouncyball-git.github.io/Emu-USB-Audio-NG/install.html#unsigned).
 
+> [!TIP]
+> **No E-mu box? The routing works without one, and without a driver to
+> sign.** The **Routing only** install type needs no test mode: virtual
+> ASIO endpoints to route and mix stereo audio between programs, a Vaux to
+> play to or record from any other sound device of the computer, and
+> playing over the network: uncompressed stereo to another computer on the
+> local network and back, which needs only the small Netplay there (the
+> **Netplay only** install type) or the suite. On the Mac the package works
+> the same way as it is. Only Windows' own playback and recording devices
+> (the audio bridge) need their driver.
+
 ## Why this project exists
 
 These devices are USB audio interfaces from the late 2000s. They were never
