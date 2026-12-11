@@ -835,3 +835,7 @@ behavior and ports the algorithms (e.g. `next_packet_size`,
 USBD/KMDF stack instead of Linux usbcore. The kernel driver itself is derived
 from libusbK (dual BSD/GPLv3 — used here under **GPLv3**) with libusbK's
 `% 8 == 0` iso constraint removed to match Creative's captured URB recipe.
+
+---
+
+<p align="center">Copyright (c) 2026 Bouncyball</p>
