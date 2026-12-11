@@ -25,8 +25,14 @@ Push-Location $PSScriptRoot
 try {
     Write-EmuHead 'PREfast: emusbk_usb.sys'
     Enter-EmuMsbuild
+    # Release, as the baseline was made, but built into a folder of its own:
+    # into x64\Release it replaced the driver build.ps1 had signed with the
+    # project key by one the WDK's test key signed, and the setup package
+    # then refused it (2026-12-11). The bridge's script analyses Debug.
+    $out = Join-Path $PSScriptRoot 'x64\prefast\'
     & msbuild.exe 'emusbk_sys.vcxproj' /nologo /t:Rebuild `
         /p:Configuration=Release /p:Platform=x64 `
+        "/p:OutDir=$out" "/p:IntDir=$($out)obj\" `
         /p:RunCodeAnalysis=true /p:EnablePREfast=true /v:minimal *> $log
 
     if (Select-String -Path $log -Pattern 'error ' -Quiet) {

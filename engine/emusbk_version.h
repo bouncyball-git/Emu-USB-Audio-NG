@@ -448,10 +448,10 @@
 #define EMUSBK_SUITE_VERSION_MAJOR 1
 #define EMUSBK_SUITE_VERSION_MINOR 0
 #define EMUSBK_SUITE_VERSION_BUILD 0
-#define EMUSBK_SUITE_VERSION_REV   14
+#define EMUSBK_SUITE_VERSION_REV   15
 
-#define EMUSBK_SUITE_VERSION_STR   "1.0.0.14"
-#define EMUSBK_SUITE_VERSION_DATE  "2026-12-09"  // the day this number was set
+#define EMUSBK_SUITE_VERSION_STR   "1.0.0.15"
+#define EMUSBK_SUITE_VERSION_DATE  "2026-12-11"  // the day this number was set
 
 // The packaged installer's Inno Setup AppId - its identity, FIXED FOREVER:
 // a new one would install beside the old suite instead of upgrading it.
