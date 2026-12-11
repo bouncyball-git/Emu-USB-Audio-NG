@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emu USB Audio NG — screenshots</title>
+<style>
+  :root {
+    --bg: #f7f8f7;
+    --fg: #1c211d;
+    --muted: #5a645c;
+    --accent: #1f8a4c;
+    --card: #ffffff;
+    --line: #b9c2bb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141815;
+      --fg: #e4e9e5;
+      --muted: #9aa69d;
+      --accent: #4fbf7f;
+      --card: #1d231f;
+      --line: #445048;
+    }
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    margin: 0;
+    padding: 32px 24px 48px;
+    line-height: 1.45;
+  }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 19px; margin: 40px 0 4px; color: var(--accent); }
+  .lead { color: var(--muted); margin: 0 0 16px; }
+  nav a { color: var(--accent); margin-right: 16px; }
+  figure {
+    margin: 20px 0 0;
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  figcaption { margin-top: 10px; }
+  figcaption b { color: var(--fg); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 20px; }
+  .pair figure { display: flex; flex-direction: column; justify-content: space-between; }
+  footer { margin-top: 48px; text-align: center; color: var(--muted); }
+</style>
+<main>
+
+<h1>Emu USB Audio NG — screenshots</h1>
+<p class="lead">The control panel on Windows and on macOS. Back to the
+<a href="../README.md">README</a>.</p>
+<nav><a href="#windows">Windows</a><a href="#macos">macOS</a></nav>
+
+<h2 id="windows">Windows</h2>
+
+<figure>
+  <img src="screenshots/windows/devices.png" width="1122" height="729" alt="The Devices tab">
+  <figcaption><b>Devices.</b> Every box the driver has seen, with what is using it,
+  its rate, buffer, URB depth and measured latencies; boxes that are unplugged
+  stay listed with their settings.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/windows/devices-aggregate.png" width="1122" height="729" alt="The Devices tab with an aggregate">
+  <figcaption><b>An aggregate.</b> Three boxes joined into one 6-in/6-out device,
+  each member's channels shown under it.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/windows/router.png" width="1122" height="729" alt="The Router tab">
+  <figcaption><b>Router.</b> The routing matrix: sources down the side, destinations
+  across the top — the mixer, Windows bridges, virtual ASIO endpoints (Vasio),
+  Vaux links and the boxes themselves.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/windows/mixer.png" width="1122" height="729" alt="The Mixer tab">
+  <figcaption><b>Mixer.</b> A strip per source with meters, fader, pan, mute,
+  solo and mono, each assigned to one of four mixes; the bus rate and buffer
+  targets along the bottom.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/windows/status.png" width="1122" height="729" alt="The Status tab">
+  <figcaption><b>Status.</b> The hub service's live view: the mixer's sources
+  and sinks with their buffers, rate correction and dropouts, the direct routes
+  and the Vaux links.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/windows/status-bridges.png" width="1122" height="729" alt="The Status tab, scrolled to the bridges">
+  <figcaption><b>Status, further down.</b> The Windows audio bridges and the
+  program sessions playing into each.</figcaption>
+</figure>
+
+<div class="pair">
+  <figure>
+    <img src="screenshots/windows/device-menu.png" width="288" height="386" alt="A device's right-click menu">
+    <figcaption><b>A device's right-click menu</b> on the Devices tab.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/windows/asio-settings.png" width="457" height="685" alt="The ASIO settings dialog">
+    <figcaption><b>ASIO settings</b> for one box: buffer, rate, clock, USB poll
+    and URB depth, with its latencies.</figcaption>
+  </figure>
+</div>
+
+<div class="pair">
+  <figure>
+    <img src="screenshots/windows/add-endpoint.png" width="474" height="389" alt="The Add endpoint dialog">
+    <figcaption><b>Add endpoint</b> on the Router tab: a bridge, a virtual ASIO
+    endpoint or a Vaux.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/windows/aggregate.png" width="522" height="554" alt="The aggregate dialog">
+    <figcaption><b>Aggregate devices:</b> the members, their order and the clock
+    source.</figcaption>
+  </figure>
+</div>
+
+<div class="pair">
+  <figure>
+    <img src="screenshots/windows/output-delay.png" width="602" height="539" alt="The Output delay dialog">
+    <figcaption><b>Output delay:</b> holds back the mixer's audio to one box, as
+    a time or as a speaker distance.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/windows/calibrate-latency.png" width="682" height="694" alt="The Calibrate latency dialog">
+    <figcaption><b>Calibrate latency:</b> measures a box's real round trip through
+    a loopback cable.</figcaption>
+  </figure>
+</div>
+
+<div class="pair">
+  <figure>
+    <img src="screenshots/windows/update-firmware.png" width="642" height="594" alt="The Update firmware dialog">
+    <figcaption><b>Update firmware</b> for one box, with the firmware it runs.</figcaption>
+  </figure>
+  <figure>
+    <img src="screenshots/windows/rename-device.png" width="474" height="299" alt="The Rename device dialog">
+    <figcaption><b>Rename device:</b> a name shown only in the panel.</figcaption>
+  </figure>
+</div>
+
+<h2 id="macos">macOS</h2>
+
+<figure>
+  <img src="screenshots/macos/mixer.png" width="1116" height="623" alt="The Mixer tab on macOS">
+  <figcaption><b>Mixer.</b> The same mixer as on Windows; the virtual Core Audio
+  endpoints are the Vaudio strips.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/macos/router.png" width="1111" height="620" alt="The Router tab on macOS">
+  <figcaption><b>Router.</b> The same matrix, with a direct route from a Vaudio
+  endpoint to a Vaux.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/macos/status.png" width="1115" height="619" alt="The Status tab on macOS">
+  <figcaption><b>Status.</b> The hub service's live view.</figcaption>
+</figure>
+
+<figure>
+  <img src="screenshots/macos/about.png" width="1114" height="620" alt="The About tab on macOS">
+  <figcaption><b>About.</b> Every installed part with its size, date and version.</figcaption>
+</figure>
+
+<div class="pair">
+  <figure>
+    <img src="screenshots/macos/netplay.png" width="418" height="325" alt="The Netplay in the menu bar">
+    <figcaption><b>Netplay</b> in the menu bar: the far end of a Vaux, with a level
+    for each direction.</figcaption>
+  </figure>
+</div>
+
+<footer>Copyright (c) 2026 Bouncyball</footer>
+</main>

@@ -5,6 +5,9 @@ Modern drivers for the old E-mu USB audio interfaces — **0202 USB**,
 abandoned 32-bit kernel driver on Windows, with ports to macOS and Linux
 that share the same engine, routing hub and model.
 
+**[Screenshots](docs/screenshots.html)** of the control panel on Windows
+and macOS (a page to open in a browser).
+
 ## Why this project exists
 
 These devices are USB audio interfaces from the late 2000s. They were never
