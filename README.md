@@ -5,8 +5,10 @@ Modern drivers for the old E-mu USB audio interfaces — **0202 USB**,
 abandoned 32-bit kernel driver on Windows, with ports to macOS and Linux
 that share the same engine, routing hub and model.
 
-**[Screenshots](docs/screenshots.html)** of the control panel on Windows
-and macOS (a page to open in a browser).
+**[The project's site](https://bouncyball-git.github.io/Emu-USB-Audio-NG/)**:
+an overview, how to install, and
+**[screenshots](https://bouncyball-git.github.io/Emu-USB-Audio-NG/screenshots.html)**
+of the control panel on Windows and macOS.
 
 ## Why this project exists
 
@@ -462,8 +464,9 @@ user-mode parts:
 A DAW's virtual entries meet each other and the service through the
 rings; a box's own entry, and a virtual's direct route to a box, open the
 box from the DAW itself. Everything else that plays runs in the service.
-Drawn in full, to open in a browser: [who runs what](docs/hub-flow.html)
-and [the direct routes](docs/mesh-flow.html).
+Drawn in full: [who runs what](https://bouncyball-git.github.io/Emu-USB-Audio-NG/hub-flow.html)
+and [the direct routes](https://bouncyball-git.github.io/Emu-USB-Audio-NG/mesh-flow.html)
+(the files: `docs/hub-flow.html`, `docs/mesh-flow.html`).
 
 **Every part does one job** (the suite's split, completed 2026-11-02):
 

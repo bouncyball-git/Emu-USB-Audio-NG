@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emu USB Audio NG — modern drivers for the E-mu USB interfaces</title>
+<meta name="description" content="Modern drivers for the E-mu 0202, 0204, 0404 and Tracker Pre USB audio interfaces: Windows, macOS and Linux, with routing, a mixer and network audio.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+
+<header class="site"><div class="in">
+  <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
+  <nav>
+    <a class="here" href="index.html">Home</a>
+    <a href="install.html">Install</a>
+    <a href="screenshots.html">Screenshots</a>
+    <a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">GitHub</a>
+  </nav>
+</div></header>
+
+<main>
+
+<div class="hero">
+  <img src="icon.svg" alt="The project icon">
+  <div class="text">
+    <h1>Emu USB Audio NG</h1>
+    <p class="lead">Modern drivers for the old E-mu USB audio interfaces —
+    <b>0202 USB</b>, <b>0204 USB</b>, <b>0404 USB</b> and <b>Tracker Pre USB</b> —
+    replacing Creative's abandoned 32-bit kernel driver on Windows, with ports
+    to macOS and Linux that share the same engine, routing hub and model.</p>
+    <div class="buttons">
+      <a class="button primary" href="https://github.com/bouncyball-git/Emu-USB-Audio-NG/releases/latest">Download</a>
+      <a class="button" href="install.html">How to install</a>
+      <a class="button" href="screenshots.html">Screenshots</a>
+      <a class="button" href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">Source code</a>
+    </div>
+  </div>
+</div>
+
+<h2>Why it exists</h2>
+<p>These are excellent interfaces from the late 2000s — 24-bit converters at
+up to 192 kHz with low self-noise — but they were never USB Audio Class
+compliant. Creative declared their streaming interfaces vendor-specific, so
+Windows' own USB audio driver does not bind to them, and the original driver
+is 32-bit only, not updated since 2009 and unstable on modern 64-bit Windows.
+This project gives them a working driver again, and some more.</p>
+
+<h2>What you get</h2>
+<div class="cards">
+  <div class="card">
+    <h3>An ASIO driver for every box</h3>
+    <p>Each box appears in a DAW's ASIO list as <code>ASIO 0404 (1) (emusbk)</code>
+    and so on, numbered so a second box keeps its own name. Full duplex at every
+    rate, with latency measured by loopback.</p>
+  </div>
+  <div class="card">
+    <h3>Routing</h3>
+    <p>A matrix of sources and destinations: boxes, virtual endpoints, Windows
+    audio, the mixer and network links. Click a cell to connect; loops are
+    refused.</p>
+  </div>
+  <div class="card">
+    <h3>A mixer</h3>
+    <p>Channel strips with fader, meter, balance, mute, solo and mono, four
+    mixes, sample-rate conversion onto one bus rate, and a recorder. One mix
+    can play on several boxes at once.</p>
+  </div>
+  <div class="card">
+    <h3>Virtual endpoints</h3>
+    <p>Named ASIO devices that a DAW sees like hardware, while the router
+    decides where they play. Several programs at once, and audio from one
+    program into another.</p>
+  </div>
+  <div class="card">
+    <h3>Windows audio, through the boxes</h3>
+    <p>Optional bridge devices put the boxes in Windows' own playback and
+    recording lists, routed like everything else.</p>
+  </div>
+  <div class="card">
+    <h3>Aggregates</h3>
+    <p>Several boxes as one ASIO device, each box on its own channels. 0404s
+    can share one hardware clock over S/PDIF; any mix of models runs on a
+    software clock.</p>
+  </div>
+  <div class="card">
+    <h3>Vaux and the Netplay</h3>
+    <p>Audio to and from anything outside the suite: another sound device in
+    the computer, or another computer on the network — uncompressed, both
+    ways.</p>
+  </div>
+  <div class="card">
+    <h3>Tools for the boxes</h3>
+    <p>Firmware update, latency calibration with a loopback cable, output
+    delay to line up speakers in a room, and per-box settings.</p>
+  </div>
+</div>
+
+<h2>The boxes</h2>
+<p>All four run 24-bit at 44.1, 48, 88.2, 96, 176.4 and 192 kHz.</p>
+<table>
+  <tr><th>Model</th><th>Analog I/O</th><th>S/PDIF</th><th>MIDI</th><th>Status</th></tr>
+  <tr><td>E-mu 0204 USB</td><td>2 in / 4 out</td><td>—</td><td>—</td><td>Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex</td></tr>
+  <tr><td>E-mu 0404 USB</td><td>2 in / 2 out</td><td>in + out</td><td>yes¹</td><td>Verified: every rate, S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates</td></tr>
+  <tr><td>E-mu Tracker Pre USB</td><td>2 in / 2 out</td><td>—</td><td>—</td><td>Verified: every rate, several boxes at once</td></tr>
+  <tr><td>E-mu 0202 USB</td><td>2 in / 2 out</td><td>—</td><td>—</td><td>Verified: every rate both ways, duplex, routing, latency by loopback</td></tr>
+</table>
+<p class="muted">¹ The 0404's MIDI works on the Mac and on Linux; on Windows it is not implemented.</p>
+
+<h2>Windows, macOS and Linux</h2>
+<div class="cards">
+  <div class="card">
+    <h3>Windows</h3>
+    <p>The USB driver, the ASIO driver, the hub service that runs all the audio,
+    and the control panel in the tray — one setup package. Windows 10 version
+    2004 or later. The drivers are test-signed, so Windows has to run in
+    test-signing mode.</p>
+  </div>
+  <div class="card">
+    <h3>macOS</h3>
+    <p>The hub, a Core Audio plug-in, the 0404's MIDI, a menu bar app with
+    devices, routing, the mixer, aggregates, Vaux and status, and the Netplay —
+    one installer package. macOS 13 or later.</p>
+  </div>
+  <div class="card">
+    <h3>Linux</h3>
+    <p>The hub as a daemon with every box a PipeWire device, and a Qt 6 app
+    for devices, routing and status. Built from source.</p>
+  </div>
+</div>
+
+<h2>More</h2>
+<ul>
+  <li><a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG#getting-started">The full guide</a>
+    — every feature step by step, and troubleshooting (the README).</li>
+  <li><a href="hub-flow.html">Who runs what</a> and <a href="mesh-flow.html">the direct routes</a>
+    — the Windows architecture, drawn in full.</li>
+  <li><a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG/blob/main/docs/findings.md">Everything learned about the hardware</a>
+    — spec sheets, the wire protocol, S/PDIF, latency, firmware and every trap.</li>
+</ul>
+
+</main>
+
+<footer class="site">
+  Copyright (c) 2026 Bouncyball · Licensed under the GNU General Public License v3.0
+</footer>
+</html>

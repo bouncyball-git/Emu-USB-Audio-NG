@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install — Emu USB Audio NG</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+
+<header class="site"><div class="in">
+  <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
+  <nav>
+    <a href="index.html">Home</a>
+    <a class="here" href="install.html">Install</a>
+    <a href="screenshots.html">Screenshots</a>
+    <a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">GitHub</a>
+  </nav>
+</div></header>
+
+<main>
+
+<h1>Install</h1>
+<p class="lead">The setup packages are on the
+<a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG/releases/latest">releases page</a>:
+<code>EmuUsbAudioNG-Setup-&lt;version&gt;.exe</code> for Windows and
+<code>EmuUsbAudioNG-Setup-&lt;version&gt;.pkg</code> for the Mac. Linux is built from source.</p>
+
+<h2 id="windows">Windows</h2>
+
+<div class="notice">
+  <b>The drivers are test-signed, not signed by Microsoft.</b> Windows loads them only
+  in test-signing mode: Secure Boot off in the firmware settings, then, in an
+  administrator command prompt, <code>bcdedit /set testsigning on</code> and a restart.
+  Windows then shows a "Test Mode" mark on the desktop, and some programs refuse to run
+  in that mode. The setup warns you if test signing is off. A computer that only runs
+  the Netplay needs none of this.
+</div>
+
+<h3>1. Run the setup</h3>
+<p>Run <code>EmuUsbAudioNG-Setup-&lt;version&gt;.exe</code> with your boxes
+<b>plugged in</b>, and accept the administrator prompt. Everything goes to
+<code>C:\Program Files\Emu USB Audio NG</code>. Choose what to install:</p>
+<table>
+  <tr><th>Install type</th><th>What it installs</th></tr>
+  <tr><td><b>All</b> (the default)</td><td>everything below</td></tr>
+  <tr><td><b>Routing only</b></td><td>the hub service, the control panel, the ASIO driver for the virtual endpoints and the ASIO helper: routing, the mixer and Vaux, for a computer without E-mu hardware</td></tr>
+  <tr><td><b>Routing and the Windows audio bridge</b></td><td>routing, plus the bridge driver: Windows playback and recording devices</td></tr>
+  <tr><td><b>Routing and the E-MU driver</b></td><td>routing, plus the USB driver for the E-mu boxes (the factory E-MU driver is removed first)</td></tr>
+  <tr><td><b>Netplay only</b></td><td>the Netplay, for a computer that only plays what a Vaux sends</td></tr>
+</table>
+<p>or <b>Custom</b>. Routing and its drivers need Windows 10 version 2004 or later;
+the Netplay alone runs on any Windows 10. With routing chosen, setup also offers to
+register the ASIO drivers, and a Windows Firewall rule that lets a Vaux on another
+computer reach a listening one here.</p>
+
+<h3>2. Play something</h3>
+<p>Each box appears in your DAW's ASIO device list as
+<code>ASIO &lt;model&gt; (&lt;n&gt;) (emusbk)</code> — for example
+<code>ASIO 0204 (1) (emusbk)</code>. The number stays with the box. If a box does not
+appear, the DAW cached the list when it started: rescan or restart it. A box plugged in
+for the first time works in the mixer and the router at once, and the control panel
+offers to register it as an ASIO driver.</p>
+
+<h3>3. The control panel</h3>
+<p>The panel sits in the tray; start it from the Start menu or from
+<code>C:\Program Files\Emu USB Audio NG</code>. The audio itself runs in the hub
+service, which starts at every logon, so closing the panel does not stop anything.
+Its <b>Status</b> tab shows the service and has <b>Start</b>, <b>Restart</b> and
+<b>Stop</b>. The panel's <b>Help</b> covers every feature.</p>
+
+<h3>Repair and uninstall</h3>
+<p>Running the setup again, or choosing the suite in <i>Programs and Features</i>, opens
+a maintenance page: <b>Repair</b>, <b>Remove the system-audio bridge</b>, or
+<b>Uninstall</b>. Uninstall asks whether to remove your settings as well, and keeps them
+by default.</p>
+
+<h2 id="macos">macOS</h2>
+<p>Open <code>EmuUsbAudioNG-Setup-&lt;version&gt;.pkg</code>. It has two choices,
+both ticked: <b>Routing</b> — the hub, the Core Audio plug-in, the menu bar app and
+the 0404's MIDI driver — and <b>Netplay</b>. The app needs macOS 13 or later.</p>
+<p>If macOS refuses to open a package downloaded from the web, allow it in
+<b>System Settings → Privacy &amp; Security</b> with <b>Open Anyway</b>, then open it
+again.</p>
+<p>To remove it, run in Terminal:</p>
+<pre><code>sudo "/Library/Application Support/emusbk/uninstall.sh"</code></pre>
+<p>Your settings are kept.</p>
+
+<h2 id="linux">Linux</h2>
+<p>Built from source. It needs meson, ninja, a C/C++ compiler and the development files
+of <code>libpipewire-0.3</code> and <code>libudev</code>; <code>libsystemd</code> and
+Qt 6 (Core, Gui, Widgets, DBus) are optional, and without Qt the app is not built.</p>
+<pre><code>git clone https://github.com/bouncyball-git/Emu-USB-Audio-NG.git
+cd Emu-USB-Audio-NG/linux
+meson setup build
+meson compile -C build
+sudo meson install -C build
+systemctl --user enable --now emusbk-hubd</code></pre>
+<p>The install puts in the daemon, its systemd user unit, a udev rule (access without
+root, USB autosuspend off for the boxes) and a PipeWire setting that allows the boxes'
+rates.</p>
+
+<h2>Building from source</h2>
+<p>Windows and macOS build from source too; the steps for all three are in the
+README's <a href="https://github.com/bouncyball-git/Emu-USB-Audio-NG#quick-start-for-developers">Quick
+start (for developers)</a>.</p>
+
+</main>
+
+<footer class="site">
+  Copyright (c) 2026 Bouncyball · Licensed under the GNU General Public License v3.0
+</footer>
+</html>
