@@ -10,6 +10,23 @@ an overview, how to install, and
 **[screenshots](https://bouncyball-git.github.io/Emu-USB-Audio-NG/screenshots.html)**
 of the control panel on Windows and macOS.
 
+> [!WARNING]
+> **The drivers are not signed by Microsoft.** The USB driver for the boxes
+> and the Windows audio bridge are signed with the project's own
+> certificate, so Windows loads them only in test-signing mode: Secure Boot
+> off, a "Test Mode" mark on the desktop, weaker protection against malware
+> that loads at boot, and some programs (games with anti-cheat, for
+> example) refuse to run in it. The **Routing only** and **Netplay only**
+> install types need no test mode. The Mac package is not signed by Apple
+> either, so macOS asks you to allow it once.
+>
+> Signing costs money every year: an Extended Validation code-signing
+> certificate and Microsoft's hardware program for Windows (about
+> $250–320 a year from the cheapest vendors, plus the hardware key it has
+> to live on), Apple's Developer Program for the Mac ($99 a year). This is a
+> free project with one developer, so for now it does without. Details:
+> [what this means for you](https://bouncyball-git.github.io/Emu-USB-Audio-NG/install.html#unsigned).
+
 ## Why this project exists
 
 These devices are USB audio interfaces from the late 2000s. They were never

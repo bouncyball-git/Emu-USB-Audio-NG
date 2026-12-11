@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install — Emu USB Audio NG</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 
 <header class="site"><div class="in">
   <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
@@ -26,13 +26,33 @@
 
 <h2 id="windows">Windows</h2>
 
-<div class="notice">
-  <b>The drivers are test-signed, not signed by Microsoft.</b> Windows loads them only
-  in test-signing mode: Secure Boot off in the firmware settings, then, in an
-  administrator command prompt, <code>bcdedit /set testsigning on</code> and a restart.
-  Windows then shows a "Test Mode" mark on the desktop, and some programs refuse to run
-  in that mode. The setup warns you if test signing is off. A computer that only runs
-  the Netplay needs none of this.
+<div class="notice warn" id="unsigned">
+  <b>The drivers are test-signed, not signed by Microsoft.</b>
+  <p>The USB driver for the boxes and the Windows audio bridge are signed with the
+  project's own certificate. Windows loads such drivers only in <b>test-signing
+  mode</b>: turn Secure Boot off in the firmware settings, then run
+  <code>bcdedit /set testsigning on</code> in an administrator command prompt and
+  restart. The setup warns you if test signing is off. What that mode costs you:</p>
+  <ul>
+    <li>Windows then accepts kernel drivers that Microsoft has not checked — anyone's,
+    not only these — and with Secure Boot off it no longer guards the start-up against
+    tampering. Your protection against malware that loads at boot is weaker.</li>
+    <li>Windows shows a "Test Mode" mark in the corner of the desktop.</li>
+    <li>Some programs refuse to run in test mode — games with anti-cheat, for
+    example.</li>
+    <li>Setup adds the project's certificate to Windows' trusted certificates
+    (Trusted Root and Trusted Publishers) so the drivers install. A full uninstall
+    removes it again.</li>
+  </ul>
+  <p><b>Not needed for</b> the <b>Routing only</b> and <b>Netplay only</b> install
+  types, which install no kernel driver: routing, the mixer, virtual ASIO endpoints and
+  Vaux work without test mode — just not with the E-mu boxes or Windows' own audio.</p>
+  <p><b>Why they are not signed:</b> Microsoft signs a kernel driver only for a
+  developer who holds an Extended Validation (EV) code-signing certificate and is
+  enrolled in its hardware program. That certificate costs about $250–320 a year from
+  the cheapest vendors (December 2026), and its key has to sit on a hardware token or
+  in a paid cloud key store. This is a free project with one developer, so the
+  drivers are test-signed for now.</p>
 </div>
 
 <h3>1. Run the setup</h3>
@@ -77,9 +97,13 @@ by default.</p>
 <p>Open <code>EmuUsbAudioNG-Setup-&lt;version&gt;.pkg</code>. It has two choices,
 both ticked: <b>Routing</b> — the hub, the Core Audio plug-in, the menu bar app and
 the 0404's MIDI driver — and <b>Netplay</b>. The app needs macOS 13 or later.</p>
-<p>If macOS refuses to open a package downloaded from the web, allow it in
-<b>System Settings → Privacy &amp; Security</b> with <b>Open Anyway</b>, then open it
-again.</p>
+<div class="notice warn">
+  <b>The package is not signed by Apple.</b> Signing and notarizing it takes Apple's
+  Developer Program, $99 a year, which this free project does without for now. So
+  macOS refuses to open the downloaded package at first: allow it once in
+  <b>System Settings → Privacy &amp; Security</b> with <b>Open Anyway</b>, then open it
+  again.
+</div>
 <p>To remove it, run in Terminal:</p>
 <pre><code>sudo "/Library/Application Support/emusbk/uninstall.sh"</code></pre>
 <p>Your settings are kept.</p>

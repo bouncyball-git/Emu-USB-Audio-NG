@@ -5,7 +5,7 @@
 <title>Emu USB Audio NG — modern drivers for the E-mu USB interfaces</title>
 <meta name="description" content="Modern drivers for the E-mu 0202, 0204, 0404 and Tracker Pre USB audio interfaces: Windows, macOS and Linux, with routing, a mixer and network audio.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="site.css?v=3">
+<link rel="stylesheet" href="site.css?v=4">
 
 <header class="site"><div class="in">
   <a class="brand" href="index.html"><img src="icon.svg" alt="">Emu USB Audio NG</a>
@@ -34,6 +34,20 @@
       <a class="button" href="https://github.com/bouncyball-git/Emu-USB-Audio-NG">Source code</a>
     </div>
   </div>
+</div>
+
+<div class="notice warn">
+  <b>Before you install: the drivers are not signed by Microsoft.</b>
+  <p>The USB driver for the boxes and the Windows audio bridge are signed with the
+  project's own certificate, so Windows loads them only in test-signing mode: Secure
+  Boot off, a "Test Mode" mark on the desktop, and some programs — games with
+  anti-cheat, for example — refuse to run in that mode. The Mac package is not signed
+  by Apple either, so macOS asks you to allow it once.</p>
+  <p>Signing costs money every year: for Windows, an Extended Validation code-signing
+  certificate (about $250–320 a year from the cheapest vendors, plus the hardware key
+  it has to live on) and Microsoft's hardware program; for the Mac, Apple's Developer
+  Program ($99 a year). This is a free project with one developer, so for now it does
+  without. <a href="install.html#unsigned">What this means for you</a>.</p>
 </div>
 
 <h2>Why it exists</h2>
