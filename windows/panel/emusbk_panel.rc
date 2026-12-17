@@ -81,7 +81,7 @@ END
 // =====================================================================
 IDD_PANEL_MAIN DIALOGEX 0, 0, 560, 276
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Emusbk Control Panel"
+CAPTION "E-mu USB 音频控制面板"
 FONT 9, "Segoe UI"
 BEGIN
     CONTROL  "", IDC_TAB, "SysTabControl32",
@@ -117,7 +117,7 @@ BEGIN
     // area, so its dialog units are not the main dialog's, and deriving
     // the frame's edge from the page rect instead of asking the frame
     // put this 6 px out.
-    LTEXT           "Presets:", IDC_STATIC, 405, 4, 31, 10
+    LTEXT           "预设：", IDC_STATIC, 405, 4, 31, 10
     // EDITABLE, and the border that comes with it is accepted. A
     // themed combo paints its own frame and there is no way to
     // recolour or suppress it - the border is not WS_BORDER (none is
@@ -149,7 +149,7 @@ IDD_PAGE_DEVICES DIALOGEX 0, 0, 540, 248
 STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 FONT 9, "Segoe UI"
 BEGIN
-    GROUPBOX        " Detected devices (double-click to edit, right-click for more) ",
+    GROUPBOX        " 已检测到的设备（双击编辑，右键查看更多） ",
                     IDC_STATIC, 4, 4, 532, 216
     // MULTI-select: Forget and Reset are per-device actions people
     // reasonably want to apply to several rows at once, and the row
@@ -163,7 +163,7 @@ BEGIN
     // menu. They are per-row actions, so a row is the natural place to
     // ask for them; as buttons they sat far from the row they acted on
     // and spent most of their life greyed out.
-    PUSHBUTTON      "Refresh ASIO registrations",
+    PUSHBUTTON      "刷新 ASIO 注册",
                     IDC_REFRESH_ASIO, 12, 226, 130, 16
 
     // Off by default: the panel shows the names boxes were renamed to.
@@ -171,7 +171,7 @@ BEGIN
     // 230, not the arithmetic centre 229 on the 16-high button (226..242):
     // at 229 its glyph and text read a little high beside the button's
     // label (owner, 2026-10-20).
-    AUTOCHECKBOX    "Show original names",
+    AUTOCHECKBOX    "显示原始名称",
                     IDC_SHOW_ORIG_NAMES, 440, 230, 88, 10, WS_TABSTOP
 
     // AGGREGATE MEMBER ORDERING. Hidden unless exactly one member row
@@ -189,7 +189,7 @@ BEGIN
     //
     // Right-aligned to the "Show original names" checkbox (ending 8 short
     // of its 440), 2 apart.
-    PUSHBUTTON      "Master", IDC_AGG_MAKE_MASTER, 290, 226, 46, 16,
+    PUSHBUTTON      "主设备", IDC_AGG_MAKE_MASTER, 290, 226, 46, 16,
                     NOT WS_VISIBLE
     PUSHBUTTON      "▲", IDC_AGG_MOVE_UP, 338, 226, 46, 16,
                     NOT WS_VISIBLE
@@ -209,18 +209,18 @@ IDD_PAGE_ROUTING DIALOGEX 0, 0, 540, 248
 STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 FONT 9, "Segoe UI"
 BEGIN
-    GROUPBOX        " Routing matrix ",
+    GROUPBOX        " 路由矩阵 ",
                     IDC_STATIC, 4, 4, 532, 216
     CONTROL         "", IDC_MATRIX, "STATIC",
                     SS_OWNERDRAW | SS_NOTIFY | WS_BORDER,
                     12, 18, 516, 196
 
-    PUSHBUTTON      "Add endpoint",      IDC_ADD_VIRTUAL,  12, 226, 76, 16
-    PUSHBUTTON      "Rename endpoint",   IDC_REN_VIRTUAL,  94, 226, 80, 16, WS_DISABLED
-    PUSHBUTTON      "Delete endpoint",   IDC_DEL_VIRTUAL, 180, 226, 78, 16, WS_DISABLED
+    PUSHBUTTON      "添加端点",      IDC_ADD_VIRTUAL,  12, 226, 76, 16
+    PUSHBUTTON      "重命名端点",   IDC_REN_VIRTUAL,  94, 226, 80, 16, WS_DISABLED
+    PUSHBUTTON      "删除端点",   IDC_DEL_VIRTUAL, 180, 226, 78, 16, WS_DISABLED
     // The selected row's settings (owner, 2026-11-02), as its name's
     // double-click: a Vasio's own page, a box's, an aggregate's.
-    PUSHBUTTON      "Open settings",     IDC_OPEN_SETTINGS, 264, 226, 66, 16, WS_DISABLED
+    PUSHBUTTON      "打开设置",     IDC_OPEN_SETTINGS, 264, 226, 66, 16, WS_DISABLED
     // Far right, deliberately separated from the endpoint buttons:
     // this one wipes every route, and it should not sit next to
     // "Delete endpoint" where a mis-click costs the whole matrix.
@@ -230,10 +230,10 @@ BEGIN
     // mixer name: it is the same Mixer\HoldDevice value. Text 56 DLU
     // measured + the box. Right after Open settings (ends 330), the gap
     // a little wider than the buttons' 6 since this is not a button.
-    CONTROL         "Keep devices open",
+    CONTROL         "保持设备打开",
                     IDC_MIXER_HOLD_DEV, "Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP, 338, 229, 72, 10
-    PUSHBUTTON      "Reset routing",    IDC_RESET_ROUTING, 462, 226, 66, 16
+    PUSHBUTTON      "重置路由",    IDC_RESET_ROUTING, 462, 226, 66, 16
 END
 
 // =====================================================================
@@ -265,7 +265,7 @@ BEGIN
     // MEASURED (Segoe UI 9, 1 DLU = 1.75 px): "Bus sample rate:" 49,
     // "Buffer targets:" 42, "input" 16, "output" 21, "Filter by mix" 37 +
     // box, "00:00:00" 24 - each control below has room past its text.
-    LTEXT           "Bus sample rate:",
+    LTEXT           "总线采样率：",
                     IDC_MIXER_RATE_LABEL, 10, 228, 58, 10, SS_NOTIFY | SS_CENTERIMAGE
     COMBOBOX        IDC_MIXER_RATE, 70, 226, 60, 120,
                     CBS_DROPDOWNLIST | WS_TABSTOP
@@ -276,13 +276,13 @@ BEGIN
     // drift servo steers TOWARD (the Status tab's "Buffer / target"
     // column), not the size of anything. SS_NOTIFY on the labels: a static
     // without it gets no mouse messages, so its tooltip would never show.
-    LTEXT           "Buffer targets:", IDC_CUSHION_LABEL,
+    LTEXT           "缓冲区目标：", IDC_CUSHION_LABEL,
                     140, 228, 48, 10, SS_NOTIFY | SS_CENTERIMAGE
-    LTEXT           "input", IDC_CUSHION_IN_LABEL,
+    LTEXT           "输入", IDC_CUSHION_IN_LABEL,
                     190, 228, 21, 10, SS_NOTIFY | SS_CENTERIMAGE
     COMBOBOX        IDC_CUSHION_IN, 212, 226, 36, 80,
                     CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
-    LTEXT           "output", IDC_CUSHION_OUT_LABEL,
+    LTEXT           "输出", IDC_CUSHION_OUT_LABEL,
                     254, 228, 25, 10, SS_NOTIFY | SS_CENTERIMAGE
     COMBOBOX        IDC_CUSHION_OUT, 280, 226, 36, 80,
                     CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
@@ -312,7 +312,7 @@ BEGIN
     // operation was refused.
     // Elapsed recorded time, right-aligned so it butts up against the
     // transport rather than floating in the gap left of it.
-    CONTROL         "Filter by mix",
+    CONTROL         "按混音组筛选",
                     IDC_MIXER_SHOW_MIX, "Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP, 326, 228, 60, 10
     LTEXT           "--.--.--", IDC_MIXREC_TIME, 392, 228, 38, 10,
@@ -345,7 +345,7 @@ BEGIN
     // The controls below it act on the mixer and on the display — not on
     // the status text — so enclosing them made the caption claim things
     // it does not cover.
-    GROUPBOX        " Live status ",
+    GROUPBOX        " 实时状态 ",
                     IDC_STATIC, 4, 2, 532, 222
     // RICHEDIT50W, not EDITTEXT: a plain edit paints every character in
     // one colour, and this pane wants headings, data and faults to read
@@ -380,7 +380,7 @@ BEGIN
     // on the right Notifications... beside the pause button.)
     // Centred on the 14-DLU buttons (230..244, middle 237): a 10-high
     // checkbox centres its own glyph and text, so it starts at 232.
-    CONTROL         "Show load", IDC_STATUS_LOAD, "Button",
+    CONTROL         "显示负载", IDC_STATUS_LOAD, "Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP, 206, 232, 56, 10
 
     // The hub SERVICE, which the pane above describes: the panel never
@@ -391,11 +391,11 @@ BEGIN
     // plain static never receives. Coloured by state in PageStatusProc.
     // The buttons' own rect and SS_CENTERIMAGE: a static draws text at
     // the TOP of its rect, so a shorter label sat high next to them.
-    LTEXT           "Hub service:", IDC_STATUS_SVC_LABEL, 10, 230, 44, 14,
+    LTEXT           "后台服务：", IDC_STATUS_SVC_LABEL, 10, 230, 44, 14,
                     SS_NOTIFY | SS_CENTERIMAGE
-    PUSHBUTTON      "Start",   IDC_STATUS_SVC_START,    56, 230, 44, 14
-    PUSHBUTTON      "Restart", IDC_STATUS_SVC_RESTART, 104, 230, 44, 14
-    PUSHBUTTON      "Stop",    IDC_STATUS_SVC_STOP,    152, 230, 44, 14
+    PUSHBUTTON      "启动",   IDC_STATUS_SVC_START,    56, 230, 44, 14
+    PUSHBUTTON      "重启", IDC_STATUS_SVC_RESTART, 104, 230, 44, 14
+    PUSHBUTTON      "停止",    IDC_STATUS_SVC_STOP,    152, 230, 44, 14
 
     // The panel's own record of every tray notice (Windows does not keep
     // them): opens the Recent notices window. Beside the pause button,
@@ -403,7 +403,7 @@ BEGIN
     // + 12 each side (8 looked tight beside Start/Restart/Stop).
     // "Notifications", not "Show log": a "Show l..." beside "Show load" is a
     // misclick waiting to happen, and "log" reads as a debug log.
-    PUSHBUTTON      "Notifications...", IDC_STATUS_NOTICES, 434, 230, 68, 14
+    PUSHBUTTON      "通知...", IDC_STATUS_NOTICES, 434, 230, 68, 14
 
     // Bottom right, away from the buffer controls: it changes what you
     // SEE, not what the mixer does, so it should not read as one more
@@ -429,15 +429,15 @@ BEGIN
     // the third-party entries use. One control with a line break would
     // instead give whatever leading the font asks for, which is a
     // different gap from every other stacked pair on this page.
-    LTEXT           "Project:", IDC_ABOUT_H_PROJ,   12, 12,  30, 10
+    LTEXT           "项目：", IDC_ABOUT_H_PROJ,   12, 12,  30, 10
     LTEXT           "",         IDC_ABOUT_PROJECT,   44, 12, 484, 10
-    LTEXT           "Github:",  IDC_ABOUT_H_GITHUB,  12, 22,  30, 10
+    LTEXT           "GitHub：",  IDC_ABOUT_H_GITHUB,  12, 22,  30, 10
     LTEXT           "",         IDC_ABOUT_GITHUB,    44, 22, 150, 10, SS_NOTIFY
 
     // Heads the VERSION TABLE below, not the page - which is why it sits
     // under the project line rather than above it, and close to the rows
     // it heads rather than centred in the gap.
-    LTEXT           "Emusbk Suite",
+    LTEXT           "Emusbk 套件",
                     IDC_ABOUT_TITLE, 12, 40, 260, 12
 
     // Three columns, each its own control at a fixed x: a right-aligned
@@ -449,37 +449,37 @@ BEGIN
     // The filename is not decoration. Three of the five are found
     // INDIRECTLY - a loaded module and two service binaries - so naming
     // the file is the only way the page says which one it actually read.
-    LTEXT           "Filename", IDC_ABOUT_H_FILE,  68, 54, 76, 10
-    RTEXT           "Size",     IDC_ABOUT_H_SIZE, 150, 54, 30, 10
-    LTEXT           "Date",     IDC_ABOUT_H_DATE, 190, 54, 60, 10
-    LTEXT           "Version",  IDC_ABOUT_H_VER,  258, 54, 44, 10
+    LTEXT           "文件名", IDC_ABOUT_H_FILE,  68, 54, 76, 10
+    RTEXT           "大小",     IDC_ABOUT_H_SIZE, 150, 54, 30, 10
+    LTEXT           "日期",     IDC_ABOUT_H_DATE, 190, 54, 60, 10
+    LTEXT           "版本",  IDC_ABOUT_H_VER,  258, 54, 44, 10
 
-    RTEXT           "Control panel:", IDC_ABOUT_L_PANEL,  12, 67, 50, 10
+    RTEXT           "控制面板：", IDC_ABOUT_L_PANEL,  12, 67, 50, 10
     LTEXT           "", IDC_ABOUT_F_PANEL,      68, 67, 76, 10
     RTEXT           "", IDC_ABOUT_S_PANEL,     150, 67, 30, 10
     LTEXT           "", IDC_ABOUT_D_PANEL,     190, 67, 60, 10
     LTEXT           "", IDC_ABOUT_V_PANEL,     258, 67, 80, 10
-    RTEXT           "Hub service:",   IDC_ABOUT_L_HUBD,  12, 78, 50, 10
+    RTEXT           "后台服务：",   IDC_ABOUT_L_HUBD,  12, 78, 50, 10
     LTEXT           "", IDC_ABOUT_F_HUBD,       68, 78, 76, 10
     RTEXT           "", IDC_ABOUT_S_HUBD,      150, 78, 30, 10
     LTEXT           "", IDC_ABOUT_D_HUBD,      190, 78, 60, 10
     LTEXT           "", IDC_ABOUT_V_HUBD,      258, 78, 80, 10
-    RTEXT           "Node helper:",   IDC_ABOUT_L_HELPER,  12, 89, 50, 10
+    RTEXT           "节点助手：",   IDC_ABOUT_L_HELPER,  12, 89, 50, 10
     LTEXT           "", IDC_ABOUT_F_HELPER,     68, 89, 76, 10
     RTEXT           "", IDC_ABOUT_S_HELPER,    150, 89, 30, 10
     LTEXT           "", IDC_ABOUT_D_HELPER,    190, 89, 60, 10
     LTEXT           "", IDC_ABOUT_V_HELPER,    258, 89, 80, 10
-    RTEXT           "ASIO driver:",   IDC_ABOUT_L_ASIO,  12, 100, 50, 10
+    RTEXT           "ASIO 驱动：",   IDC_ABOUT_L_ASIO,  12, 100, 50, 10
     LTEXT           "", IDC_ABOUT_F_ASIO,       68, 100, 76, 10
     RTEXT           "", IDC_ABOUT_S_ASIO,      150, 100, 30, 10
     LTEXT           "", IDC_ABOUT_D_ASIO,      190, 100, 60, 10
     LTEXT           "", IDC_ABOUT_V_ASIO,      258, 100, 80, 10
-    RTEXT           "Bridge driver:", IDC_ABOUT_L_BRIDGE,  12, 111, 50, 10
+    RTEXT           "音频桥驱动：", IDC_ABOUT_L_BRIDGE,  12, 111, 50, 10
     LTEXT           "", IDC_ABOUT_F_BRIDGE,     68, 111, 76, 10
     RTEXT           "", IDC_ABOUT_S_BRIDGE,    150, 111, 30, 10
     LTEXT           "", IDC_ABOUT_D_BRIDGE,    190, 111, 60, 10
     LTEXT           "", IDC_ABOUT_V_BRIDGE,    258, 111, 80, 10
-    RTEXT           "USB transport:", IDC_ABOUT_L_SYS,  12, 122, 50, 10
+    RTEXT           "USB 驱动：", IDC_ABOUT_L_SYS,  12, 122, 50, 10
     LTEXT           "", IDC_ABOUT_F_SYS,        68, 122, 76, 10
     RTEXT           "", IDC_ABOUT_S_SYS,       150, 122, 30, 10
     LTEXT           "", IDC_ABOUT_D_SYS,       190, 122, 60, 10
@@ -488,14 +488,14 @@ BEGIN
     // the suite's setup may leave out. Hidden unless one is found -
     // running, beside the panel, or installed by its own retired setup -
     // so a machine without it shows no "not installed" row.
-    RTEXT           "Netplay:",       IDC_ABOUT_L_NETPLAY, 12, 133, 50, 10
+    RTEXT           "Netplay：",       IDC_ABOUT_L_NETPLAY, 12, 133, 50, 10
     LTEXT           "", IDC_ABOUT_F_NETPLAY,    68, 133, 76, 10
     RTEXT           "", IDC_ABOUT_S_NETPLAY,   150, 133, 30, 10
     LTEXT           "", IDC_ABOUT_D_NETPLAY,   190, 133, 60, 10
     LTEXT           "", IDC_ABOUT_V_NETPLAY,   258, 133, 80, 10
     // The ASIO helper, the last row (owner, 2026-12-09): moved up into the
     // Netplay's place at run time when that row is hidden (AboutFill).
-    RTEXT           "ASIO helper:",   IDC_ABOUT_L_ASIOHELPER, 12, 144, 50, 10
+    RTEXT           "ASIO 助手：",   IDC_ABOUT_L_ASIOHELPER, 12, 144, 50, 10
     LTEXT           "", IDC_ABOUT_F_ASIOHELPER,  68, 144, 76, 10
     RTEXT           "", IDC_ABOUT_S_ASIOHELPER, 150, 144, 30, 10
     LTEXT           "", IDC_ABOUT_D_ASIOHELPER, 190, 144, 60, 10
@@ -507,7 +507,7 @@ BEGIN
     // and read as far too airy. The price is that an entry which ever
     // wrapped would be clipped rather than reflowed, so each is kept to
     // one line at this width.
-    LTEXT           "Third-party code:",
+    LTEXT           "第三方代码：",
                     IDC_ABOUT_LICENSES, 12, 164, 516, 10
     LTEXT           "", IDC_ABOUT_L1,   20, 178, 508, 10
     LTEXT           "", IDC_ABOUT_L2,   20, 188, 508, 10
@@ -519,7 +519,7 @@ BEGIN
     // tab's content area but leaves the controls at their template
     // coordinates, so a button placed at the bottom of a 216-unit
     // template would sit in the middle of a taller page.
-    PUSHBUTTON      "&Help", IDC_ABOUT_HELP, 378, 212, 50, 14
+    PUSHBUTTON      "帮助(&H)", IDC_ABOUT_HELP, 378, 212, 50, 14
 END
 
 // =====================================================================
@@ -534,16 +534,16 @@ END
 // =====================================================================
 IDD_DLG_AGGREGATE DIALOGEX 0, 0, 260, 206
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Aggregate devices"
+CAPTION "聚合设备"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "Name", IDC_STATIC, 10, 10, 240, 10
+    LTEXT           "名称", IDC_STATIC, 10, 10, 240, 10
     EDITTEXT        IDC_AGG_NAME, 10, 22, 240, 14, ES_AUTOHSCROLL
 
     // The list's order IS the channel order; the buttons beside it move
     // the selected member. The Master Clock column is a radio per row,
     // drawn as state images by AggregateDlgProc.
-    LTEXT           "Members", IDC_STATIC, 10, 44, 240, 10
+    LTEXT           "成员", IDC_STATIC, 10, 44, 240, 10
     CONTROL         "", IDC_AGG_MEMBERS, "SysListView32",
                     LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS |
                     LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,
@@ -551,84 +551,84 @@ BEGIN
     PUSHBUTTON      "▲", IDC_AGG_DLG_UP,   224, 56, 26, 16
     PUSHBUTTON      "▼", IDC_AGG_DLG_DOWN, 224, 76, 26, 16
 
-    LTEXT           "Clock source", IDC_STATIC, 10, 130, 60, 10
-    AUTORADIOBUTTON "Hardware", IDC_AGG_CLK_HW, 74, 129, 60, 10,
+    LTEXT           "时钟源", IDC_STATIC, 10, 130, 60, 10
+    AUTORADIOBUTTON "硬件", IDC_AGG_CLK_HW, 74, 129, 60, 10,
                     WS_GROUP | WS_TABSTOP
-    AUTORADIOBUTTON "Software", IDC_AGG_CLK_SW, 138, 129, 60, 10
+    AUTORADIOBUTTON "软件", IDC_AGG_CLK_SW, 138, 129, 60, 10
 
     // What the chosen clock needs (the cabling) or why Hardware is not
     // offered. Text set by AggregateDlgProc.
     LTEXT           "", IDC_AGG_SYNC_NOTE, 10, 144, 240, 32
 
-    DEFPUSHBUTTON   "OK",     IDOK,     145, 184, 50, 16, WS_GROUP
-    PUSHBUTTON      "Cancel", IDCANCEL, 200, 184, 50, 16
+    DEFPUSHBUTTON   "确定",     IDOK,     145, 184, 50, 16, WS_GROUP
+    PUSHBUTTON      "取消", IDCANCEL, 200, 184, 50, 16
 END
 
 // "Calibrate latency" (emusbk_panel_latcal.c). The text of IDC_LATCAL_INFO is
 // set by the code, which names the box.
 IDD_DLG_LATCAL DIALOGEX 0, 0, 340, 262
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Calibrate latency"
+CAPTION "校准延迟"
 FONT 9, "Segoe UI"
 BEGIN
     LTEXT           "", IDC_LATCAL_INFO, 10, 8, 320, 50
-    LTEXT           "Input 1 level:", IDC_STATIC, 10, 64, 56, 10
+    LTEXT           "输入 1 电平：", IDC_STATIC, 10, 64, 56, 10
     LTEXT           "-", IDC_LATCAL_LEVEL, 68, 64, 262, 10
     CONTROL         "", IDC_LATCAL_LIST, "SysListView32",
                     LVS_REPORT | LVS_SINGLESEL | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,
                     10, 80, 320, 136
     LTEXT           "", IDC_LATCAL_MSG, 10, 220, 320, 12
-    DEFPUSHBUTTON   "Start",          IDC_LATCAL_GO,    10,  238, 60, 16
-    PUSHBUTTON      "Save",           IDC_LATCAL_SAVE,  75,  238, 60, 16
-    PUSHBUTTON      "Reset to model", IDC_LATCAL_RESET, 140, 238, 70, 16
-    PUSHBUTTON      "Close",          IDCANCEL,         270, 238, 60, 16
+    DEFPUSHBUTTON   "启动",          IDC_LATCAL_GO,    10,  238, 60, 16
+    PUSHBUTTON      "保存",           IDC_LATCAL_SAVE,  75,  238, 60, 16
+    PUSHBUTTON      "恢复型号默认值", IDC_LATCAL_RESET, 140, 238, 70, 16
+    PUSHBUTTON      "关闭",          IDCANCEL,         270, 238, 60, 16
 END
 
 // "Update firmware..." (emusbk_panel_fwupdate.c). The text of IDC_FW_INFO is
 // set by the code, which names the box.
 IDD_DLG_FWUPDATE DIALOGEX 0, 0, 320, 222
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Update firmware"
+CAPTION "更新固件"
 FONT 9, "Segoe UI"
 BEGIN
     CTEXT           "", IDC_FW_INFO, 10, 8, 300, 58
-    LTEXT           "Firmware file:", IDC_STATIC, 10, 70, 120, 10
+    LTEXT           "固件文件：", IDC_STATIC, 10, 70, 120, 10
     EDITTEXT        IDC_FW_FILE, 10, 82, 244, 14, ES_AUTOHSCROLL | ES_READONLY
-    PUSHBUTTON      "Browse...", IDC_FW_BROWSE, 260, 82, 50, 14
+    PUSHBUTTON      "浏览...", IDC_FW_BROWSE, 260, 82, 50, 14
     LTEXT           "", IDC_FW_IMAGE, 10, 102, 300, 20
     LTEXT           "", IDC_FW_CURRENT, 10, 126, 300, 10
     CONTROL         "", IDC_FW_PROGRESS, "msctls_progress32", WS_BORDER, 10, 144, 300, 12
     LTEXT           "", IDC_FW_MSG, 10, 162, 300, 30
-    DEFPUSHBUTTON   "Update", IDC_FW_GO, 10, 200, 60, 16
-    PUSHBUTTON      "Close",  IDCANCEL, 250, 200, 60, 16
+    DEFPUSHBUTTON   "更新", IDC_FW_GO, 10, 200, 60, 16
+    PUSHBUTTON      "关闭",  IDCANCEL, 250, 200, 60, 16
 END
 
 // "Output delay..." (emusbk_panel_delay.c). Texts that carry a degree sign
 // or the box's name are set by the code.
 IDD_DLG_OUTDELAY DIALOGEX 0, 0, 300, 200
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Output delay"
+CAPTION "输出延迟"
 FONT 9, "Segoe UI"
 BEGIN
     LTEXT           "", IDC_DLY_INFO, 10, 8, 280, 20
-    AUTORADIOBUTTON "Time", IDC_DLY_MODE_TIME, 10, 37, 100, 12, WS_GROUP | WS_TABSTOP
-    AUTORADIOBUTTON "Time-align speakers", IDC_DLY_MODE_LISTEN, 10, 55, 100, 12
-    LTEXT           "Delay:", IDC_DLY_VALUE_LBL, 120, 39, 80, 10
+    AUTORADIOBUTTON "时间", IDC_DLY_MODE_TIME, 10, 37, 100, 12, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "扬声器时间对齐", IDC_DLY_MODE_LISTEN, 10, 55, 100, 12
+    LTEXT           "延迟：", IDC_DLY_VALUE_LBL, 120, 39, 80, 10
     EDITTEXT        IDC_DLY_VALUE, 202, 36, 56, 14, ES_AUTOHSCROLL | WS_GROUP
-    LTEXT           "ms", IDC_DLY_UNIT, 262, 39, 28, 10
-    LTEXT           "Distance:", IDC_DLY_DIST_LBL, 120, 57, 80, 10
+    LTEXT           "毫秒", IDC_DLY_UNIT, 262, 39, 28, 10
+    LTEXT           "距离：", IDC_DLY_DIST_LBL, 120, 57, 80, 10
     EDITTEXT        IDC_DLY_DIST, 202, 54, 56, 14, ES_AUTOHSCROLL
     LTEXT           "", IDC_DLY_DIST_UNIT, 262, 57, 28, 10
     LTEXT           "", IDC_DLY_RESULT, 10, 76, 280, 36
-    GROUPBOX        "For every box", IDC_STATIC, 10, 116, 280, 42
-    LTEXT           "Units:", IDC_STATIC, 20, 134, 26, 10
+    GROUPBOX        "应用于所有设备", IDC_STATIC, 10, 116, 280, 42
+    LTEXT           "单位：", IDC_STATIC, 20, 134, 26, 10
     COMBOBOX        IDC_DLY_UNITS, 48, 132, 74, 60, CBS_DROPDOWNLIST | WS_TABSTOP
-    LTEXT           "Room temperature:", IDC_STATIC, 134, 134, 68, 10
+    LTEXT           "室温：", IDC_STATIC, 134, 134, 68, 10
     EDITTEXT        IDC_DLY_TEMP, 204, 132, 40, 14, ES_AUTOHSCROLL
     LTEXT           "", IDC_DLY_TEMPUNIT, 248, 134, 30, 10
-    PUSHBUTTON      "Reset", IDC_DLY_CLEAR, 10, 174, 60, 16
-    DEFPUSHBUTTON   "OK", IDOK, 172, 174, 56, 16
-    PUSHBUTTON      "Cancel", IDCANCEL, 234, 174, 56, 16
+    PUSHBUTTON      "重置", IDC_DLY_CLEAR, 10, 174, 60, 16
+    DEFPUSHBUTTON   "确定", IDOK, 172, 174, 56, 16
+    PUSHBUTTON      "取消", IDCANCEL, 234, 174, 56, 16
 END
 
 // "Notifications..." (Status tab): every tray notice the panel showed,
@@ -637,57 +637,57 @@ END
 // NoticesDlgProc (emusbk_panel_tray.c).
 IDD_DLG_NOTICES DIALOGEX 0, 0, 380, 240
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Notifications"
+CAPTION "通知"
 FONT 9, "Segoe UI"
 BEGIN
     EDITTEXT        IDC_NOTICES_TEXT, 8, 8, 364, 200,
                     ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_BORDER
     // 14 DLU high, the Status tab's button height.
-    PUSHBUTTON      "Clear", IDC_NOTICES_CLEAR, 8, 217, 50, 14
-    DEFPUSHBUTTON   "Close", IDCANCEL, 322, 217, 50, 14
+    PUSHBUTTON      "清除", IDC_NOTICES_CLEAR, 8, 217, 50, 14
+    DEFPUSHBUTTON   "关闭", IDCANCEL, 322, 217, 50, 14
 END
 
 IDD_DLG_REN_VIRTUAL DIALOGEX 0, 0, 236, 96
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Rename endpoint"
+CAPTION "重命名端点"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "Endpoint name",
+    LTEXT           "端点名称",
                     IDC_STATIC,    10, 10, 216, 10
     EDITTEXT        IDC_NAME_EDIT, 10, 24, 216, 14, ES_AUTOHSCROLL
-    LTEXT           "Routing and mixer settings follow the new name.",
+    LTEXT           "路由和混音器设置会随新名称迁移。",
                     IDC_STATIC,    10, 46, 216, 10
-    LTEXT           "A DAW project that selected this endpoint by its old name will lose that assignment.",
+    LTEXT           "如果 DAW 工程按旧名称选择了此端点，该工程会丢失这项分配。",
                     IDC_STATIC,    10, 58, 216, 20
-    DEFPUSHBUTTON   "OK",          IDOK,     121, 74, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 74, 50, 16
+    DEFPUSHBUTTON   "确定",          IDOK,     121, 74, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 176, 74, 50, 16
 END
 
 IDD_DLG_REN_DEVICE DIALOGEX 0, 0, 236, 104
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Rename device"
+CAPTION "重命名设备"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "Name in this panel",
+    LTEXT           "本面板中的名称",
                     IDC_STATIC,    10, 10, 216, 10
     EDITTEXT        IDC_NAME_EDIT, 10, 24, 216, 14, ES_AUTOHSCROLL
     LTEXT           "",
                     IDC_RENDEV_NOTE, 10, 46, 216, 20
-    LTEXT           "Leave it empty to go back to that name.",
+    LTEXT           "留空可恢复原名称。",
                     IDC_STATIC,    10, 66, 216, 10
-    DEFPUSHBUTTON   "OK",          IDOK,     121, 82, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 82, 50, 16
+    DEFPUSHBUTTON   "确定",          IDOK,     121, 82, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 176, 82, 50, 16
 END
 
 IDD_DLG_ADD_VIRTUAL DIALOGEX 0, 0, 236, 140
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Add endpoint"
+CAPTION "添加端点"
 FONT 9, "Segoe UI"
 BEGIN
     // TYPE first, because it changes what every field below MEANS - the
     // default name, the ceiling on Count, and whether the thing created
     // is an ASIO driver or a Windows audio endpoint.
-    LTEXT           "Type",
+    LTEXT           "类型",
                     IDC_TYPE_LABEL, 10, 10, 120, 10
     COMBOBOX        IDC_TYPE_COMBO, 10, 22, 130, 80,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
@@ -695,9 +695,9 @@ BEGIN
     // Short labels: what each field is FOR moved to the notes below,
     // one line each. Spelled out up here it set the dialog's whole width
     // for a sentence nobody rereads.
-    LTEXT           "Endpoint name",
+    LTEXT           "端点名称",
                     IDC_STATIC,    10, 46, 120, 10
-    LTEXT           "Count",
+    LTEXT           "数量",
                     IDC_AMOUNT_LABEL, 146, 46, 40, 10
     EDITTEXT        IDC_NAME_EDIT, 10, 60, 130, 14, ES_AUTOHSCROLL
     // ES_NUMBER: digits only, so the count cannot arrive as text that
@@ -716,8 +716,8 @@ BEGIN
     // than a sentence describing how they get built.
     LTEXT           "", IDC_AMOUNT_HINT2, 10, 94, 216, 20
 
-    DEFPUSHBUTTON   "OK",          IDOK,     121, 118, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 176, 118, 50, 16
+    DEFPUSHBUTTON   "确定",          IDOK,     121, 118, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 176, 118, 50, 16
 END
 
 // A VASIO'S OWN SETTINGS (owner, 2026-11-02): opened by a DAW's ASIO
@@ -725,21 +725,21 @@ END
 // (emusbk_panel_endpoints.c, EndpointSettingsOpen).
 IDD_DLG_EP_SETTINGS DIALOGEX 0, 0, 250, 128
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Endpoint settings"
+CAPTION "端点设置"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "Buffer size",
+    LTEXT           "缓冲区大小",
                     IDC_STATIC,       10, 12, 60, 10
     COMBOBOX        IDC_EPS_BUFFER,   74, 10, 166, 120,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    CONTROL         "Offer only this size to programs",
+    CONTROL         "仅向程序提供此大小",
                     IDC_EPS_FORCE, "Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP, 74, 28, 166, 10
     LTEXT           "", IDC_EPS_INFO, 10, 48, 230, 20
     LTEXT           "", IDC_EPS_NOTE, 10, 72, 230, 28
-    PUSHBUTTON      "Apply",       IDC_DLG_APPLY,  80, 104, 50, 16, WS_DISABLED
-    DEFPUSHBUTTON   "OK",          IDOK,     135, 104, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 190, 104, 50, 16
+    PUSHBUTTON      "应用",       IDC_DLG_APPLY,  80, 104, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "确定",          IDOK,     135, 104, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 190, 104, 50, 16
 END
 
 // A VAUX (docs/vaux-plan.md): its far side - a device of this computer, or
@@ -748,66 +748,66 @@ END
 // type Vaux, and by "Edit endpoint" on a Vaux (emusbk_panel_vaux.c).
 IDD_DLG_VAUX DIALOGEX 0, 0, 280, 294
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Vaux"
+CAPTION "Vaux（网络端点）"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "Endpoint name",
+    LTEXT           "端点名称",
                     IDC_STATIC,       10, 10, 150, 10
     EDITTEXT        IDC_NP_NAME,      10, 22, 150, 14, ES_AUTOHSCROLL
 
     // THE FAR SIDE (owner, 2026-12-05: one per Vaux, item 7): a device of
     // this computer, or a Netplay on another one. The address row below is
     // the Netplay's alone, greyed for a device here.
-    LTEXT           "Far side",
+    LTEXT           "对端",
                     IDC_STATIC,       10, 44, 150, 10
     COMBOBOX        IDC_NP_MODE,      10, 56, 260, 60,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
-    LTEXT           "Address or Net/Mask",
+    LTEXT           "地址或网络/掩码",
                     IDC_NP_HOST_LBL,  10, 76, 102, 10
-    LTEXT           "Port",
+    LTEXT           "端口",
                     IDC_NP_PORT_LBL, 116, 76, 34, 10
     EDITTEXT        IDC_NP_HOST,      10, 88, 102, 14, ES_AUTOHSCROLL
     EDITTEXT        IDC_NP_PORT,     116, 88, 34, 14, ES_NUMBER | ES_AUTOHSCROLL
-    PUSHBUTTON      "Find endpoints", IDC_NP_FIND, 154, 87, 56, 16
+    PUSHBUTTON      "查找端点", IDC_NP_FIND, 154, 87, 56, 16
     // SCAN NETWORK (2026-12-08, the Mac's too): every Netplay and listening
     // hub on the network typed as the address (192.168.1.0/24 - only then is
     // it on; an address turns Find endpoints on instead), into the drop-down
     // below - the dialog keeps its size however many answer. Picking one
     // fills the address and the port and lists what it offers. Hidden while
     // listening.
-    PUSHBUTTON      "Scan network",   IDC_NP_SCAN, 214, 87, 56, 16
+    PUSHBUTTON      "扫描网络",   IDC_NP_SCAN, 214, 87, 56, 16
     // LISTENING (item 8): the address row hidden, this in its place - the
     // hub's one port and allowed list, for every listening Vaux.
-    PUSHBUTTON      "Port and allowed computers...", IDC_NP_LISTEN, 10, 87, 150, 16,
+    PUSHBUTTON      "端口与允许的计算机...", IDC_NP_LISTEN, 10, 87, 150, 16,
                     NOT WS_VISIBLE | WS_TABSTOP
 
-    LTEXT           "Listening hosts found",
+    LTEXT           "找到的监听主机",
                     IDC_NP_FOUND_LBL, 10, 106, 260, 10
     COMBOBOX        IDC_NP_FOUND,     10, 118, 260, 120,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
-    LTEXT           "Output (what its column plays)",
+    LTEXT           "输出（该列播放的内容）",
                     IDC_STATIC,       10, 138, 260, 10
     COMBOBOX        IDC_NP_OUTPUT,    10, 150, 260, 120,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Input (what its row receives)",
+    LTEXT           "输入（该行接收的内容）",
                     IDC_STATIC,       10, 170, 260, 10
     COMBOBOX        IDC_NP_INPUT,     10, 182, 260, 120,
                     CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "", IDC_NP_STATUS, 10, 202, 260, 20
 
-    LTEXT           "Latency (ms)",
+    LTEXT           "延迟（毫秒）",
                     IDC_STATIC,       10, 228, 60, 10
     EDITTEXT        IDC_NP_LATENCY,   74, 226, 30, 14, ES_NUMBER | ES_AUTOHSCROLL
-    LTEXT           "Blank: the default (20 ms).",
+    LTEXT           "留空：使用默认值（20 毫秒）。",
                     IDC_STATIC,      110, 228, 160, 10
 
     LTEXT           "", IDC_NP_NOTE,  10, 248, 260, 20
 
-    PUSHBUTTON      "Apply",       IDC_DLG_APPLY, 110, 272, 50, 16, WS_DISABLED
-    DEFPUSHBUTTON   "OK",          IDOK,     165, 272, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 220, 272, 50, 16
+    PUSHBUTTON      "应用",       IDC_DLG_APPLY, 110, 272, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "确定",          IDOK,     165, 272, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 220, 272, 50, 16
 END
 
 // THE HUB'S LISTENING (item 8, owner 2026-12-06): ONE port and ONE allowed
@@ -816,26 +816,26 @@ END
 // the Netplay's own does.
 IDD_DLG_VAUX_LISTEN DIALOGEX 0, 0, 262, 246
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Listening Vauxes - port and allowed computers"
+CAPTION "监听中的 Vaux－端口与允许的计算机"
 FONT 9, "Segoe UI"
 BEGIN
-    LTEXT           "The port this computer's audio service listens on, TCP and UDP, for all its listening Vauxes. The other computer's Vaux sets the same port.",
+    LTEXT           "本机音频服务为所有监听中的 Vaux 使用的 TCP/UDP 端口；另一台计算机上的 Vaux 必须设置相同端口。",
                     IDC_STATIC,        7, 7, 248, 18
     EDITTEXT        IDC_VXL_PORT,      7, 28, 50, 14, ES_NUMBER | ES_AUTOHSCROLL
     LTEXT           "", IDC_VXL_PORT_HINT, 63, 31, 190, 10
-    LTEXT           "Only these computers may connect. This computer always may.",
+    LTEXT           "仅允许这些计算机连接；本机始终允许连接。",
                     IDC_STATIC,        7, 50, 248, 10
     LISTBOX         IDC_VXL_LIST,      7, 62, 182, 90,
                     LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-    PUSHBUTTON      "Remove", IDC_VXL_REMOVE, 195, 62, 60, 15, WS_DISABLED
-    LTEXT           "An address (192.168.1.20) or a network (192.168.1.0/24):",
+    PUSHBUTTON      "移除", IDC_VXL_REMOVE, 195, 62, 60, 15, WS_DISABLED
+    LTEXT           "地址（192.168.1.20）或网络（192.168.1.0/24）：",
                     IDC_STATIC,        7, 158, 248, 10
     EDITTEXT        IDC_VXL_ADDR,      7, 170, 182, 14, ES_AUTOHSCROLL
-    PUSHBUTTON      "Add", IDC_VXL_ADD, 195, 170, 60, 15, WS_DISABLED
+    PUSHBUTTON      "添加", IDC_VXL_ADD, 195, 170, 60, 15, WS_DISABLED
     LTEXT           "", IDC_VXL_NOTE,  7, 188, 248, 28
-    PUSHBUTTON      "Apply",       IDC_DLG_APPLY,  90, 224, 50, 16, WS_DISABLED
-    DEFPUSHBUTTON   "OK",          IDOK,     145, 224, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 200, 224, 50, 16
+    PUSHBUTTON      "应用",       IDC_DLG_APPLY,  90, 224, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "确定",          IDOK,     145, 224, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 200, 224, 50, 16
 END
 
 // A BRIDGE'S OWN SETTINGS (owner, 2026-12-05): its speaker and its mic -
@@ -845,37 +845,37 @@ END
 // info texts are filled, and refreshed once a second, by the page.
 IDD_DLG_BRIDGE_SETTINGS DIALOGEX 0, 0, 300, 282
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Bridge settings"
+CAPTION "音频桥设置"
 FONT 9, "Segoe UI"
 BEGIN
-    GROUPBOX        "Speaker", IDC_BRS_PLAY_HDR, 6, 4, 288, 112
+    GROUPBOX        "扬声器", IDC_BRS_PLAY_HDR, 6, 4, 288, 112
     LTEXT           "", IDC_BRS_PLAY_INFO, 14, 16, 272, 60
-    LTEXT           "Playback buffer",
+    LTEXT           "播放缓冲",
                     IDC_STATIC,       14, 83, 60, 10
     COMBOBOX        IDC_BRS_PLAY,     76, 81, 64, 120,
                     CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "ms, or Auto",
+    LTEXT           "毫秒，或 Auto",
                     IDC_STATIC,      144, 83, 56, 10
-    PUSHBUTTON      "Speaker in Windows...", IDC_BRS_PLAY_WIN, 204, 80, 82, 15
-    LTEXT           "Straight to an interface. Into the mixer, the Mixer tab's Input target holds it.",
+    PUSHBUTTON      "Windows 中的扬声器...", IDC_BRS_PLAY_WIN, 204, 80, 82, 15
+    LTEXT           "直接送往接口；若进入混音器，则由“混音器”页的输入目标控制缓冲。",
                     IDC_STATIC,       14, 100, 272, 10
 
-    GROUPBOX        "Mic", IDC_BRS_REC_HDR, 6, 120, 288, 112
+    GROUPBOX        "麦克风", IDC_BRS_REC_HDR, 6, 120, 288, 112
     LTEXT           "", IDC_BRS_REC_INFO, 14, 132, 272, 60
-    LTEXT           "Recording buffer",
+    LTEXT           "录音缓冲",
                     IDC_STATIC,       14, 199, 60, 10
     COMBOBOX        IDC_BRS_REC,      76, 197, 64, 120,
                     CBS_DROPDOWN | CBS_AUTOHSCROLL | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "ms, or Auto",
+    LTEXT           "毫秒，或 Auto",
                     IDC_STATIC,      144, 199, 56, 10
-    PUSHBUTTON      "Mic in Windows...", IDC_BRS_REC_WIN, 204, 196, 82, 15
-    LTEXT           "Behind whatever feeds the mic: the mixer, an interface or an endpoint.",
+    PUSHBUTTON      "Windows 中的麦克风...", IDC_BRS_REC_WIN, 204, 196, 82, 15
+    LTEXT           "位于馈送麦克风的混音器、接口或端点之后。",
                     IDC_STATIC,       14, 216, 272, 10
 
     LTEXT           "", IDC_BRS_NOTE,  6, 238, 288, 20
-    PUSHBUTTON      "Apply",       IDC_DLG_APPLY, 134, 262, 50, 16, WS_DISABLED
-    DEFPUSHBUTTON   "OK",          IDOK,     189, 262, 50, 16
-    PUSHBUTTON      "Cancel",      IDCANCEL, 244, 262, 50, 16
+    PUSHBUTTON      "应用",       IDC_DLG_APPLY, 134, 262, 50, 16, WS_DISABLED
+    DEFPUSHBUTTON   "确定",          IDOK,     189, 262, 50, 16
+    PUSHBUTTON      "取消",      IDCANCEL, 244, 262, 50, 16
 END
 
 // =====================================================================

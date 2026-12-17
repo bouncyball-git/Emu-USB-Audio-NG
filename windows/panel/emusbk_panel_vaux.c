@@ -1319,7 +1319,8 @@ static INT_PTR CALLBACK VauxDlgProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
             };
             HWND cb = GetDlgItem(hDlg, IDC_NP_MODE);
             for (int k = 0; k < (int)_countof(sides); k++) {
-                const int i = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)sides[k].text);
+                const int i = (int)SendMessageW(cb, CB_ADDSTRING, 0,
+                                                (LPARAM)EmuLoc_W(sides[k].text));
                 SendMessageW(cb, CB_SETITEMDATA, i, sides[k].mode);
                 if (sides[k].mode == ctx->mode) SendMessageW(cb, CB_SETCURSEL, i, 0);
             }

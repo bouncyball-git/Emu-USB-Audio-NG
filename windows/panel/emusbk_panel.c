@@ -1086,3 +1086,8 @@ int APIENTRY wWinMain(HINSTANCE hInst, HINSTANCE hPrev,
     if (SUCCEEDED(com_hr)) CoUninitialize();
     return 0;
 }
+
+// The display-only Simplified Chinese layer is compiled into this one
+// translation unit; every panel unit sees its Win32 wrapper declarations
+// through the /FIemusbk_l10n.h build flag.
+#include "emusbk_l10n_impl.c"

@@ -32,6 +32,7 @@
 
 #include "../../hub/emusbk_strips.h"
 #include "../../model/emusbk_mixer_view.h"  // the fader law, the meter scale and
+#include "emusbk_l10n.h"
                                             // ballistics, the mix labels and
                                             // colours - shared, so the Qt mixer
                                             // is the same mixer

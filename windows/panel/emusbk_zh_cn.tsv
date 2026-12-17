@@ -1,0 +1,447 @@
+﻿# Emu USB Audio NG - Simplified Chinese display catalog
+# Format: English<TAB>Chinese.  Escape sequences \n, \r, \t, \\ and \xNNNN are decoded.
+[exact]
+Emusbk Control Panel	E-mu USB 音频控制面板
+Emusbk ASIO Settings	E-mu ASIO 设置
+Detected devices (double-click to edit, right-click for more)	已检测到的设备（双击编辑，右键查看更多）
+Live status	实时状态
+Routing matrix	路由矩阵
+Presets:	预设：
+Refresh ASIO registrations	刷新 ASIO 注册
+Show original names	显示原始名称
+Master	主设备
+Add endpoint	添加端点
+Rename endpoint	重命名端点
+Delete endpoint	删除端点
+Open settings	打开设置
+Reset routing	重置路由
+Keep devices open	保持设备打开
+Bus sample rate:	总线采样率：
+Buffer targets:	缓冲区目标：
+input	输入
+output	输出
+Filter by mix	按混音组筛选
+Hub service:	后台服务：
+Start	启动
+Restart	重启
+Stop	停止
+Notifications...	通知...
+Show load	显示负载
+Project:	项目：
+Github:	GitHub：
+Emusbk Suite	Emusbk 套件
+Filename	文件名
+Date	日期
+Version	版本
+Third-party code:	第三方代码：
+&Help	帮助(&H)
+Aggregate devices	聚合设备
+Name	名称
+Members	成员
+Clock source	时钟源
+Hardware	硬件
+Software	软件
+Cancel	取消
+Calibrate latency	校准延迟
+Input 1 level:	输入 1 电平：
+Save	保存
+Reset to model	恢复型号默认值
+Close	关闭
+Update firmware	更新固件
+Firmware file:	固件文件：
+Browse...	浏览...
+Update	更新
+Output delay	输出延迟
+Time	时间
+Time-align speakers	扬声器时间对齐
+Delay:	延迟：
+ms	毫秒
+Distance:	距离：
+For every box	应用于所有设备
+Units:	单位：
+Room temperature:	室温：
+Reset	重置
+Notifications	通知
+Clear	清除
+Rename device	重命名设备
+Name in this panel	本面板中的名称
+Leave it empty to go back to that name.	留空可恢复原名称。
+Type	类型
+Endpoint name	端点名称
+Count	数量
+Endpoint settings	端点设置
+Buffer size	缓冲区大小
+Apply	应用
+Vaux	Vaux（网络端点）
+Far side	对端
+Address or Net/Mask	地址或网络/掩码
+Port	端口
+Find endpoints	查找端点
+Scan network	扫描网络
+Port and allowed computers...	端口与允许的计算机...
+Listening hosts found	找到的监听主机
+Output (what its column plays)	输出（该列播放的内容）
+Input (what its row receives)	输入（该行接收的内容）
+Latency (ms)	延迟（毫秒）
+Blank: the default (20 ms).	留空：使用默认值（20 毫秒）。
+Listening Vauxes - port and allowed computers	监听中的 Vaux－端口与允许的计算机
+Remove	移除
+Add	添加
+Bridge settings	音频桥设置
+Speaker	扬声器
+Playback buffer	播放缓冲
+ms, or Auto	毫秒，或 Auto
+Speaker in Windows...	Windows 中的扬声器...
+Mic	麦克风
+Recording buffer	录音缓冲
+Mic in Windows...	Windows 中的麦克风...
+Auto	自动
+Virtual ASIO endpoint	虚拟 ASIO 端点
+Bridge (Windows audio)	音频桥（Windows 音频）
+Bridge (not installed)	音频桥（未安装）
+Vaux (outside audio)	Vaux（外部音频）
+An audio device of this computer	本计算机上的音频设备
+A Netplay or a listening Vaux on another computer	另一台计算机上的 Netplay 或监听中的 Vaux
+Another computer's Vaux connects here (listening)	另一台计算机的 Vaux 连接到本机（监听）
+Main Out 1/2	主输出 1/2
+Aux 3/4	辅助输出 3/4
+2 ms - low latency, risky	2 毫秒 - 低延迟，有风险
+4 ms - tight	4 毫秒 - 紧凑
+8 ms - balanced, default	8 毫秒 - 均衡（默认）
+16 ms - safe	16 毫秒 - 安全
+32 ms - very safe	32 毫秒 - 非常安全
+Internal	内部时钟
+External	外部时钟
+Devices	设备
+Router	路由
+Mixer	混音器
+Status	状态
+About	关于
+Channels	通道
+In use by	占用者
+In use	占用中
+ASIO Host	ASIO 宿主
+Output latency:	输出延迟：
+Input latency:	输入延迟：
+Status:	状态：
+Dropouts:	丢帧：
+Firmware:	固件：
+Driver:	驱动：
+Version:	版本：
+Date:	日期：
+CLSID:	CLSID：
+Module:	模块：
+Device:	设备：
+Headphones:	耳机：
+Sample rate:	采样率：
+Clock source:	时钟源：
+Auto-sync rate	自动同步采样率
+S/PDIF format:	S/PDIF 格式：
+S/PDIF:	S/PDIF：
+USB engine	USB 引擎
+USB poll:	USB 轮询：
+URB depth:	URB 深度：
+Info	信息
+Buffer size:	缓冲区大小：
+Force	强制
+Manual	手动
+Soft Limit	软限幅
+I/O	输入/输出
+&Open panel	打开面板(&O)
+&Start with Windows	随 Windows 启动(&S)
+E&xit	退出(&X)
+Next \x203A	下一步 ›
+Preset	预设
+No preset of that name.	没有该名称的预设。
+Could not write the preset file.	无法写入预设文件。
+Could not locate emusbk_asio.dll.	找不到 emusbk_asio.dll。
+No free endpoint slots.	没有空闲的端点槽位。
+No free virtual slots.	没有空闲的虚拟端点槽位。
+Delete aggregate	删除聚合设备
+Add to aggregate	添加到聚合设备
+Device in use	设备正在使用中
+Reset device	重置设备
+Forget device	忘记设备
+Update firmware	更新固件
+Add endpoint	添加端点
+Delete virtual	删除虚拟端点
+Add virtual	添加虚拟端点
+Edit endpoint	编辑端点
+Add Vaux	添加 Vaux
+Edit Vaux	编辑 Vaux
+Device lost	设备已断开
+Device not opened	设备未打开
+Hub service	后台服务
+No capture	无捕获
+Not answering	无响应
+not installed	未安装
+not registered	未注册
+not deployed	未部署
+no host	无宿主
+no signal - check the cable and Input 1's setting	无信号－请检查线缆和输入 1 的设置
+Name cannot be empty.	名称不能为空。
+Name too long (max 32 characters).	名称过长（最多 32 个字符）。
+Name too long (max 64 characters).	名称过长（最多 64 个字符）。
+Enter a name to number from.	请输入批量编号使用的基础名称。
+The recording file could not be created.	无法创建录音文件。
+The name could not be saved.	无法保存名称。
+No file chosen.	尚未选择文件。
+No presets	没有预设
+Not now	暂不
+OK	确定
+Close	关闭
+Not playing.	未播放。
+Not recording.	未录音。
+Channels:	通道：
+Clock	时钟
+0.5 ms	0.5 毫秒
+1 ms	1 毫秒
+User-mode ASIO COM driver for the E-mu USB family (0202 / 0404 / 0204 / Tracker Pre USB).	面向 E-mu USB 系列（0202 / 0404 / 0204 / Tracker Pre USB）的用户态 ASIO COM 驱动。
+Routing and mixer settings follow the new name.	路由和混音器设置会随新名称迁移。
+A DAW project that selected this endpoint by its old name will lose that assignment.	如果 DAW 工程按旧名称选择了此端点，该工程会丢失这项分配。
+The port this computer's audio service listens on, TCP and UDP, for all its listening Vauxes. The other computer's Vaux sets the same port.	本机音频服务为所有监听中的 Vaux 使用的 TCP/UDP 端口；另一台计算机上的 Vaux 必须设置相同端口。
+Only these computers may connect. This computer may always connect.	仅允许这些计算机连接；本机始终允许连接。
+Only these computers may connect. This computer always may.	仅允许这些计算机连接；本机始终允许连接。
+An address (192.168.1.20) or a network (192.168.1.0/24):	地址（192.168.1.20）或网络（192.168.1.0/24）：
+Straight to an interface. Into the mixer, the Mixer tab's Input target holds it.	直接送往接口；若进入混音器，则由“混音器”页的输入目标控制缓冲。
+Behind whatever feeds the mic: the mixer, an interface or an endpoint.	位于馈送麦克风的混音器、接口或端点之后。
+Offer only this size to programs	仅向程序提供此大小
+Select...	选择预设...
+Rate	速率
+Sources	来源
+Sinks	目标
+Virtual	虚拟端点
+Mix	混音组
+Host	宿主
+Physical	物理设备
+Correction	校正
+State	状态
+Bridges	音频桥
+Direct	直连
+Mesh	路由网
+Virtual ASIO	虚拟 ASIO
+Size	大小
+Control panel:	控制面板：
+Hub service:	后台服务：
+Node helper:	节点助手：
+ASIO driver:	ASIO 驱动：
+Bridge driver:	音频桥驱动：
+USB transport:	USB 驱动：
+ASIO helper:	ASIO 助手：
+Microsoft ACX AudioCodec sample - the bridge driver started from it. MIT (Windows-driver-samples).	微软 ACX AudioCodec 示例－音频桥驱动由此派生。MIT（Windows-driver-samples）。
+r8brain-free-src (c) Aleksey Vaneev - sample-rate conversion in Mixer. MIT.	r8brain-free-src © Aleksey Vaneev－混音器采样率转换。MIT。
+ASIO is a trademark of Steinberg Media Technologies. No Steinberg SDK is included or linked.	ASIO 是 Steinberg Media Technologies 的商标。未包含或链接 Steinberg SDK。
+Netplay:	Netplay：
+/ target	/ 目标
+[phrases]
+Detected devices	已检测到的设备
+Routing matrix	路由矩阵
+Refresh ASIO registrations	刷新 ASIO 注册
+Show original names	显示原始名称
+Keep devices open	保持设备打开
+Reset routing	重置路由
+Add endpoint	添加端点
+Rename endpoint	重命名端点
+Delete endpoint	删除端点
+Open settings	打开设置
+Endpoint settings	端点设置
+Aggregate devices	聚合设备
+Bridge settings	音频桥设置
+Live status	实时状态
+Mixer Out	混音器输出
+Mixer In	混音器输入
+Mixer	混音器
+Bridge1	音频桥 1
+Devices	设备
+Router	路由
+Mixer	混音器
+Status	状态
+About	关于
+Device	设备
+Devices	设备
+Hardware	硬件
+Software	软件
+Input	输入
+Output	输出
+Playback	播放
+Recording	录音
+Capture	捕获
+Speaker	扬声器
+Microphone	麦克风
+Headphones	耳机
+Digital Output	数字输出
+Clock source	时钟源
+Sample rate	采样率
+Buffer size	缓冲区大小
+Buffer	缓冲
+Latency	延迟
+Dropouts	丢帧
+ASIO Host	ASIO 宿主
+ASIO endpoint	ASIO 端点
+virtual endpoint	虚拟端点
+aggregate	聚合设备
+aggregates	聚合设备
+listening Vaux	监听中的 Vaux
+Netplay	Netplay
+Vaux	Vaux
+streaming	正在传输
+idle	空闲
+disconnected	已断开
+not connected	未连接
+not responding	无响应
+/ target	/ 目标
+Channels	通道
+Mix	混音组
+Master	主设备
+Mono	单声道
+Rate	速率
+Sources	来源
+Sinks	目标
+Virtual	虚拟端点
+Host	宿主
+Physical	物理设备
+Correction	校正
+State	状态
+Bridges	音频桥
+Direct	直连
+Mesh	路由网
+Out latency	输出延迟
+In latency	输入延迟
+Idle	空闲
+Buffer / target	缓冲 / 目标
+none	无
+makes one	即可创建
+Out latency	输出延迟
+In latency	输入延迟
+not installed	未安装
+not registered	未注册
+not deployed	未部署
+not open	未打开
+not running	未运行
+not playing	未播放
+not recording	未录音
+no host	无宿主
+no signal	无信号
+no destination	无目标
+master clock	主时钟
+clock master	主时钟设备
+external clock	外部时钟
+internal clock	内部时钟
+hardware sync	硬件同步
+software clock	软件时钟
+locked	已锁定
+unlocked	未锁定
+synced	已同步
+measuring...	测量中…
+measuring…	测量中…
+waiting	等待中
+paused	已暂停
+starting	正在启动
+restarting	正在重启
+stopping	正在停止
+stopped	已停止
+running	正在运行
+configured	已配置
+muted	已静音
+outside clock	外部时钟
+exclusive	独占
+shared	共享
+Windows audio	Windows 音频
+Windows endpoint	Windows 端点
+system audio	系统音频
+Windows sound	Windows 声音
+Windows default playback	Windows 默认播放设备
+Windows default recording	Windows 默认录音设备
+the device	设备
+this device	此设备
+the mixer	混音器
+this computer	本计算机
+another computer	另一台计算机
+another application	另一个程序
+a program	一个程序
+a DAW	DAW
+the panel	控制面板
+the service	后台服务
+the hub service	后台服务
+the driver	驱动
+USB engine	USB 引擎
+USB poll	USB 轮询
+Dual GPLv3 / BSD; used here under GPLv3.	GPLv3 / BSD 双许可证；本项目按 GPLv3 使用。
+libusbK - the USB transport driver is derived from it.	libusbK－USB 传输驱动由其派生。
+No Steinberg SDK is included or linked.	未包含或链接 Steinberg SDK。
+Emu USB Audio NG (GPLv3), © 2026 Bouncyball.	Emu USB Audio NG（GPLv3），© 2026 Bouncyball。
+Delete this aggregate?	删除此聚合设备？
+Delete this endpoint?	删除此端点？
+Delete this preset?	删除此预设？
+Delete this Vaux?	删除此 Vaux？
+Reset this device?	重置此设备？
+Forget this device?	忘记此设备？
+The device will be dropped from the panel.	此设备将从控制面板中移除。
+Your settings and routing are kept.	设置和路由会保留。
+This cannot be undone.	此操作无法撤销。
+Click to connect.	单击以连接。
+Click the dot to remove.	单击圆点以移除。
+Click to send the mix to	单击以将混音发送到
+Not allowed:	不允许：
+Invalid character	无效字符
+not installed.	未安装。
+did not start	未启动
+could not be launched	无法启动
+could not be saved	无法保存
+could not be written	无法写入
+could not be created	无法创建
+could not be opened	无法打开
+could not be located	找不到
+was not found	未找到
+already exists	已存在
+try again	请重试
+Please wait.	请稍候。
+in progress	正在进行
+Hub: not connected yet.	后台服务：尚未连接。
+Hub service stopped.	后台服务已停止。
+The hub service is not running	后台服务未运行
+Not enough free slots.	空闲槽位不足。
+No free slots.	没有空闲槽位。
+Nothing to undo.	没有可撤销的操作。
+All changes take effect immediately.	所有更改立即生效。
+Changes are saved automatically.	更改会自动保存。
+Configured	已配置
+Connected	已连接
+Disconnected	已断开
+Available	可用
+Unavailable	不可用
+Enabled	已启用
+Disabled	已禁用
+Automatic	自动
+Manual	手动
+Default	默认
+Custom	自定义
+Rename	重命名
+Delete	删除
+Apply	应用
+Cancel	取消
+Save	保存
+Close	关闭
+Start	启动
+Stop	停止
+Restart	重启
+Reset	重置
+Help	帮助
+Open	打开
+Exit	退出
+OK	确定
+Yes	是
+No	否
+member	成员
+members	成员
+sink	目标
+sinks	目标
+routed, idle	已路由，空闲
+routed	已路由
+endpoint dropouts	端点丢帧
+USB err	USB 错误
+buffer / target	缓冲 / 目标
+nothing is holding a device directly	没有程序直接占用设备
+Add endpoint makes one	添加端点即可创建
+is holding	正占用
+not responding	无响应

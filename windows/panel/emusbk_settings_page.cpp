@@ -40,6 +40,7 @@
 #include "emusbk_hubd_ipc.h"                      // the one-shot request to the service
 #include "emusbk_asio_locate.h"                   // About: the registered driver's file
 #include "emusbk_panel_tip.h"                     // how long a tooltip waits
+#include "emusbk_l10n.h"                          // Simplified Chinese display wrappers
 
 #pragma comment(lib, "comctl32.lib")              // the tab control, the tooltips
 #pragma comment(lib, "uxtheme.lib")               // EnableThemeDialogTexture
@@ -1806,7 +1807,8 @@ void SettingsPage::PanelInit(HWND hDlg) {
         char lab[64];
         const int n = (m_agg_pairs > 0 ? m_agg_pairs : 1) * 2;
         snprintf(lab, sizeof(lab), "%d in / %d out", n, n);
-        int idx0 = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0, (LPARAM)lab);
+        int idx0 = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0,
+                                     (LPARAM)EmuLoc_A(lab));
         SendMessageA(ch_combo, CB_SETITEMDATA, idx0, (LPARAM)n);
         SendMessageA(ch_combo, CB_SETCURSEL, idx0, 0);
         EnableWindow(ch_combo, FALSE);
@@ -1821,7 +1823,8 @@ void SettingsPage::PanelInit(HWND hDlg) {
             int  in_for_this_choice = (kChannelChoices[i].n == 4 && m_supports_4ch_in) ? 4 : 2;
             snprintf(ch_label, sizeof(ch_label), "%d in / %d out",
                      in_for_this_choice, kChannelChoices[i].n);
-            int idx = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0, (LPARAM)ch_label);
+            int idx = (int)SendMessageA(ch_combo, CB_ADDSTRING, 0,
+                                        (LPARAM)EmuLoc_A(ch_label));
             SendMessageA(ch_combo, CB_SETITEMDATA, idx, (LPARAM)kChannelChoices[i].n);
             if (kChannelChoices[i].n == m_out_channels) ch_select_idx = idx;
         }
@@ -1873,7 +1876,8 @@ void SettingsPage::PanelInit(HWND hDlg) {
     HWND urb_combo = GetDlgItem(hDlg, IDC_URB_COMBO);
     int urb_select_idx = 0;
     for (int i = 0; i < kUrbChoicesCount; i++) {
-        int idx = (int)SendMessageA(urb_combo, CB_ADDSTRING, 0, (LPARAM)kUrbChoices[i].label);
+        int idx = (int)SendMessageA(urb_combo, CB_ADDSTRING, 0,
+                                    (LPARAM)EmuLoc_A(kUrbChoices[i].label));
         SendMessageA(urb_combo, CB_SETITEMDATA, idx, (LPARAM)kUrbChoices[i].n);
         if (kUrbChoices[i].n == m_urbs_in_flight) urb_select_idx = idx;
     }
@@ -1904,8 +1908,8 @@ void SettingsPage::PanelInit(HWND hDlg) {
         HWND hp_cb = GetDlgItem(hDlg, IDC_HPSRC_COMBO);
         if (hp_cb) {
             SendMessageA(hp_cb, CB_RESETCONTENT, 0, 0);
-            SendMessageA(hp_cb, CB_ADDSTRING, 0, (LPARAM)"Main Out 1/2");
-            SendMessageA(hp_cb, CB_ADDSTRING, 0, (LPARAM)"Aux 3/4");
+            SendMessageA(hp_cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("Main Out 1/2"));
+            SendMessageA(hp_cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("Aux 3/4"));
             SendMessageA(hp_cb, CB_SETCURSEL,
                          (m_supports_hp_source && m_hp_source) ? 1 : 0, 0);
         }
@@ -1920,8 +1924,8 @@ void SettingsPage::PanelInit(HWND hDlg) {
         if (sf_cb) {
             EnableWindow(sf_cb, m_supports_spdif_fmt ? TRUE : FALSE);
             SendMessageA(sf_cb, CB_RESETCONTENT, 0, 0);
-            SendMessageA(sf_cb, CB_ADDSTRING, 0, (LPARAM)"S/PDIF");
-            SendMessageA(sf_cb, CB_ADDSTRING, 0, (LPARAM)"AES PRO");
+            SendMessageA(sf_cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("S/PDIF"));
+            SendMessageA(sf_cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("AES PRO"));
             SendMessageA(sf_cb, CB_SETCURSEL,
                          (m_supports_spdif_fmt && m_spdif_format) ? 1 : 0, 0);
         }
@@ -2314,7 +2318,8 @@ int SettingsPage::PanelPopulateBufferCombo(HWND hDlg, int rate) {
             double ms  = (double)frames * 1000.0 / (double)rate;
             char label[64];
             snprintf(label, sizeof(label), "%d (%.2f ms)", frames, ms);
-            int idx = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)label);
+            int idx = (int)SendMessageA(cb, CB_ADDSTRING, 0,
+                                        (LPARAM)EmuLoc_A(label));
             SendMessageA(cb, CB_SETITEMDATA, idx, (LPARAM)frames);
             count = idx + 1;
         }
@@ -2351,7 +2356,7 @@ void SettingsPage::PanelPopulateRateCombo(HWND hDlg, int intended_out,
             intended_out >= 4 && !EmuRateHasFourChannels(r)) continue;
         char label[32];
         snprintf(label, sizeof(label), "%d Hz", r);
-        int idx = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)label);
+        int idx = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A(label));
         SendMessageA(cb, CB_SETITEMDATA, idx, (LPARAM)r);
         last_idx = idx;
         if (r == preferred_rate) sel_idx = idx;
@@ -2387,9 +2392,9 @@ void SettingsPage::PanelPopulateClockCombo(HWND hDlg) {
     const bool ext_ok = m_supports_multi_clock;
 
     SendMessageA(cb, CB_RESETCONTENT, 0, 0);
-    int idx_int = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)"Internal");
+    int idx_int = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("Internal"));
     SendMessageA(cb, CB_SETITEMDATA, idx_int, (LPARAM)0);
-    int idx_ext = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)"External");
+    int idx_ext = (int)SendMessageA(cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_A("External"));
     SendMessageA(cb, CB_SETITEMDATA, idx_ext, (LPARAM)1);
 
     // Both entries are always listed; the enable state does the gating, so a

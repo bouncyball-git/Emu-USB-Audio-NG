@@ -43,6 +43,7 @@
 #include <string.h>
 #include <time.h>        // _time64, _localtime64_s (Recent notices)
 
+#include "emusbk_l10n.h" // Simplified Chinese display wrappers
 #include "emusbk_panel_resource.h"
 #include "../../engine/emusbk_version.h"   // one source of truth for versions
 #include "../../engine/emusbk_limits.h"    // EMU_SLOT_* : endpoint slot kinds

@@ -17,7 +17,7 @@
 // =====================================================================
 IDD_SETPAGE DIALOGEX 0, 0, 260, 304
 STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
-CAPTION "Emusbk ASIO Settings"
+CAPTION "E-mu ASIO 设置"
 FONT 8, "Segoe UI"
 BEGIN
     CONTROL  "", IDC_SETPAGE_TAB, "SysTabControl32",
@@ -27,9 +27,9 @@ BEGIN
     // dead space under the last group, not as a taller page.
              6, 6, 248, 274
 
-    PUSHBUTTON    "Apply",  IDC_APPLY,  88, 284,  50, 14, WS_DISABLED
-    DEFPUSHBUTTON "OK",     IDOK,      144, 284,  50, 14
-    PUSHBUTTON    "Cancel", IDCANCEL,  200, 284,  50, 14
+    PUSHBUTTON    "应用",  IDC_APPLY,  88, 284,  50, 14, WS_DISABLED
+    DEFPUSHBUTTON "确定",     IDOK,      144, 284,  50, 14
+    PUSHBUTTON    "取消", IDCANCEL,  200, 284,  50, 14
 END
 
 // =====================================================================
@@ -43,7 +43,7 @@ BEGIN
     // SS_NOTIFY on every LTEXT below: makes the static control claim mouse
     // events (default LTEXT is HTTRANSPARENT and the cursor passes through
     // to the parent), so TTF_SUBCLASS tooltips actually fire on hover.
-    GROUPBOX  "I/O",                    IDC_GRP_ASIO,           4,   2, 232,  54
+    GROUPBOX  "输入/输出",                    IDC_GRP_ASIO,           4,   2, 232,  54
     // Right-hand column (Soft Limit over Force) constrains the combo width.
     // The group's inner edge is x=236; the checkboxes stop at 230 so their
     // text does not run into the border, and "Soft Limit" needs ~46 DLU.
@@ -53,20 +53,20 @@ BEGIN
     // 102 comfortably clears the longest entry either list can hold:
     // "2 in / 4 out" and "12288 (278.68 ms)" — the buffer format lives in
     // emusbk_asio.cpp, so keep it in step with this width.
-    LTEXT     "Channels:",              IDC_CHMODE_LABEL,      12,  14,  60, 10, SS_NOTIFY
+    LTEXT     "通道：",              IDC_CHMODE_LABEL,      12,  14,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_CHMODE_COMBO,      76,  12, 102, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     // 0404 only — hidden on every other model (no 0xE304 unit exists there).
-    AUTOCHECKBOX "Soft Limit",           IDC_SOFTLIMIT,       184,  13,  46, 10, WS_TABSTOP
-    LTEXT     "Buffer size:",           IDC_BUFFER_LABEL,      12,  28,  60, 10, SS_NOTIFY
+    AUTOCHECKBOX "软限幅",           IDC_SOFTLIMIT,       184,  13,  46, 10, WS_TABSTOP
+    LTEXT     "缓冲区大小：",           IDC_BUFFER_LABEL,      12,  28,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_BUFFER_COMBO,      76,  26, 102, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    AUTOCHECKBOX "Force",                IDC_BUFFER_FORCE,    184,  27,  46, 10, WS_TABSTOP
+    AUTOCHECKBOX "强制",                IDC_BUFFER_FORCE,    184,  27,  46, 10, WS_TABSTOP
     // 0204 ONLY - hidden elsewhere. Points the headphone jack at either the
     // main pair or the Aux pair; without it the 0204's channels 3-4 are
     // inaudible. Never gate this on channel mode or rate: the vendor offers
     // it even at 192 kHz, where no 4-channel alt exists.
-    LTEXT     "Headphones:",            IDC_HPSRC_LABEL,       12,  42,  60, 10, SS_NOTIFY
+    LTEXT     "耳机：",            IDC_HPSRC_LABEL,       12,  42,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_HPSRC_COMBO,       76,  40, 152, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
@@ -76,32 +76,32 @@ BEGIN
     //   row at y=100: Auto-sync checkbox
     // The S/PDIF detected-rate / lock READOUT is not here — it is a status
     // value, not a setting, so it lives at the bottom of the Info group.
-    GROUPBOX  "Clock",                  IDC_GRP_CLOCK,          4,  60, 232,  68
-    LTEXT     "Sample rate:",           IDC_RATE_LABEL,        12,  72,  60, 10, SS_NOTIFY
+    GROUPBOX  "时钟",                  IDC_GRP_CLOCK,          4,  60, 232,  68
+    LTEXT     "采样率：",           IDC_RATE_LABEL,        12,  72,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_RATE_COMBO,        76,  70, 100, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     // Unlocks the rate combo while the device is streaming. Same shape as
     // the buffer group's "Force": the panel normally greys a control the
     // engine currently owns, and this is the deliberate override.
-    AUTOCHECKBOX "Manual",              IDC_RATE_MANUAL,      182,  72,  48, 10, WS_TABSTOP
-    LTEXT     "Clock source:",          IDC_CLOCK_LABEL,       12,  86,  60, 10, SS_NOTIFY
+    AUTOCHECKBOX "手动",              IDC_RATE_MANUAL,      182,  72,  48, 10, WS_TABSTOP
+    LTEXT     "时钟源：",          IDC_CLOCK_LABEL,       12,  86,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_CLOCK_COMBO,       76,  84, 152, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     // No "Sync now": Apply on External, while not locked, is the one
     // attempt at lock (CLAUDE1.md, "Who owns the rate").
-    AUTOCHECKBOX "Auto-sync rate",      IDC_AUTOSYNC_CHECK,    76, 100,  84, 10, WS_TABSTOP
+    AUTOCHECKBOX "自动同步采样率",      IDC_AUTOSYNC_CHECK,    76, 100,  84, 10, WS_TABSTOP
     // 0404 ONLY - greyed elsewhere. Wire values 0x01 S/PDIF, 0x03 AES PRO.
-    LTEXT     "S/PDIF format:",         IDC_SPDIFFMT_LABEL,    12, 116,  60, 10, SS_NOTIFY
+    LTEXT     "S/PDIF 格式：",         IDC_SPDIFFMT_LABEL,    12, 116,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_SPDIFFMT_COMBO,    76, 114, 152, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
     // ----- USB engine group (driver-side iso pipeline) -----
-    GROUPBOX  "USB engine",             IDC_GRP_ENGINE,         4, 132, 232,  44
-    LTEXT     "USB poll:",              IDC_POLL_LABEL,        12, 144,  60, 10, SS_NOTIFY
-    AUTORADIOBUTTON "0.5 ms",           IDC_POLL_05MS,         76, 144,  50, 10, WS_GROUP | WS_TABSTOP
-    AUTORADIOBUTTON "1 ms",             IDC_POLL_1MS,         132, 144,  50, 10
+    GROUPBOX  "USB 引擎",             IDC_GRP_ENGINE,         4, 132, 232,  44
+    LTEXT     "USB 轮询：",              IDC_POLL_LABEL,        12, 144,  60, 10, SS_NOTIFY
+    AUTORADIOBUTTON "0.5 毫秒",           IDC_POLL_05MS,         76, 144,  50, 10, WS_GROUP | WS_TABSTOP
+    AUTORADIOBUTTON "1 毫秒",             IDC_POLL_1MS,         132, 144,  50, 10
 
-    LTEXT     "URB depth:",             IDC_URB_LABEL,         12, 160,  60, 10, SS_NOTIFY
+    LTEXT     "URB 深度：",             IDC_URB_LABEL,         12, 160,  60, 10, SS_NOTIFY
     COMBOBOX                            IDC_URB_COMBO,         76, 158, 152, 80,
         CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
@@ -112,16 +112,16 @@ BEGIN
     // Row pitch is 12 here, not the 14 used by the setting groups above.
     // These are read-only one-line readouts with no combos or checkboxes to
     // clear, so the looser pitch only added dead space.
-    GROUPBOX  "Info",                   IDC_GRP_LATENCY,        4, 180, 232,  74
-    LTEXT     "Output latency:",        IDC_OUT_LATENCY_LABEL, 12, 192,  60, 10, SS_NOTIFY
+    GROUPBOX  "信息",                   IDC_GRP_LATENCY,        4, 180, 232,  74
+    LTEXT     "输出延迟：",        IDC_OUT_LATENCY_LABEL, 12, 192,  60, 10, SS_NOTIFY
     LTEXT     "-",                      IDC_OUT_LATENCY_VALUE, 76, 192, 152, 10, SS_NOTIFY
-    LTEXT     "Input latency:",         IDC_IN_LATENCY_LABEL,  12, 204,  60, 10, SS_NOTIFY
+    LTEXT     "输入延迟：",         IDC_IN_LATENCY_LABEL,  12, 204,  60, 10, SS_NOTIFY
     LTEXT     "-",                      IDC_IN_LATENCY_VALUE,  76, 204, 152, 10, SS_NOTIFY
-    LTEXT     "Status:",                IDC_STATUS_LABEL,      12, 216,  60, 10, SS_NOTIFY
+    LTEXT     "状态：",                IDC_STATUS_LABEL,      12, 216,  60, 10, SS_NOTIFY
     LTEXT     "-",                      IDC_STATUS_VALUE,      76, 216, 152, 10, SS_NOTIFY
-    LTEXT     "Dropouts:",             IDC_DROPOUT_LABEL,     12, 228,  60, 10, SS_NOTIFY
+    LTEXT     "丢帧：",             IDC_DROPOUT_LABEL,     12, 228,  60, 10, SS_NOTIFY
     LTEXT     "0",                     IDC_DROPOUT_VALUE,     76, 228, 152, 10, SS_NOTIFY
-    LTEXT     "S/PDIF:",               IDC_SPDIF_STATUS_LABEL, 12, 240,  60, 10, SS_NOTIFY
+    LTEXT     "S/PDIF：",               IDC_SPDIF_STATUS_LABEL, 12, 240,  60, 10, SS_NOTIFY
     LTEXT     "-",                     IDC_SPDIF_STATUS,       76, 240, 152, 10, SS_NOTIFY
 END
 
@@ -132,30 +132,30 @@ IDD_SETPAGE_ABOUT DIALOGEX 0, 0, 240, 192
 STYLE DS_SETFONT | DS_CONTROL | WS_CHILD
 FONT 8, "Segoe UI"
 BEGIN
-    LTEXT  "Driver:",   IDC_STATIC_DRIVER,       8,  10,  50, 10
+    LTEXT  "驱动：",   IDC_STATIC_DRIVER,       8,  10,  50, 10
     LTEXT  "-",         IDC_ABOUT_NAME,         60,  10, 168, 10
 
-    LTEXT  "Version:",  IDC_STATIC_VERSION,      8,  24,  50, 10
+    LTEXT  "版本：",  IDC_STATIC_VERSION,      8,  24,  50, 10
     LTEXT  "-",         IDC_SETPAGE_ABOUT_VERSION,      60,  24, 168, 10
 
-    LTEXT  "Date:",     IDC_STATIC_DATE,         8,  38,  50, 10
+    LTEXT  "日期：",     IDC_STATIC_DATE,         8,  38,  50, 10
     LTEXT  "-",         IDC_ABOUT_DATE,         60,  38, 168, 10
 
-    LTEXT  "CLSID:",    IDC_STATIC_CLSID,        8,  52,  50, 10
+    LTEXT  "CLSID：",    IDC_STATIC_CLSID,        8,  52,  50, 10
     LTEXT  "-",         IDC_ABOUT_CLSID,        60,  52, 168, 10
 
-    LTEXT  "Module:",   IDC_STATIC_MODULE,       8,  66,  50, 10
+    LTEXT  "模块：",   IDC_STATIC_MODULE,       8,  66,  50, 10
     LTEXT  "-",         IDC_ABOUT_PATH,         60,  66, 168, 20
 
     // THE BOX, not the driver. Everything above describes this DLL;
     // these two describe the hardware it is bound to. Firmware is a
     // vendor read (engine/emusbk_fwinfo.h) issued once when the panel
     // opens - it cannot change while the box is plugged in.
-    LTEXT  "Device:",   IDC_STATIC_DEVICE,       8,  90,  50, 10
+    LTEXT  "设备：",   IDC_STATIC_DEVICE,       8,  90,  50, 10
     LTEXT  "-",         IDC_ABOUT_DEVICE,       60,  90, 168, 10
 
-    LTEXT  "Firmware:", IDC_FIRMWARE_LABEL,      8, 104,  50, 10
+    LTEXT  "固件：", IDC_FIRMWARE_LABEL,      8, 104,  50, 10
     LTEXT  "-",         IDC_FIRMWARE_VALUE,     60, 104, 168, 10
 
-    LTEXT  "User-mode ASIO COM driver for the E-mu USB family (0202 / 0404 / 0204 / Tracker Pre USB).", IDC_ABOUT_NOTES, 8, 124, 224, 60
+    LTEXT  "面向 E-mu USB 系列（0202 / 0404 / 0204 / Tracker Pre USB）的用户态 ASIO COM 驱动。", IDC_ABOUT_NOTES, 8, 124, 224, 60
 END

@@ -213,17 +213,17 @@ static INT_PTR CALLBACK AddVirtualDlgProc(HWND hDlg, UINT msg,
                 HWND cb = GetDlgItem(hDlg, IDC_TYPE_COMBO);
                 if (cb) {
                     int i = (int)SendMessageW(cb, CB_ADDSTRING, 0,
-                                              (LPARAM)L"Virtual ASIO endpoint");
+                                              (LPARAM)EmuLoc_W(L"Virtual ASIO endpoint"));
                     SendMessageW(cb, CB_SETITEMDATA, i, EMU_SLOT_VIRTUAL);
                     i = (int)SendMessageW(cb, CB_ADDSTRING, 0,
-                                          (LPARAM)(EmuBridgeAvailable()
+                                          (LPARAM)EmuLoc_W(EmuBridgeAvailable()
                                               ? L"Bridge (Windows audio)"
                                               : L"Bridge (not installed)"));
                     SendMessageW(cb, CB_SETITEMDATA, i, EMU_SLOT_BRIDGE);
                     // The third (owner, 2026-11-02, the Vaux; a Vaux
                     // since 2026-12-05): audio outside the suite.
                     i = (int)SendMessageW(cb, CB_ADDSTRING, 0,
-                                          (LPARAM)L"Vaux (outside audio)");
+                                          (LPARAM)EmuLoc_W(L"Vaux (outside audio)"));
                     SendMessageW(cb, CB_SETITEMDATA, i, ADD_KIND_VAUX);
                     SendMessageW(cb, CB_SETCURSEL, 0, 0);
                 }
@@ -838,13 +838,13 @@ static INT_PTR CALLBACK EpSettingsDlgProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM
         const long def = EmuVirtualBufferFrames(ctx->rate, 0);
         swprintf(t, _countof(t), L"Default \x2014 %.1f ms (%ld frames)",
                  (double)def * 1000.0 / ctx->rate, def);
-        int i = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)t);
+        int i = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_W(t));
         SendMessageW(cb, CB_SETITEMDATA, i, 0);
         int sel = 0;
         for (size_t k = 0; k < _countof(kEpBufferMs); k++) {
             const long f = EmuVirtualBufferFrames(ctx->rate, kEpBufferMs[k]);
             swprintf(t, _countof(t), L"%lu ms (%ld frames)", kEpBufferMs[k], f);
-            i = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)t);
+            i = (int)SendMessageW(cb, CB_ADDSTRING, 0, (LPARAM)EmuLoc_W(t));
             SendMessageW(cb, CB_SETITEMDATA, i, (LPARAM)kEpBufferMs[k]);
             if (kEpBufferMs[k] == ctx->ms) sel = i;
         }

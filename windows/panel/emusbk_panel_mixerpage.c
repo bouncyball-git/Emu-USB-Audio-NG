@@ -779,7 +779,7 @@ INT_PTR CALLBACK PageMixerProc(HWND hDlg, UINT msg, WPARAM wp, LPARAM lp) {
                 // the hub sizes the cushion from the period the way it
                 // always did, which is what every existing install has.
                 SendDlgItemMessageW(hDlg, kC[k].id, CB_ADDSTRING, 0,
-                                    (LPARAM)L"Auto");
+                                    (LPARAM)EmuLoc_W(L"Auto"));
                 int sel = 0;
                 for (int i = 0; i < (int)_countof(kCushionChoices); i++) {
                     wchar_t t[16];
