@@ -189,6 +189,8 @@ EmuAsioDriver::EmuAsioDriver(const wchar_t* instance_id)
     , m_eng_in(nullptr)
     , m_worker_thread_out(nullptr)
     , m_worker_thread_in(nullptr)
+    , m_prefill_thread(nullptr)
+    , m_prefill_event(nullptr)
     , m_stop_event(nullptr)
     , m_streaming(false)
     , m_buffer_idx(0)
@@ -1019,6 +1021,37 @@ int EmuAsioDriver::EngineInCallback(void* user, unsigned char* buf,
 // Workers just drive the already-opened engine via EngineRun. Engine open
 // happens in start() on the host thread for ordering safety; close is
 // done in stop() after the workers have exited.
+DWORD WINAPI EmuAsioDriver::PrefillThreadProc(LPVOID param) {
+    ((EmuAsioDriver*)param)->PrefillThread();
+    return 0;
+}
+
+void EmuAsioDriver::PrefillThread() {
+    if (!m_prefill_event || !m_stop_event) return;
+    if (WaitForSingleObject(m_prefill_event, INFINITE) != WAIT_OBJECT_0) return;
+    if (WaitForSingleObject(m_stop_event, 0) == WAIT_OBJECT_0) return;
+
+    // The gate is set immediately before start() returns. Give the host a
+    // short head start to leave ASIOStart and arm its "running" callback
+    // state, then deliver the first bufferSwitchTimeInfo asynchronously.
+    // Audition 2020 discards callbacks made re-entrantly from inside
+    // start(); its worker-driven first callback is otherwise too late for
+    // the short start probe and it reports "device not started".
+    LARGE_INTEGER f, t0, now;
+    QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&t0);
+    const LONGLONG ticks = f.QuadPart / 12000;  // about 83 microseconds
+    do {
+        YieldProcessor();
+        if (WaitForSingleObject(m_stop_event, 0) == WAIT_OBJECT_0) return;
+        QueryPerformanceCounter(&now);
+    } while (now.QuadPart - t0.QuadPart < ticks);
+
+    if (WaitForSingleObject(m_stop_event, 0) != WAIT_OBJECT_0) {
+        FireBufferSwitch();
+    }
+}
+
 void EmuAsioDriver::AggregateDropouts() {
     // Pull engine error counters and roll the delta since last call into
     // the cross-process dropout_count. Called frequently from the OUT
@@ -1381,24 +1414,14 @@ ASIOError EmuAsioDriver::start() {
     // to drain. Establishes the ~1 ASIO buffer of input delay we advertise.
     FifoReset();
 
-    // Pre-fill both ASIO output buffers BEFORE the worker spawns the iso
-    // pipeline, per the SDK contract (ASIOUtil/BUFFERS.md, Steinberg SDK):
-    //
-    //   "Prior to starting the hardware streaming the driver will issue
-    //    one or more bufferSwitch() or bufferSwitchTimeInfo() callbacks
-    //    to fill its first output buffer(s)."
-    //
-    // Firing both halves up front gives the host a full buffer of
-    // lookahead — by the time we drain buffer[0] in the streaming loop,
-    // buffer[1] is already filled, so the steady-state cadence of
-    // "fire bufferSwitch(idx) when buffer[idx] is freshly drained" gives
-    // the host one full buffer-period of time to refill.
-    // Fire the pre-fill via FireBufferSwitch so it picks the same callback
-    // variant (bufferSwitchTimeInfo vs bufferSwitch) the steady-state loop
-    // will use — same path = same host expectations.
-    InterlockedExchange(&m_buffer_idx, 0); FireBufferSwitch();
-    InterlockedExchange(&m_buffer_idx, 1); FireBufferSwitch();
-    InterlockedExchange(&m_buffer_idx, 0);    // about to consume buffer[0] first
+    // Do not call the host back from inside start(). Audition 2020 probes a
+    // new driver by calling start() and treating callbacks delivered before
+    // start() returns as "not running"; it immediately calls stop() and
+    // reports "device did not start". The worker's first completed buffer
+    // supplies the prefill asynchronously after start() has returned. Both
+    // output halves start zeroed, so the first engine packets are safe
+    // silence until the host's first callback fills them.
+    InterlockedExchange(&m_buffer_idx, 0);
 
     m_stop_event = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (!m_stop_event) return ASE_NotPresent;
@@ -1612,6 +1635,23 @@ ASIOError EmuAsioDriver::start() {
             return ASE_NotPresent;
         }
     }
+
+    // A separate, time-critical prefill thread is gated by start() and
+    // delivers the first callback just after ASIOStart has returned. This
+    // is deliberately not one of the URB workers: their first completed
+    // buffer is too late for Audition 2020's short start probe.
+    m_prefill_event = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (m_prefill_event) {
+        m_prefill_thread = CreateThread(NULL, 0, &EmuAsioDriver::PrefillThreadProc,
+                                        this, CREATE_SUSPENDED, NULL);
+        if (m_prefill_thread) {
+            SetThreadPriority(m_prefill_thread, THREAD_PRIORITY_TIME_CRITICAL);
+            ResumeThread(m_prefill_thread);
+        } else {
+            CloseHandle(m_prefill_event);
+            m_prefill_event = nullptr;
+        }
+    }
     m_streaming = true;
     // Through the block's one claim protocol (audit H7), not by writing
     // the flags here: streaming, buffer_frames, sample_rate and our pid
@@ -1625,14 +1665,11 @@ ASIOError EmuAsioDriver::start() {
     // point wiped it on every run and the panel never saw the state. It is
     // reset before the engines are opened instead.
 
-    // Tell the host its cached latency view is stale and to re-query
-    // getLatencies(). Hosts (notably DAWs) sometimes display the
-    // value they cached at the previous rate / buffer size; without
-    // this signal they don't know to refresh. Cheap one-shot
-    // notification at the end of a successful start().
-    if (m_callbacks.asioMessage) {
-        m_callbacks.asioMessage(kAsioLatenciesChanged, 0, NULL, NULL);
-    }
+    // Do not send kAsioLatenciesChanged from inside ASIOStart. Audition
+    // treats control callbacks made before ASIOStart returns as a failed
+    // start and immediately calls stop(). Latencies are already fresh in
+    // the getLatencies() query it performs before every start.
+    if (m_prefill_thread) SetEvent(m_prefill_event);
 
     EMU_DBG_PRINTF(
         "[emusbk_asio] start: SUCCESS this=%p m_shared=%p &streaming=%p value=%ld\n",
@@ -1654,14 +1691,16 @@ ASIOError EmuAsioDriver::stop() {
     EMU_DBG("[emusbk_asio] stop: cleared g_active_streaming\n");
 
     if (m_stop_event) SetEvent(m_stop_event);
+    if (m_prefill_event) SetEvent(m_prefill_event);
 
     // Join both workers. With the engine bug fixed, both should exit
     // promptly (~1 URB after stop_event sets). 5-second timeout is a
     // safety net.
-    HANDLE workers[2] = { m_worker_thread_out, m_worker_thread_in };
+    HANDLE workers[3] = { m_worker_thread_out, m_worker_thread_in, m_prefill_thread };
     int n_workers = 0;
     if (m_worker_thread_out) workers[n_workers++] = m_worker_thread_out;
     if (m_worker_thread_in)  workers[n_workers++] = m_worker_thread_in;
+    if (m_prefill_thread)    workers[n_workers++] = m_prefill_thread;
     bool workers_joined = true;
     if (n_workers > 0) {
         DWORD wr = WaitForMultipleObjects((DWORD)n_workers, workers, TRUE, 5000);
@@ -1676,11 +1715,15 @@ ASIOError EmuAsioDriver::stop() {
     if (workers_joined) {
         if (m_worker_thread_out) { CloseHandle(m_worker_thread_out); m_worker_thread_out = nullptr; }
         if (m_worker_thread_in)  { CloseHandle(m_worker_thread_in);  m_worker_thread_in  = nullptr; }
+        if (m_prefill_thread)    { CloseHandle(m_prefill_thread);    m_prefill_thread    = nullptr; }
+        if (m_prefill_event)     { CloseHandle(m_prefill_event);     m_prefill_event     = nullptr; }
     } else {
         EMU_DBG("[emusbk_asio] stop: workers did not exit; leaking session\n");
         InterlockedExchange(&m_threads_stuck, 1);
         m_worker_thread_out = nullptr;   // handles deliberately leaked
         m_worker_thread_in  = nullptr;
+        m_prefill_thread = nullptr;
+        m_prefill_event = nullptr;
         m_eng_out = nullptr;             // EngineClose would free live buffers
         m_eng_in  = nullptr;
         // m_stop_event stays OPEN and non-null: both engine callbacks poll

@@ -181,6 +181,8 @@ private:
     // Worker thread procs + bridging callbacks called from the engine.
     static DWORD WINAPI WorkerThreadProcOut(LPVOID param);
     static DWORD WINAPI WorkerThreadProcIn(LPVOID param);
+    static DWORD WINAPI PrefillThreadProc(LPVOID param);
+    void PrefillThread();
     static int  EngineOutCallback(void* user, unsigned char* buf,
                                   unsigned long bytes, unsigned int frames);
     static int  EngineInCallback(void* user, unsigned char* buf,
@@ -490,6 +492,8 @@ private:
     EmusbkEngine*    m_eng_in;
     HANDLE           m_worker_thread_out;
     HANDLE           m_worker_thread_in;
+    HANDLE           m_prefill_thread;
+    HANDLE           m_prefill_event;
     HANDLE           m_stop_event;
     bool             m_streaming;
 
