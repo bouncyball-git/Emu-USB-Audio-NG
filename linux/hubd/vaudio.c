@@ -135,8 +135,43 @@ static const struct pw_stream_events kVaudioEvents = {
 // Up / down
 // =====================================================================
 
-// The sink node: a plain member sink (a follower of whatever driver
-// PipeWire gives it, at the mixer's quantum), or a DRIVER when the
+// A TIMER OF ITS OWN for a virtual's node (2026-12-21): a system-timer
+// driver in PipeWire, tied to the node by `group`.
+//
+// A node that belongs to no driver is put under any one that is active, a
+// box some program records from included, and brings its forced quantum and
+// rate: the 0404's capture at 96 kHz then ran at 256 frames of 176.4 kHz
+// and delivered 1.45 s of every 4, and the virtual was fed at the same
+// wrong speed. The sink and the source have one each: nodes of one group
+// run together, and a sink that is played to would make the source look
+// listened to (VaudioUpdateClaim). No priority.driver, so that PipeWire
+// gives these timers to nobody else, and a box linked in still leads.
+//
+// Refused (a configuration without the factory) = as before.
+struct pw_proxy* VaudioClockNew(struct pw_core* core, const char* node_name, const char* group) {
+    char name[160];
+    struct pw_properties* props;
+    struct pw_proxy* p;
+    snprintf(name, sizeof(name), "%s.clock", node_name);
+    props = pw_properties_new(
+        "factory.name",     "support.node.driver",
+        PW_KEY_NODE_NAME,   name,
+        PW_KEY_NODE_GROUP,  group,
+        NULL);
+    if (!props) return NULL;
+    p = (struct pw_proxy*)pw_core_create_object(core, "spa-node-factory", PW_TYPE_INTERFACE_Node,
+                                                PW_VERSION_NODE, &props->dict, 0);
+    pw_properties_free(props);
+    if (!p) fprintf(stderr, "hubd: %s: no timer\n", name);
+    return p;
+}
+
+void VaudioClockFree(struct pw_proxy** clock) {
+    if (*clock) { pw_proxy_destroy(*clock); *clock = NULL; }
+}
+
+// The sink node: a plain member sink (a follower of its own timer,
+// VaudioClockNew, at the mixer's quantum), or a DRIVER when the
 // virtual runs its own engine on a box. Recreated on the change - a
 // client linked to it reconnects, which is the cost of a re-route.
 static int SinkCreate(Vaudio* v, int driver) {
@@ -148,6 +183,7 @@ static int SinkCreate(Vaudio* v, int driver) {
     struct spa_audio_info_raw ai;
     enum pw_stream_flags flags = PW_STREAM_FLAG_MAP_BUFFERS | PW_STREAM_FLAG_RT_PROCESS;
     if (v->sink) { pw_stream_destroy(v->sink); v->sink = NULL; v->streaming = 0; VaudioUpdateClaim(v); }
+    VaudioClockFree(&v->sink_clock);
     EmuWideToUtf8(v->name, nm, sizeof(nm));
     snprintf(node_name, sizeof(node_name), "emusbk.vaudio.%s", nm);
     snprintf(desc, sizeof(desc), "%s (E-MU virtual)", nm);
@@ -164,21 +200,23 @@ static int SinkCreate(Vaudio* v, int driver) {
         PW_KEY_DEVICE_ICON_NAME, "audio-card",
         PW_KEY_AUDIO_CHANNELS,   "2",
         "audio.position",        "FL,FR",
-        // The period we want from whichever driver PipeWire gives this
-        // node: the mixer's own quantum, so the member ring fills in the
-        // steps the hub's cushion expects.
+        // The period we want from the timer that drives this node: the
+        // mixer's own quantum, so the member ring fills in the steps the
+        // hub's cushion expects.
         PW_KEY_NODE_LATENCY,       latency,
         PW_KEY_NODE_FORCE_QUANTUM, q,
+        PW_KEY_NODE_GROUP,         group,
         NULL);
     if (!props) return 0;
-    if (driver) {
-        pw_properties_set(props, PW_KEY_NODE_GROUP, group);
+    if (!driver) {
+        v->sink_clock = VaudioClockNew(v->core, node_name, group);
+    } else {
         pw_properties_set(props, PW_KEY_NODE_ALWAYS_PROCESS, "true");
         pw_properties_set(props, PW_KEY_PRIORITY_DRIVER, "1800");
         flags |= PW_STREAM_FLAG_DRIVER;
     }
     v->sink = pw_stream_new(v->core, "emusbk virtual", props);
-    if (!v->sink) return 0;
+    if (!v->sink) { VaudioClockFree(&v->sink_clock); return 0; }
     pw_stream_add_listener(v->sink, &v->sink_hook, &kVaudioEvents, v);
     memset(&ai, 0, sizeof(ai));
     ai.format      = SPA_AUDIO_FORMAT_S32_LE;
@@ -191,6 +229,7 @@ static int SinkCreate(Vaudio* v, int driver) {
         fprintf(stderr, "hubd: %s: pw_stream_connect failed\n", nm);
         pw_stream_destroy(v->sink);
         v->sink = NULL;
+        VaudioClockFree(&v->sink_clock);
         return 0;
     }
     v->sink_driving = driver;
@@ -355,6 +394,7 @@ void VaudioDown(Vaudio* v) {
     // refuses the slot. Only `alive` drops, so the host stops ticking it.
     if (v->direct_stuck) { v->alive = 0; return; }
     if (v->sink) { pw_stream_destroy(v->sink); v->sink = NULL; }
+    VaudioClockFree(&v->sink_clock);
     DirectRingFree(v);
     if (v->view) { if (v->claimed) EmuRingReleaseOwner(v->view); v->claimed = 0; EmuShmUnmap(&v->shm); v->view = NULL; }
     EmuShmClose(&v->shm);

@@ -189,7 +189,7 @@ static void SourceEventsInit(void) {
 }
 
 extern "C" int VaudioInUp(Vaudio* v, struct pw_core* core) {
-    char nm[80], node_name[128], desc[160], latency[32], q[16];
+    char nm[80], node_name[128], desc[160], latency[32], q[16], group[64];
     struct pw_properties* props;
     uint8_t buffer[1024];
     struct spa_pod_builder pb = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
@@ -203,6 +203,7 @@ extern "C" int VaudioInUp(Vaudio* v, struct pw_core* core) {
     snprintf(desc, sizeof(desc), "%s in (E-MU virtual)", nm);
     snprintf(latency, sizeof(latency), "%d/%d", v->quantum, v->rate_hz);
     snprintf(q, sizeof(q), "%d", v->quantum);
+    snprintf(group, sizeof(group), "emusbk-vaudio-in-%.40s", nm);
     props = pw_properties_new(
         PW_KEY_MEDIA_CLASS,        "Audio/Source",
         PW_KEY_NODE_NAME,          node_name,
@@ -215,10 +216,12 @@ extern "C" int VaudioInUp(Vaudio* v, struct pw_core* core) {
         "audio.position",          "FL,FR",
         PW_KEY_NODE_LATENCY,       latency,
         PW_KEY_NODE_FORCE_QUANTUM, q,
+        PW_KEY_NODE_GROUP,         group,
         NULL);
     if (!props) return 0;
+    v->source_clock = VaudioClockNew(core, node_name, group);
     v->source = pw_stream_new(core, "emusbk virtual in", props);
-    if (!v->source) return 0;
+    if (!v->source) { VaudioClockFree(&v->source_clock); return 0; }
     pw_stream_add_listener(v->source, &v->source_hook, &kSourceEvents, v);
     memset(&ai, 0, sizeof(ai));
     ai.format      = SPA_AUDIO_FORMAT_S32_LE;
@@ -232,6 +235,7 @@ extern "C" int VaudioInUp(Vaudio* v, struct pw_core* core) {
                           params, 1) < 0) {
         pw_stream_destroy(v->source);
         v->source = NULL;
+        VaudioClockFree(&v->source_clock);
         return 0;
     }
     VaudioInTick(v);
@@ -240,6 +244,7 @@ extern "C" int VaudioInUp(Vaudio* v, struct pw_core* core) {
 
 extern "C" void VaudioInDown(Vaudio* v) {
     if (v->source) { pw_stream_destroy(v->source); v->source = NULL; }
+    VaudioClockFree(&v->source_clock);
     Detach(v);
     pthread_mutex_destroy(&v->src_m);
 }

@@ -66,7 +66,7 @@
 #include "dbus.h"
 #include "rates.h"
 
-#define HUBD_VERSION "0.5"
+#define HUBD_VERSION "0.6"
 
 void EmusbkHubNudge(void);      // the hub's members unit; not in its header
 
@@ -1161,6 +1161,13 @@ int main(int argc, char** argv) {
     pw_main_loop_run(g_loop);
 
     fprintf(stderr, "hubd: stopping\n");
+    // THE LOOP STAYS ENTERED WHILE THE STREAMS GO (2026-12-21). Once
+    // pw_main_loop_run has left it, PipeWire runs what its audio thread
+    // sends to this loop in the audio thread itself, under this loop's
+    // lock, while pw_stream_destroy waits here for the audio thread's: the
+    // daemon hung at its stop, 15 of 15 (PipeWire 1.6.12), its nodes left
+    // in the graph. Entered, such a call is only queued.
+    pw_loop_enter(loop);
     HubdDbusStop();
     HotplugStop(loop);
     EmusbkHubStop();
@@ -1171,6 +1178,7 @@ int main(int argc, char** argv) {
     pw_loop_destroy_source(loop, slots);
     pw_core_disconnect(g_core);
     pw_context_destroy(g_ctx);
+    pw_loop_leave(loop);
     pw_main_loop_destroy(g_loop);
     pw_deinit();
     return 0;

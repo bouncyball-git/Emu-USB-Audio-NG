@@ -41,6 +41,7 @@ typedef struct Vaudio {
     EmuEvent                open_evt;       // "the endpoint is open" for the hub
     struct pw_stream*       sink;
     struct spa_hook         sink_hook;
+    struct pw_proxy*        sink_clock;     // its timer (VaudioClockNew) while it does not drive itself
     volatile int            streaming;
     int                     claimed;        // the block says "started" (either node streams)
     unsigned                cycles;
@@ -51,6 +52,7 @@ typedef struct Vaudio {
     //      the matrix routes into vin_<name>
     struct pw_stream*       source;
     struct spa_hook         source_hook;
+    struct pw_proxy*        source_clock;   // its timer
     volatile int            source_streaming;
     pthread_mutex_t         src_m;          // the attached ring, swapped by the tick
     EmuShm                  src_shm;
@@ -96,6 +98,8 @@ void VaudioInDown(Vaudio* v);
 void VaudioInTick(Vaudio* v);
 void VaudioTick(Vaudio* v);            // the direct route, re-resolved every second
 void VaudioUpdateClaim(Vaudio* v);
+struct pw_proxy* VaudioClockNew(struct pw_core* core, const char* node_name, const char* group);
+void VaudioClockFree(struct pw_proxy** clock);
 
 #ifdef __cplusplus
 }
