@@ -481,7 +481,20 @@ void HubDevClaimAdd(unsigned int hash, EmuSharedState* d, int rate) {
     InterlockedExchange(&d->device_lost, 0);
     if (rate > 0) InterlockedExchange(&d->sample_rate, rate);
     InterlockedExchange(&d->streaming, 1);
-    InterlockedExchange(&d->owner_pid, (LONG)EmuProcessId());
+    // A LIVE HOST THAT PLAYS THE BOX STAYS ITS OWNER (2026-12-21): a
+    // virtual's direct route, whose box we now record. Taking its pid made
+    // the block read idle when the recording ended, the player still
+    // playing - and two seconds later the box thread sent the stored rate
+    // under it (BoxIdleRate, BOX_REIDLE_MS): a 0204 driven at 176.4 kHz was
+    // told 48. hub_claim says that we hold it as well. The pid of a host
+    // that died is taken over.
+    {
+        const LONG me  = (LONG)EmuProcessId();
+        const LONG was = InterlockedCompareExchange(&d->owner_pid, me, 0);
+        if (was != 0 && was != me && !EmuProcessAlive((unsigned)was)) {
+            InterlockedCompareExchange(&d->owner_pid, me, was);
+        }
+    }
     // Mark the KIND of claim, not just the owner. A hardware ASIO entry
     // that finds the capture interface busy needs to tell "the hub has
     // this device" (nothing to share - fail cleanly) from "another DAW
@@ -525,7 +538,12 @@ void HubDevClaimRelease(unsigned int hash, EmuSharedState* d) {
     // clear now - measured 2026-09-08, testing only "still ours" left
     // streaming=1 on an unowned, unclaimed block.
     const LONG me   = (LONG)EmuProcessId();
-    const LONG was  = InterlockedCompareExchange(&d->owner_pid, 0, me);
+    LONG       was  = InterlockedCompareExchange(&d->owner_pid, 0, me);
+    // A foreign owner that DIED while we held the box will never clear it.
+    if (was != me && was != 0 && !EmuProcessAlive((unsigned)was) &&
+        InterlockedCompareExchange(&d->owner_pid, 0, was) == was) {
+        was = 0;
+    }
     if (was == me || was == 0) {
         InterlockedExchange(&d->buffers_created, 0);
         // The buffer goes with the buffers. Left behind, an idle block

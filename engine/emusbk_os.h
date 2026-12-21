@@ -308,6 +308,16 @@ EMU_INLINE int EmuEventWaitPrecise(EmuEvent* e, EmuPreciseTimer* t, unsigned ms)
 
 // ---- process --------------------------------------------------------
 EMU_INLINE unsigned EmuProcessId(void) { return (unsigned)GetCurrentProcessId(); }
+// Does a process with this id run? One we may not ask about does.
+EMU_INLINE int EmuProcessAlive(unsigned pid) {
+    DWORD  code = 0;
+    int    alive;
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!h) return GetLastError() != ERROR_INVALID_PARAMETER;   // = no such process
+    alive = !GetExitCodeProcess(h, &code) || code == STILL_ACTIVE;
+    CloseHandle(h);
+    return alive;
+}
 // Length of the variable's value copied into buf (0 = unset or too long).
 EMU_INLINE unsigned EmuGetEnv(const char* name, char* buf, unsigned cap) {
     DWORD n = GetEnvironmentVariableA(name, buf, cap);
@@ -620,6 +630,7 @@ int                EmuEventWaitPrecise(EmuEvent* e, EmuPreciseTimer* t, unsigned
 
 // ---- process --------------------------------------------------------
 unsigned EmuProcessId(void);
+int      EmuProcessAlive(unsigned pid);   // see the Windows side
 unsigned EmuGetEnv(const char* name, char* buf, unsigned cap);
 void     EmuDebugOut(const char* s);
 #define EMU_THREAD_LOCAL __thread

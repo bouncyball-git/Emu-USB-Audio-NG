@@ -78,6 +78,14 @@ static __inline unsigned int EmuFnv1aHashW(const wchar_t* s) {
 // (EmuBoxFwBusyHash), because a stream opened mid-flash would send its alt
 // setting and rate to a box that is in its bootloader.
 #define EMUSBK_BOX_FWBUSY_EVT_FMT_A      "Local\\emusbk_box_fwbusy_v1_%08x"
+// One DIRECTION of a box is STREAMING, at this rate: the hash of the box's
+// interface path, the USB interface (1 playback, 2 capture), the rate id.
+// Created by the engine for as long as its URB loop runs, existence the
+// signal as above. The engine that opens the other direction asks it, so as
+// not to send the rate again (RateHeldByOther, emusbk_engine.c) - across
+// processes, because a virtual's direct route plays from the DAW while the
+// hub service records.
+#define EMUSBK_BOX_STREAM_EVT_FMT_A      "Local\\emusbk_box_stream_v1_%08x_%d_%d"
 // Created by a hub that yields to a box's host, for its whole life. A
 // host's start() waits, bounded, for the hub to let go of a box only while
 // this exists: against a hub that never yields, the wait would only delay
@@ -931,9 +939,17 @@ static __inline int EmuHs3StallsCapture(unsigned int pid, int rate_hz) {
 // when `duplex` - the other direction is open or about to be (the DLL:
 // inputs created; the hub: a capture row wanted on the box; a virtual's
 // direct route: the hub's claim on the box).
-static __inline int EmuPlaybackPrefer1ms(unsigned int pid, int rate_hz,
+//
+// NEVER 1 WHERE NO 1 MS ALT EXISTS (EmuForcesHs3, hence `channels`, the count
+// the open asks for). The pickers never opened a wrong alt over it, but the
+// supervisor and the virtuals compare this answer with the one a running
+// stream opened with: a 0204 playing at 176.4 kHz was re-opened, on the alt
+// it had, each time a recording joined or left - a hole of 80-105 ms
+// (measured 2026-12-21). 88.2 kHz with four channels is the same case.
+static __inline int EmuPlaybackPrefer1ms(unsigned int pid, int rate_hz, int channels,
                                          int user_prefer_1ms, int duplex) {
-    return user_prefer_1ms || (duplex && EmuHs3StallsCapture(pid, rate_hz));
+    return (user_prefer_1ms || (duplex && EmuHs3StallsCapture(pid, rate_hz))) &&
+           !EmuForcesHs3(rate_hz, channels);
 }
 
 // The 1 ms preference for a CAPTURE open: the user's poll setting, except on
@@ -1299,6 +1315,10 @@ static __inline void EmuBoxHeldEventNameA(unsigned int hash, char* out, size_t c
 }
 static __inline void EmuBoxFwBusyEventNameA(unsigned int hash, char* out, size_t cch) {
     snprintf(out, cch, EMUSBK_BOX_FWBUSY_EVT_FMT_A, hash);
+}
+static __inline void EmuBoxStreamEventNameA(unsigned int path_hash, int iface, int rate_id,
+                                            char* out, size_t cch) {
+    snprintf(out, cch, EMUSBK_BOX_STREAM_EVT_FMT_A, path_hash, iface, rate_id);
 }
 static __inline void EmuVirtualOpenEventNameA(const wchar_t* name, char* out, size_t cch) {
     snprintf(out, cch, EMUSBK_VIRTUAL_OPEN_EVT_FMT_A, EmuFnv1aHashW(name));

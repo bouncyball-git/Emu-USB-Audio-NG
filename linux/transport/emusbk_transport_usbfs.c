@@ -172,12 +172,19 @@ static int ClaimInterfaces(Shared* sh, int* err) {
 // leaves it unbound (measured 2026-09-12: the ALSA card never returned),
 // USBDEVFS_CONNECT makes the kernel re-probe it, and snd-usb-audio takes
 // the box back.
+//
+// ALL are released before the first is handed back: snd-usb-audio binds to
+// interface 0 and takes 1 and 2 itself at that moment. While they were
+// still ours it could not, and the card came back with a mixer and no PCM
+// (measured 2026-12-19).
 static void ReleaseInterfaces(Shared* sh) {
     unsigned i;
     for (i = 0; i < EMU_IFACES_CLAIMED; i++) {
+        if (sh->claimed[i]) ioctl(sh->fd, USBDEVFS_RELEASEINTERFACE, &i);
+    }
+    for (i = 0; i < EMU_IFACES_CLAIMED; i++) {
         struct usbdevfs_ioctl cmd;
         if (!sh->claimed[i]) continue;
-        ioctl(sh->fd, USBDEVFS_RELEASEINTERFACE, &i);
         memset(&cmd, 0, sizeof(cmd));
         cmd.ifno       = (int)i;
         cmd.ioctl_code = USBDEVFS_CONNECT;

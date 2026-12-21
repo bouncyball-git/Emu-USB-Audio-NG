@@ -76,11 +76,11 @@
 #define EMUSBK_ASIO_VERSION_MAJOR 1
 #define EMUSBK_ASIO_VERSION_MINOR 0
 #define EMUSBK_ASIO_VERSION_BUILD 2
-#define EMUSBK_ASIO_VERSION_REV   155
+#define EMUSBK_ASIO_VERSION_REV   157
 
 // String form for About-tab + VS_VERSION_INFO StringFileInfo block.
-#define EMUSBK_ASIO_VERSION_STR   "1.0.2.155"
-#define EMUSBK_ASIO_VERSION_DATE  "2026-12-10"   // the day this number was set
+#define EMUSBK_ASIO_VERSION_STR   "1.0.2.157"
+#define EMUSBK_ASIO_VERSION_DATE  "2026-12-21"   // the day this number was set
 
 // Comma form for VS_VERSION_INFO FILEVERSION / PRODUCTVERSION.
 #define EMUSBK_ASIO_VERSION_COMMA EMUSBK_ASIO_VERSION_MAJOR,EMUSBK_ASIO_VERSION_MINOR,EMUSBK_ASIO_VERSION_BUILD,EMUSBK_ASIO_VERSION_REV
@@ -97,10 +97,10 @@
 #define EMUSBK_PANEL_VERSION_MAJOR 1
 #define EMUSBK_PANEL_VERSION_MINOR 0
 #define EMUSBK_PANEL_VERSION_BUILD 3
-#define EMUSBK_PANEL_VERSION_REV   160
+#define EMUSBK_PANEL_VERSION_REV   161
 
-#define EMUSBK_PANEL_VERSION_STR   "1.0.3.160"
-#define EMUSBK_PANEL_VERSION_DATE  "2026-12-11"  // the day this number was set
+#define EMUSBK_PANEL_VERSION_STR   "1.0.3.161"
+#define EMUSBK_PANEL_VERSION_DATE  "2026-12-21"  // the day this number was set
 #define EMUSBK_PANEL_VERSION_COMMA EMUSBK_PANEL_VERSION_MAJOR,EMUSBK_PANEL_VERSION_MINOR,EMUSBK_PANEL_VERSION_BUILD,EMUSBK_PANEL_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -158,10 +158,10 @@
 #define EMUSBK_HUBD_VERSION_MAJOR 1
 #define EMUSBK_HUBD_VERSION_MINOR 0
 #define EMUSBK_HUBD_VERSION_BUILD 0
-#define EMUSBK_HUBD_VERSION_REV   121
+#define EMUSBK_HUBD_VERSION_REV   124
 
-#define EMUSBK_HUBD_VERSION_STR   "1.0.0.121"
-#define EMUSBK_HUBD_VERSION_DATE  "2026-12-11"   // the day this number was set
+#define EMUSBK_HUBD_VERSION_STR   "1.0.0.124"
+#define EMUSBK_HUBD_VERSION_DATE  "2026-12-21"   // the day this number was set
 #define EMUSBK_HUBD_VERSION_COMMA EMUSBK_HUBD_VERSION_MAJOR,EMUSBK_HUBD_VERSION_MINOR,EMUSBK_HUBD_VERSION_BUILD,EMUSBK_HUBD_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -427,9 +427,9 @@
 //                       once (a longer Members list overran its plan); a
 //                       Router cell's mix is read only inside the matrix.
 // ---------------------------------------------------------------------
-#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.17"      // emusbk-hubd (macos/hubd)
-#define EMUSBK_MAC_HUBD_VERSION_REV    17
-#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-11"   // the day this number was set
+#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.18"      // emusbk-hubd (macos/hubd)
+#define EMUSBK_MAC_HUBD_VERSION_REV    18
+#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-20"   // the day this number was set
 #define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.19"     // E-MU USB.app (macos/app)
 #define EMUSBK_MAC_PANEL_VERSION_REV   19
 #define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-11"

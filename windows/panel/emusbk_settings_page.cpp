@@ -2863,8 +2863,10 @@ void SettingsPage::PanelRefreshDynamic(HWND hDlg) {
     // setting, as before.
     // (The page streams nothing itself, so only the hub's pump can be
     // running that duplex.)
+    // Not where only the 0.5 ms form exists (176.4 kHz): nothing is
+    // overridden there, and 1 ms would be shown for a stream that has none.
     int live_override = 0;
-    if (EmuHs3StallsCapture(m_pid, shown_rate)) {
+    if (!hs3_forced && EmuHs3StallsCapture(m_pid, shown_rate)) {
         {
             // ON THE HEAP, not the stack. EmusbkHubStatus is some ten
             // kilobytes (the per-destination rows), and this function is

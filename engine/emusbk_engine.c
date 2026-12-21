@@ -8,6 +8,7 @@
 // public API and ALSA source references.
 
 #include "emusbk_engine.h"       // brings emusbk_transport.h and emusbk_os.h
+#include "emusbk_contract.h"     // EmuBoxStreamEventNameA
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -386,6 +387,10 @@ struct EmusbkEngine {
     EmuIsoSlot*         waitS[MAX_URBS_IN_FLIGHT + NUM_FB_URBS];
     int                 num_fb_active;
 
+    unsigned int        path_hash;        // the box, for the stream event; 0 = no path given
+    int                 rate_ok;          // the box is at user_cfg.rate_id: sent, or held by its other direction
+    EmuEvent            stream_evt;       // EMUSBK_BOX_STREAM_EVT_FMT_A, while EngineRun runs
+
     ULONG               urbBytesMax;
     ULONG               reqSize;
     ULONG               fbReqSize;
@@ -484,6 +489,46 @@ static int SetAlt(EmuTransport* t, UCHAR iface, UCHAR alt) {
     }
 }
 
+// The rate id the box reports (EU 12, selector 0x03). EMU_TR_OK or a transport error.
+static int GetRateID(EmuTransport* t, UCHAR* rate_id) {
+    EmuSetupPacket gs;
+    gs.bmRequestType = 0xA1;        // IN | CLASS | INTERFACE
+    gs.bRequest      = 0x81;        // UAC_GET_CUR
+    gs.wValue        = 0x0300;
+    gs.wIndex        = 0x0C00;
+    gs.wLength       = 1;
+    return EmuTransportControl(t, &gs, rate_id, 1000, NULL);
+}
+
+// DO NOT SEND THE RATE TO A BOX THAT IS STREAMING AT IT (2026-12-20).
+//
+// The box has one clock, and every open used to send the rate, the second
+// direction's too. On the 0204 that does harm although the rate is the same:
+// recording that joined a running playback silenced it until the recording
+// ended, at 176.4 kHz in 10 of 12 starts and at 192 in 6 of 8, none of 36
+// without the command; playback that joined a recording cut the recording
+// for a moment even at 96 kHz, 8 of 8. No USB error shows it.
+// docs/findings.md, section 7.
+//
+// 1 = leave it out. BOTH must hold: the other direction streams at this rate
+// now (its engine's stream event, from any process), and the box itself
+// reports the rate. Anything else sends it, as always - a box just switched
+// on must be told its rate once (the 0202 and the Tracker Pre are noise
+// without it), and then nothing streams it yet.
+//
+// Not asked by the iso chain's cure in EngineRun, whose alt cycle and
+// rate-set are the measured remedy for a stalled stream.
+static int RateHeldByOther(EmuTransport* t, unsigned int path_hash, int iface, UCHAR rate_id) {
+    char  name[64];
+    UCHAR now = 0xFF;
+    if (!path_hash) return 0;
+    EmuBoxStreamEventNameA(path_hash, iface == 1 ? 2 : 1, rate_id, name, sizeof(name));
+    if (!EmuEventExists(name)) return 0;
+    if (GetRateID(t, &now) != EMU_TR_OK || now != rate_id) return 0;
+    fprintf(stderr, "engine: rate_id=%u not sent again - the box streams at it\n", rate_id);
+    return 1;
+}
+
 // quirks.c:1731-1767 set_format_emu_quirk — UAC1 SET_CUR to EU 12, selector 0x03.
 static int SetRateID(EmuTransport* t, UCHAR rate_id) {
     EmuSetupPacket su;
@@ -500,14 +545,8 @@ static int SetRateID(EmuTransport* t, UCHAR rate_id) {
     }
 
     // GET_CUR readback — verify the device accepted the new rate.
-    EmuSetupPacket gs;
     UCHAR readback = 0xFF;
-    gs.bmRequestType = 0xA1;
-    gs.bRequest      = 0x81;
-    gs.wValue        = 0x0300;
-    gs.wIndex        = 0x0C00;
-    gs.wLength       = 1;
-    if (EmuTransportControl(t, &gs, &readback, 1000, NULL) != EMU_TR_OK) {
+    if (GetRateID(t, &readback) != EMU_TR_OK) {
         fprintf(stderr, "engine: GET_CUR rate readback failed: %u (continuing)\n",
                 EmuTransportLastOsError(t));
     } else {
@@ -910,8 +949,12 @@ static EmusbkEngine* EngineOpenInternal(const EmusbkEngineCfg* cfg,
         }
     }
     int rate_err = 0;
+    eng->path_hash = (device_path && device_path[0]) ? EmuFnv1aHashW(device_path) : 0;
     if (cfg->rate_id >= 0) {
-        rate_err = SetRateID(eng->tr, (UCHAR)cfg->rate_id);
+        if (!RateHeldByOther(eng->tr, eng->path_hash, a->iface, (UCHAR)cfg->rate_id)) {
+            rate_err = SetRateID(eng->tr, (UCHAR)cfg->rate_id);
+        }
+        eng->rate_ok = (rate_err == 0);
     }
 
     {
@@ -1259,6 +1302,15 @@ int EngineRun(EmusbkEngine* eng, double seconds) {
                 }
             }
         }
+    }
+
+    // Say that this direction streams, before its first URB (RateHeldByOther).
+    // Refused = the other direction sends the rate again, as it used to.
+    if (eng->path_hash && eng->rate_ok) {
+        char name[64];
+        EmuBoxStreamEventNameA(eng->path_hash, eng->cfg->iface, eng->user_cfg.rate_id,
+                               name, sizeof(name));
+        EmuEventCreateNamed(&eng->stream_evt, 1, name);
     }
 
     // Pre-fill and submit all data URBs.
@@ -1768,6 +1820,7 @@ int EngineRun(EmusbkEngine* eng, double seconds) {
 
     // Release the run claim LAST — EngineClose spins on this before it
     // frees anything the loop above was touching.
+    EmuEventClose(&eng->stream_evt);       // before in_run: EngineClose may free eng after it
     InterlockedExchange(&eng->in_run, 0);
     EmusbkAudioThreadLeave(mmcss);
     return (int)eng->stats.data_urbs_errored;

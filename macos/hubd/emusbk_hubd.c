@@ -350,7 +350,7 @@ static EmusbkEngine* OpenEngine(Box* b, int iface, int channels, int* got_channe
     // The contract's per-model poll rules (EmuHs3StallsCapture): playback as
     // in duplex, since our capture is always opened beside it.
     const int prefer_1ms = iface == 1
-        ? EmuPlaybackPrefer1ms(b->info.pid, b->rate_hz, b->prefer_1ms, 1)
+        ? EmuPlaybackPrefer1ms(b->info.pid, b->rate_hz, channels, b->prefer_1ms, 1)
         : EmuCapturePrefer1ms(b->info.pid, b->rate_hz, b->prefer_1ms);
     const int ch = EmuPickAlt(b->rate_hz, channels, prefer_1ms, &alt, &rate_id);
     memset(&cfg, 0, sizeof(cfg));

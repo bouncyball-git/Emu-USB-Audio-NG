@@ -334,10 +334,11 @@ void PlayByOpening(const EmusbkDeviceInfo* dev, const float* voice, long n_voice
     EmusbkEngineCfg cfg;
     memset(&cfg, 0, sizeof(cfg));
     cfg.iface = 1;
-    const int prefer_1ms = EmuPlaybackPrefer1ms(dev->pid, rate, es.poll_us == EMU_POLL_US_1,
+    const int want_ch    = EmuDeviceOutChannelsStored(g_inst);
+    const int prefer_1ms = EmuPlaybackPrefer1ms(dev->pid, rate, want_ch,
+                                                es.poll_us == EMU_POLL_US_1,
                                                 HubCaptureWantedForHwKey(hw_key));
-    cfg.expect_channels = HubPickAlt(prefer_1ms, rate, EmuDeviceOutChannelsStored(g_inst),
-                                     &cfg.alt, &cfg.rate_id);
+    cfg.expect_channels = HubPickAlt(prefer_1ms, rate, want_ch, &cfg.alt, &cfg.rate_id);
     cfg.pkt_offset_adj = -1;
     cfg.urbs_in_flight = es.urbs;
     EmusbkEngine* eng = EngineOpenByPath(&cfg, dev->interface_path, PacketCb, &g_p);

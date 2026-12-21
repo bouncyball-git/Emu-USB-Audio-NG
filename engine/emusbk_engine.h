@@ -173,7 +173,8 @@ typedef struct {
 //   1. CreateFile against the emusbk device interface
 //   2. Park current alt (SetAlt 0)
 //   3. Engage target alt (SetAlt cfg->alt with retry)
-//   4. SET_CUR rate-id on EU 12 (selector 0x03) if cfg->rate_id >= 0
+//   4. SET_CUR rate-id on EU 12 (selector 0x03) if cfg->rate_id >= 0 -
+//      left out when the box's other direction streams at that rate already
 //   5. Allocate URB pools (data + feedback if playback)
 //   6. Init EpState (pps, packsize, freqn, freqm, freqshift autodetect)
 //

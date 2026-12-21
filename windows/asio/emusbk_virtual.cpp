@@ -140,8 +140,9 @@ static int VirtPickAltForRate(unsigned int pid, ASIOSampleRate rate, int duplex,
     // cannot take 0.5 ms while it also captures: the 0204 at a fractional
     // rate stops its capture stream under a 0.5 ms playback
     // (EmuPlaybackPrefer1ms, duplex = the hub captures on the box).
-    *play_1ms = EmuPlaybackPrefer1ms(pid, (int)rate, user_1ms, duplex);
-    return EmuPickAlt((int)rate, channels == 4 ? 4 : 2, *play_1ms, alt, rate_id);   // contract table
+    const int ch = channels == 4 ? 4 : 2;
+    *play_1ms = EmuPlaybackPrefer1ms(pid, (int)rate, ch, user_1ms, duplex);
+    return EmuPickAlt((int)rate, ch, *play_1ms, alt, rate_id);   // contract table
 }
 
 // Defaults — match what the hardware EmuAsioDriver advertises so DAWs
@@ -1838,7 +1839,7 @@ void VirtualEndpointDriver::ServiceClockMembers() {
             // a constant 0 here would call every member on a 1 ms setting
             // moved, and re-open it every tick.
             const int moved = !lost &&
-                              EmuPlaybackPrefer1ms(c->pid, (int)m_sample_rate,
+                              EmuPlaybackPrefer1ms(c->pid, (int)m_sample_rate, 2,
                                                    m_routed_es.poll_us == EMU_POLL_US_1,
                                                    DeviceHubClaimed(c->hash)) != c->one_ms;
             if (lost || moved) {
@@ -2526,6 +2527,7 @@ DWORD WINAPI VirtualEndpointDriver::SupervisorProc(LPVOID arg) {
                     // same hand-over, as the box's own Apply restarts it.
                     const int form_now = EmuPlaybackPrefer1ms(self->m_routed_pid,
                                                               (int)self->m_sample_rate,
+                                                              self->m_routed_req_ch == 4 ? 4 : 2,
                                                               self->m_routed_es.poll_us == EMU_POLL_US_1,
                                                               DeviceHubClaimed(self->m_routed_hash));
                     const int urbs_moved = !gone && self->m_routed_es.urbs != self->m_open_urbs;

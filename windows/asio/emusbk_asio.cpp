@@ -770,7 +770,7 @@ void EmuAsioDriver::PickAltForRate(ASIOSampleRate rate, int channels, int record
     const bool duplex   = (m_num_inputs > 0);
     const int  user_1ms = (m_usb_poll_mode_us == kPollUs1);
     bool prefer_1ms     = (recording ? EmuCapturePrefer1ms(m_pid, r, user_1ms)
-                                     : EmuPlaybackPrefer1ms(m_pid, r, user_1ms, duplex)) != 0 &&
+                                     : EmuPlaybackPrefer1ms(m_pid, r, eff_channels, user_1ms, duplex)) != 0 &&
                           !ForcesHs3(r, eff_channels);
 
     *iface = recording ? 2 : 1;

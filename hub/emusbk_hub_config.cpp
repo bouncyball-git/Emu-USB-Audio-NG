@@ -338,6 +338,7 @@ int HubPlaybackPrefer1ms(const wchar_t* hw_key, int rate_hz) {
     EmuEngineSettings es;
     HubEngineSettingsByHwKey(hw_key, &es);
     return EmuPlaybackPrefer1ms(HubDevicePidByHwKey(hw_key), rate_hz,
+                                HubDeviceOutChannelsByHwKey(hw_key),   // as the opens ask
                                 es.poll_us == EMU_POLL_US_1,
                                 HubCaptureWantedForHwKey(hw_key));
 }

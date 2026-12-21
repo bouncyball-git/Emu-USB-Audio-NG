@@ -39,6 +39,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -82,6 +83,10 @@ int  EmuEventWaitPrecise(EmuEvent* e, EmuPreciseTimer* t, unsigned ms) {
 
 // ---- process ----------------------------------------------------------
 unsigned EmuProcessId(void) { return (unsigned)getpid(); }
+int EmuProcessAlive(unsigned pid) {
+    if (pid == 0) return 0;                     // kill(0) means our own group
+    return kill((pid_t)pid, 0) == 0 || errno == EPERM;
+}
 unsigned EmuGetEnv(const char* name, char* buf, unsigned cap) {
     const char* v = getenv(name);
     size_t n;

@@ -91,5 +91,28 @@ try {
                      -Libs 'user32.lib', 'advapi32.lib', 'cfgmgr32.lib' `
                      -ClFlags $c.Cl -LinkFlags $c.Link
     }
+    # duptest also builds on Linux (build-duptest.sh), to compare one box on
+    # both systems.
+    if (Test-Path 'duptest.cpp') {
+        Invoke-EmuCl -Out 'duptest.exe' `
+                     -Sources (@('duptest.cpp') + (Get-EmuEngineSources)) `
+                     -Libs 'user32.lib', 'advapi32.lib', 'cfgmgr32.lib', 'winmm.lib', 'shlwapi.lib' `
+                     -ClFlags $cpp.Cl -LinkFlags $cpp.Link
+    }
+    # asioduptest includes duptest.cpp (one judge) and measures through an
+    # ASIO driver, so the factory driver can be compared.
+    if ((Test-Path 'asioduptest.cpp') -and (Test-Path 'duptest.cpp')) {
+        Invoke-EmuCl -Out 'asioduptest.exe' `
+                     -Sources (@('asioduptest.cpp') + (Get-EmuEngineSources)) `
+                     -Libs 'user32.lib', 'advapi32.lib', 'cfgmgr32.lib', 'winmm.lib', 'shlwapi.lib', 'ole32.lib' `
+                     -ClFlags $cpp.Cl -LinkFlags $cpp.Link
+    }
+    # crosstest: one box plays, another records.
+    if ((Test-Path 'crosstest.cpp') -and (Test-Path 'duptest.cpp')) {
+        Invoke-EmuCl -Out 'crosstest.exe' `
+                     -Sources (@('crosstest.cpp') + (Get-EmuEngineSources)) `
+                     -Libs 'user32.lib', 'advapi32.lib', 'cfgmgr32.lib', 'winmm.lib', 'shlwapi.lib' `
+                     -ClFlags $cpp.Cl -LinkFlags $cpp.Link
+    }
 }
 finally { Pop-Location }
