@@ -452,6 +452,71 @@ The fault predates every change we made: builds from before the
 refactors lose the capture the same way. ALSA never sees it, because it
 picks the 1 ms alt first.
 
+**Duplex at 176.4 / 192 kHz is damaged on the 0204 and the 0404.** **M**
+(2026-12-19/20)
+
+- **The fault:** with playback and capture running together, a loopback
+  comes back with clicks and lost or repeated samples. Every USB counter
+  usually reads 0, so nothing but the sound shows it.
+- **How often:** nearly every 8 s start. The 0204 is the worse one, with up
+  to 437 damaged 5 ms blocks of 1593 on the notebook; the two 0404s had
+  3 to 52.
+- **Clean:** 44.1 to 96 kHz, and the 0.5 ms alts at 48 and 96 kHz. So the
+  0.5 ms packets alone are not the cause.
+- **Ruled out:** one computer or USB controller (two of each), the cables,
+  the operating system (Windows and Linux), one bad 0404 (two units).
+- **Both do it on the factory driver too** (6.0.1.1 beta, 24 of 24 starts).
+  The 0404 often slips by the same amounts as on ours: 45, 50, 90 or 99
+  samples. The 0204 at 192 kHz is worse there: every block damaged in all 6
+  starts. Ours, ALSA and the vendor's driver agree, so the boxes are the
+  likely cause. Firmware or hardware is not told apart.
+- **One direction at a time, the 0204 is clean**, playing or recording (one
+  box plays, another records, 24 starts). Its fault needs both.
+- **The 0404 clicks even when it only plays** (one unit), at 176.4 and 192 kHz,
+  with our engine on Windows and Linux and with ALSA: a few blocks of 1600,
+  small, nothing lost, some starts clean. A USB recording shows that the audio
+  sent was perfect, so the box makes the clicks. Recording only, it has no
+  damaged block; doing both, only its playback is damaged.
+- **The 0204 doing both** damages both directions, the recording most.
+- **The 0202 and the Tracker Pre do not have this fault.** Doing both at
+  176.4 and 192 kHz they lost no samples. Their playback was clean but for
+  one 5 ms block in each of two Tracker Pre starts at 192 kHz. Their
+  recordings carry the box's own noise above 48 kHz, there with nothing
+  playing too; below 20 kHz the rest stayed under -103 dBFS in 114 of 120.
+- **Not measured:** a second 0204, and the first 0404 playing only.
+- **Do not send the rate to a 0204 that is streaming.** **M** (2026-12-20) If
+  recording starts while the 0204 plays at 176.4 or 192 kHz, and the rate
+  (unit 12) is sent again, its playback can fall silent until the recording
+  ends: 16 of 20 starts on our engine, none of 36 without the command. If
+  playback joins a recording, the command cuts the recording for a moment even
+  at 96 kHz (8 of 8 starts, none of 16 without). No USB error shows it. The
+  0404 does not do this. The engine leaves the command out since ASIO
+  1.0.2.156 / hubd 1.0.0.122; the first one after power-on must still go.
+- **Switching the recording on while the box plays can silence it.** **M**
+  (2026-12-21) At 176.4 kHz the 0202 and the Tracker Pre fall silent in about
+  1 start in 40 when the recording interface gets its alt setting while
+  playback streams; at 192 kHz it is rarer. The sound stops right then and stays away until
+  playback is restarted. It is the box: the USB traffic of silent and good
+  starts is the same, the rate is not sent again, and our engine does it too.
+
+  | Tracker Pre, 176.4 kHz | silent |
+  |---|---|
+  | recording switched on during playback (ALSA, two runs) | 7 of 200, 7 of 300 |
+  | the same with our engine | 2 of 306 |
+  | both switched on before playback, recording data later | 0 of 400 |
+  | recording started first | 0 of 300 |
+  | recording switched on during playback, 48 and 96 kHz | 0 of 500 |
+
+  The 0202: 16 of 630 at 176.4 kHz, at any moment from 70 to 300 ms after
+  playback started, 1 of 250 at 192 kHz and 0 of 500 at 48 and 96 kHz. The
+  ASIO driver opens both directions before either runs, which is the safe
+  order; a recording that another program starts on a playing box is not.
+  The 0204 and the 0404 do not do it: 0 of 300 and 0 of 270 at 176.4 kHz with
+  the rate sent once. Plain ALSA sends it again, and there the 0204 fell
+  silent in 20 of 60 starts, the 0404 in none of 30.
+- **A 1 kHz tone alone hides it.** The tools are `duptest` (our engine),
+  `asioduptest` (any ASIO driver) and `crosstest` (two boxes).
+
 ---
 
 ## 8. The control surface
@@ -520,7 +585,13 @@ the 0202 it answers every request: master mute, per-channel volume over a
 −100..0 dB range at 0.5 dB steps, and faithful readback. Then it does
 nothing. A tone at unity and the same tone at −100 dB with mute on were
 equally loud, in an A/B within one run. Through a loopback, the level
-moved by less than 0.01 dB. Two traps in it:
+moved by less than 0.01 dB, and mute alone changes nothing either
+(0404, 2026-12-20).
+
+On plain ALSA the Linux desktop still hands its volume to this unit, so its
+slider is dead: 40% gave 0.4 dB less instead of 24 (0404, PipeWire). The
+desktop's mute and 0% do work, because PipeWire silences the stream itself.
+Two traps in the unit:
 
 - **The Tracker Pre declares 2 volume channels but answers on channels 3
   and 4 too.** Read the channel count from the descriptor, never by
@@ -791,6 +862,14 @@ thin USB cable browning it out. When a bus-powered box (0202, 0204,
 Tracker Pre) misbehaves for no software reason, swap the cable and the
 port first.
 
+**A 0202 that would not start.** **M** (2026-12-21) After a restart of the
+computer its LED stayed off and every request timed out (`-110`), first with
+the original ALSA driver, then with a patched one. It dropped off USB and came
+back about every 138 s for more than an hour, on two ports, and unplugging it
+for 12 minutes did not help. After it had run on another computer it worked
+again here, on the same port and with both drivers. The cause is not known;
+a bad contact or too little power fits best.
+
 **Linux autosuspend hangs the firmware.** **M** With the kernel's audio
 driver bound and nothing streaming, runtime PM suspended a Tracker Pre
 after 2 s.
@@ -807,6 +886,43 @@ not in `clock.allowed-rates` (default `[ 48000 ]`), each cycle hands over
 the graph's quantum. The box at 44.1 kHz then underruns and overruns about
 a hundred packets a second, forever, with every wire counter healthy.
 List all six rates.
+
+**What plain ALSA gets wrong with these boxes.** **M** (December 2026, kernel
+6.18.68, all four boxes through loopback cables, the original driver against
+a patched one.) The patches are not in the kernel.
+
+| | Boxes | Fault | Cure |
+|---|---|---|---|
+| 1 | 0202, Tracker Pre | after power-on the rate is never sent: the box stays at 44.1 kHz and every other rate is broken | set 44.1 kHz once when the driver binds |
+| 2 | 0404 | 4-channel recording at 88.2 / 96 kHz is garbage: the 4-byte packet header is taken for sound | skip it by packet interval, not by rate |
+| 3 | 0202, 0404, Tracker Pre | the desktop's volume slider does almost nothing ([§8](#8-the-control-surface)) | hide Feature Unit 4 |
+| 4 | 0404, 0204 | the S/PDIF format switch writes the wrong selector; the 0204 shows digital controls it has no use for | a real switch for the 0404, none on the 0204 |
+| 5 | all, seen on the Tracker Pre | the box can hang when it wakes from USB power saving | no autosuspend |
+| 6 | 0202, Tracker Pre | audio starts less than 1 ms after a rate change and can turn into full-scale noise | wait 50 ms |
+| 7 | 0204 | the rate is sent again when recording starts, and playback falls silent at 176.4 / 192 kHz ([§7](#7-isochronous-streaming)) | send it once for both directions |
+| 8 | all | mixers show the sample rate as a volume slider | make it read-only |
+| 9 | all | recording can open at another rate than the playback (next entry) | one rate for both directions |
+
+Two faults stay with any driver, because the boxes cause them, both at 176.4
+and 192 kHz only: the damage when the 0204 or 0404 plays and records at once,
+and the 0202 or Tracker Pre falling silent when recording joins playback
+([§7](#7-isochronous-streaming)).
+
+**On plain ALSA, opening a desktop mixer can distort the music.** **M**
+(2026-12-20) A box has one clock for both directions, but ALSA does not know
+that and lets recording open at another rate than a running playback.
+
+- **What happens:** the mixer's level meters start recording on every box.
+  With all six rates allowed, PipeWire opened that at 44.1 kHz while 48 kHz
+  was playing, and the box changed its clock under the music. Heard on a
+  0404, and measured on it with the original driver (kernel 6.18.68): the
+  1 kHz tone drops to 857 Hz with distortion only 3 dB below it. It stays
+  like that after the recording ends. The 0202, 0204 and Tracker Pre change
+  their rate the same way.
+- **The cure** is in the driver: both directions of a box must run at one
+  rate. With an ALSA patched that way, a 44.1 kHz request got 48 kHz on the
+  0202, 0204 and Tracker Pre, and the 0404's sound stayed good.
+- **Without the patch:** allow one rate only, or keep the mixer closed.
 
 **Resets** **M**
 
@@ -913,6 +1029,11 @@ mixer) is FireWire code that was never implemented for USB.
   ours is not established.
 - **A synced slave powered off and on during a session**, in the star
   wiring.
+- **Why duplex at 176.4 / 192 kHz is damaged** on the 0204 and the 0404:
+  firmware or hardware, and whether both boxes have the same cause.
+  [§7](#7-isochronous-streaming)
+- **Why the 0202 would not start** on 2026-12-21, LED off, until it had run on
+  another computer. [§12](#12-power-cables-and-operating-systems)
 
 ---
 

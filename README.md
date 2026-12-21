@@ -541,14 +541,27 @@ in the late 2000s. All four run 24-bit at 44.1 / 48 / 88.2 / 96 / 176.4 /
 
 | PID    | Model              | Analog I/O    | S/PDIF   | MIDI | Status |
 |--------|--------------------|---------------|----------|------|--------|
-| 0x3F19 | E-mu 0204 USB      | 2 in / 4 out  | —        | —    | ✅ Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex |
-| 0x3F04 | E-mu 0404 USB      | 2 in / 2 out  | in + out | yes¹ | ✅ Verified: every rate, S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates |
+| 0x3F19 | E-mu 0204 USB      | 2 in / 4 out  | —        | —    | ✅ Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex up to 96 kHz² |
+| 0x3F04 | E-mu 0404 USB      | 2 in / 2 out  | in + out | yes¹ | ✅ Verified: every rate, duplex up to 96 kHz², S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates |
 | 0x3F0A | E-mu Tracker Pre   | 2 in / 2 out  | —        | —    | ✅ Verified: every rate, several boxes at once |
 | 0x3F02 | E-mu 0202 USB      | 2 in / 2 out  | —        | —    | ✅ Verified 2026-10-31: every rate both ways, duplex, the hub's routes, latency by loopback |
 
 ¹ The 0404's MIDI interface (iface 3, endpoints `0x05` / `0x85`) works on
 the Mac (a CoreMIDI driver, `macos/midi/`) and on Linux (the kernel's
 `snd-usbmidi`). On Windows it **will not be implemented**.
+
+² **Playing and recording at the same time is clean up to 96 kHz.** At 176.4
+and 192 kHz the 0204 and the 0404 put short clicks or lost samples in the
+sound. It was measured through a cable, on Windows and on Linux, on two
+computers, and both boxes do it on the factory driver too, so it looks like a
+limit of the hardware or its firmware. Doing one thing at a time, the 0204 is
+clean at every rate measured (176.4 and 192 kHz); the 0404 records cleanly, but
+can have a few faint clicks when playing at 176.4 or 192 kHz. The 0202
+and the Tracker Pre do not have this fault, but at 176.4 and 192 kHz starting
+a recording while they play can silence the playback, in about 1 start in 40
+at 176.4 kHz and more rarely at 192. Starting the recording first avoids it.
+Details:
+[docs/findings.md, section 7](docs/findings.md#7-isochronous-streaming).
 
 **Everything known about the hardware** — spec sheets, what differs per
 model, the wire protocol, S/PDIF clocking and chaining, latency, firmware,

@@ -68,8 +68,8 @@ This project gives them a working driver again, and some more.</p>
   <div class="card">
     <h3>An ASIO driver for every box</h3>
     <p>Each box appears in a DAW's ASIO list as <code>ASIO 0404 (1) (emusbk)</code>
-    and so on, numbered so a second box keeps its own name. Full duplex at every
-    rate, with latency measured by loopback.</p>
+    and so on, numbered so a second box keeps its own name. Playing and
+    recording together up to 192 kHz², with latency measured by loopback.</p>
   </div>
   <div class="card">
     <h3>Routing</h3>
@@ -117,12 +117,15 @@ This project gives them a working driver again, and some more.</p>
 <p>All four run 24-bit at 44.1, 48, 88.2, 96, 176.4 and 192 kHz.</p>
 <table>
   <tr><th>Model</th><th>Analog I/O</th><th>S/PDIF</th><th>MIDI</th><th>Status</th></tr>
-  <tr><td>E-mu 0204 USB</td><td>2 in / 4 out</td><td>—</td><td>—</td><td>Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex</td></tr>
-  <tr><td>E-mu 0404 USB</td><td>2 in / 2 out</td><td>in + out</td><td>yes¹</td><td>Verified: every rate, S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates</td></tr>
+  <tr><td>E-mu 0204 USB</td><td>2 in / 4 out</td><td>—</td><td>—</td><td>Verified: every rate, playback and recording, 2 and 4 channels, ASIO duplex up to 96 kHz²</td></tr>
+  <tr><td>E-mu 0404 USB</td><td>2 in / 2 out</td><td>in + out</td><td>yes¹</td><td>Verified: every rate, duplex up to 96 kHz², S/PDIF in and out, external clock sync, output format, soft limiter, hardware-synced aggregates</td></tr>
   <tr><td>E-mu Tracker Pre USB</td><td>2 in / 2 out</td><td>—</td><td>—</td><td>Verified: every rate, several boxes at once</td></tr>
   <tr><td>E-mu 0202 USB</td><td>2 in / 2 out</td><td>—</td><td>—</td><td>Verified: every rate both ways, duplex, routing, latency by loopback</td></tr>
 </table>
 <p class="muted">¹ The 0404's MIDI works on the Mac and on Linux; on Windows it is not implemented.</p>
+<p class="muted">² At 176.4 and 192 kHz the 0204 and the 0404 put clicks or lost samples in the sound
+when they play and record at the same time, on E-MU's own driver too. On the 0202 and the Tracker Pre,
+starting a recording during playback can, rarely, silence the playback at those two rates.</p>
 
 <h2>Windows, macOS and Linux</h2>
 <div class="cards">
