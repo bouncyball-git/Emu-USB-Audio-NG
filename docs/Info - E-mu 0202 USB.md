@@ -164,7 +164,15 @@ on the 0.5 ms alts its capture now starts with two all-zero packets (the
 family's documented startup form), which 4.03 did not send. **It did not
 come back by itself after the flash**: it re-enumerated but answered no
 request until it was unplugged and plugged in again. The updater's wait
-is now bounded at 20 s and says so (`windows/asio/emusbk_fwflash.cpp`).
+is now bounded at 20 s and says so (`windows/panel/emusbk_fwflash.cpp`).
+**The same on Linux (2026-12-23), twice:** Finish ends with -71 as the box
+leaves the bus, it re-enumerates within the same second with its
+descriptors and strings intact, and then its alt setting times out
+(-110, then -71) until it is replugged - the re-enumeration's own bus
+reset does not clear it. The 0404 and the Tracker Pre, flashed the same
+way the same day, were back and running within the same second. The
+Linux service asks a returning box for its firmware version first and,
+if it does not answer, asks for the replug at once.
 8.04's changelog, for this box: 176.4 / 192 kHz no longer stored across a
 power cycle, and the unified version numbers (its S/PDIF fix does not
 apply).

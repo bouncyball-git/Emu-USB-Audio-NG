@@ -71,7 +71,7 @@ static __inline unsigned int EmuFnv1aHashW(const wchar_t* s) {
 // so a crashed DAW leaves nothing. The hub (rule A step 3) yields the box
 // while it exists - tested by open-and-close, never held.
 #define EMUSBK_BOX_HELD_EVT_FMT_A        "Local\\emusbk_box_held_v1_%08x"
-// The box's FIRMWARE IS BEING UPDATED (windows/asio/emusbk_fwflash.cpp),
+// The box's FIRMWARE IS BEING UPDATED (windows/panel/emusbk_fwflash.cpp),
 // over the same hash. Created by the hub service for the flash's whole
 // length, existence the signal as above. Unlike the host's event above,
 // nothing outranks it: a host's own entry refuses the box while it exists

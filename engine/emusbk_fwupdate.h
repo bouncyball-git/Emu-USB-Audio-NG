@@ -29,7 +29,7 @@
 //
 // This file is the protocol and the image check only. Keeping everything
 // else off the box for the duration - streams, the hub's polling - is the
-// caller's job (windows/asio/emusbk_fwflash.cpp).
+// caller's job (windows/panel/emusbk_fwflash.cpp).
 
 #ifndef EMUSBK_FWUPDATE_H
 #define EMUSBK_FWUPDATE_H
