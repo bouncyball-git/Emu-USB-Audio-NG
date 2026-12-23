@@ -85,6 +85,13 @@ static int FwRunning(const FwCtx* c) {
     return c->started && !c->finished;
 }
 
+// The box is awaited back after the writing: closing stops nothing then (the
+// flasher waits on its own thread, and the panel's Exit is still refused
+// until it is over), so Close is allowed - only the writing keeps it shut.
+static int FwCanClose(const FwCtx* c) {
+    return !FwRunning(c) || c->snap.phase == EMUSBK_FW_RESTARTING;
+}
+
 static void FwButtons(HWND h, const FwCtx* c) {
     const int run = FwRunning(c);
     EnableWindow(GetDlgItem(h, IDC_FW_GO),     !run && !c->started && c->known != NULL &&
@@ -92,8 +99,9 @@ static void FwButtons(HWND h, const FwCtx* c) {
     EnableWindow(GetDlgItem(h, IDC_FW_BROWSE), !run && !c->started);
     // No way out while it writes: closing would not stop the flash (it runs
     // on the flasher's own thread), only hide it - and a half-written box is
-    // the one outcome the user must see.
-    EnableWindow(GetDlgItem(h, IDCANCEL), !run);
+    // the one outcome the user must see. Waiting for the box back is not
+    // writing (FwCanClose).
+    EnableWindow(GetDlgItem(h, IDCANCEL), FwCanClose(c));
 }
 
 static void FwShowCurrent(HWND h, const FwCtx* c) {
@@ -300,6 +308,7 @@ static void FwTick(HWND h, FwCtx* c) {
     } else {
         FwSetText(h, IDC_FW_MSG, c->snap.message);
     }
+    FwButtons(h, c);                          // Close comes back once the writing is over (FwCanClose)
     if (c->snap.phase == EMUSBK_FW_DONE || c->snap.phase == EMUSBK_FW_FAILED) {
         c->finished = 1;
         if (c->snap.phase == EMUSBK_FW_DONE && c->snap.version_after >= 0) {
@@ -363,7 +372,7 @@ static INT_PTR CALLBACK FwProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case IDC_FW_BROWSE: FwBrowse(h, c); return TRUE;
         case IDC_FW_GO:     FwGo(h, c);     return TRUE;
         case IDCANCEL:
-            if (FwRunning(c)) return TRUE;   // Esc and the title bar's X too
+            if (!FwCanClose(c)) return TRUE; // Esc and the title bar's X too
             KillTimer(h, FW_TIMER_ID);
             EndDialog(h, 0);
             return TRUE;

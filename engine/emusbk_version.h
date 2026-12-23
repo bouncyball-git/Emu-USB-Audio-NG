@@ -97,10 +97,10 @@
 #define EMUSBK_PANEL_VERSION_MAJOR 1
 #define EMUSBK_PANEL_VERSION_MINOR 0
 #define EMUSBK_PANEL_VERSION_BUILD 3
-#define EMUSBK_PANEL_VERSION_REV   161
+#define EMUSBK_PANEL_VERSION_REV   162
 
-#define EMUSBK_PANEL_VERSION_STR   "1.0.3.161"
-#define EMUSBK_PANEL_VERSION_DATE  "2026-12-21"  // the day this number was set
+#define EMUSBK_PANEL_VERSION_STR   "1.0.3.162"
+#define EMUSBK_PANEL_VERSION_DATE  "2026-12-23"  // the day this number was set
 #define EMUSBK_PANEL_VERSION_COMMA EMUSBK_PANEL_VERSION_MAJOR,EMUSBK_PANEL_VERSION_MINOR,EMUSBK_PANEL_VERSION_BUILD,EMUSBK_PANEL_VERSION_REV
 
 // ---------------------------------------------------------------------
@@ -427,12 +427,12 @@
 //                       once (a longer Members list overran its plan); a
 //                       Router cell's mix is read only inside the matrix.
 // ---------------------------------------------------------------------
-#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.18"      // emusbk-hubd (macos/hubd)
-#define EMUSBK_MAC_HUBD_VERSION_REV    18
-#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-20"   // the day this number was set
-#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.19"     // E-MU USB.app (macos/app)
-#define EMUSBK_MAC_PANEL_VERSION_REV   19
-#define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-11"
+#define EMUSBK_MAC_HUBD_VERSION_STR    "1.0.0.19"      // emusbk-hubd (macos/hubd)
+#define EMUSBK_MAC_HUBD_VERSION_REV    19
+#define EMUSBK_MAC_HUBD_VERSION_DATE   "2026-12-23"   // the day this number was set
+#define EMUSBK_MAC_PANEL_VERSION_STR   "1.0.0.20"     // E-MU USB.app (macos/app)
+#define EMUSBK_MAC_PANEL_VERSION_REV   20
+#define EMUSBK_MAC_PANEL_VERSION_DATE  "2026-12-23"
 #define EMUSBK_MAC_HAL_VERSION_STR     "1.0.0.4"      // emusbk.driver, the Core Audio plug-in (macos/hal)
 #define EMUSBK_MAC_HAL_VERSION_REV     4
 #define EMUSBK_MAC_HAL_VERSION_DATE    "2026-12-11"

@@ -21,6 +21,7 @@ final class FirmwareUI: ObservableObject {
     @Published var current = ""
     @Published var message = ""
     @Published var running = false
+    @Published var restarting = false           // awaiting the box back: Close stops nothing then
     @Published var done: Double = 0
     @Published var total: Double = 1
     @Published var busy = 0                     // PanelFwBlocked
@@ -113,9 +114,12 @@ final class FirmwareUI: ObservableObject {
         var phase: Int32 = 0, d: UInt32 = 0, t: UInt32 = 0, intact: Int32 = 0, after: Int32 = -1
         let msg = cString(300) { buf, cap in _ = PanelFwStatusGet(&phase, &d, &t, &intact, &after, buf, cap) }
         if t > 0 { done = Double(d); total = Double(t) }
+        restarting = phase == HUBD_FW_RESTARTING
+        WinDialog.refuseClose = !restarting
         message = phase == HUBD_FW_WRITING && t > 0 ? "\(msg) (\(Int(100 * Double(d) / Double(t)))%)" : msg
         if phase == HUBD_FW_DONE || phase == HUBD_FW_FAILED {
             running = false
+            restarting = false
             WinDialog.refuseClose = false
             if phase == HUBD_FW_DONE, after >= 0 {
                 current = String(format: "This box runs firmware %d.%02d.", after >> 8, after & 0xFF)
@@ -155,7 +159,7 @@ struct FirmwareDialog: View {
             HStack {
                 DialogButton("Update", isDefault: ui.canUpdate, enabled: ui.canUpdate) { ui.update() }
                 Spacer()
-                DialogButton("Close", enabled: !ui.running) { WinDialog.close() }
+                DialogButton("Close", enabled: !ui.running || ui.restarting) { WinDialog.close() }
             }
         }
         .padding(20)

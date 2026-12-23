@@ -844,9 +844,35 @@ static void OnStatsTick(void* ctx) {
 // Boxes coming and going
 // =====================================================================
 
+// The attachment (interface path) of a box back from its firmware update
+// that answered nothing: not asked again until it is replugged - a replug is
+// a new registry entry, so a new path. Without it the retry below would
+// wait out a second's timeout every 2 s on the main queue.
+static wchar_t g_fw_hung_path[512];
+
 static int BoxAdd(const EmusbkDeviceInfo* info) {
     int i;
     Box* b = NULL;
+    // Back from a firmware update: asked one question first, and not brought
+    // up while it answers nothing - the 0202 hangs after its reboot until it
+    // is replugged, and bringing it up would wait out a minute of timeouts
+    // here (fw_flash.h, HubdFwBoxHung).
+    {
+        const uint32_t h = EmuFnv1aHashW(info->instance_id);
+        if (HubdFwAwaitingBox(h)) {
+            EmuFirmwareInfo probe;
+            if (wcscmp(g_fw_hung_path, info->interface_path) == 0) return 0;
+            memset(&probe, 0, sizeof(probe));
+            if (EmuBoxReadFirmware(info->interface_path, &probe) != 0 || !probe.valid) {
+                fprintf(stderr, "hubd: %s: back from its update but not answering - it needs a replug\n",
+                        info->family_name);
+                wcsncpy(g_fw_hung_path, info->interface_path, 511);
+                g_fw_hung_path[511] = 0;
+                HubdFwBoxHung(h);
+                return 0;
+            }
+        }
+    }
     for (i = 0; i < g_n_boxes; i++) if (!g_boxes[i].present && !g_boxes[i].stuck) { b = &g_boxes[i]; break; }
     if (!b) {
         if (g_n_boxes >= HUBD_MAX_BOXES) return 0;
@@ -858,6 +884,7 @@ static int BoxAdd(const EmusbkDeviceInfo* info) {
     EnsureDeviceKey(b->info.instance_id, b->info.family_name);
     {
         EmuFirmwareInfo fw;
+        memset(&fw, 0, sizeof(fw));
         if (EmuBoxReadFirmware(b->info.interface_path, &fw) == 0) {
             if (fw.date_raw)
                 snprintf(b->firmware, sizeof(b->firmware), "%d.%02d (%02d.%02d.%02d)",
@@ -880,6 +907,7 @@ static int BoxAdd(const EmusbkDeviceInfo* info) {
         fprintf(stderr, "hubd: %s: no HAL region - the box has no Core Audio side\n", b->info.family_name);
     }
     if (!BoxUp(b)) {
+        HubdFwBoxHung(b->hash);                // only while an update awaits it
         BoxDown(b);
         HalDirSet(&b->hal, b->hash, 0);
         if (!b->stuck) HalBoxClose(&b->hal);

@@ -45,6 +45,7 @@
 #include <unistd.h>
 
 #define BACK_WITHIN_MS   20000ull     // the box re-enumerates within this after Finish
+#define REPLUG_WITHIN_MS 120000ull    // a box back but hung: the replug awaited this long
 #define MIDI_LET_GO_MS   3000         // the MIDI driver closes its interface within this
 
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
@@ -55,6 +56,8 @@ static unsigned char*  g_img;
 static unsigned        g_len;
 static wchar_t         g_path[512];
 static unsigned long long g_back_by;              // EmuTickMs deadline while RESTARTING
+static int             g_written;                 // the whole image went in (under g_lock)
+static int             g_hung;                    // it came back answering nothing (under g_lock)
 static IOUSBInterfaceInterface942** g_midi;       // the box's MIDI interface, held through the flash
 
 // ---- the MIDI interface ---------------------------------------------------------
@@ -220,10 +223,12 @@ static void* Worker(void* arg) {
         Publish(HUBD_FW_FAILED, m);
         goto out;
     }
-    // The 0202 did not come back by itself after its flash (Windows,
-    // 2026-10-31): say so while waiting, not only after.
+    // The box reboots at Finish; the 0202 then answers nothing until it is
+    // replugged (fw_flash.h, HubdFwBoxHung): say what to do while waiting,
+    // not only after.
     pthread_mutex_lock(&g_lock);
     g_back_by = EmuTickMs() + BACK_WITHIN_MS;
+    g_written = 1;
     pthread_mutex_unlock(&g_lock);
     Publish(HUBD_FW_RESTARTING, "The box is restarting... If it does not come back within 20 seconds, unplug the "
                                 "box and plug it in again.");
@@ -255,6 +260,8 @@ int HubdFwBegin(uint32_t hash, const wchar_t* path, const unsigned char* img, un
     memset(&g_st, 0, sizeof(g_st));
     g_st.phase = HUBD_FW_PREPARING;
     g_st.hash = hash;
+    g_written = 0;
+    g_hung = 0;
     g_st.version_after = -1;
     snprintf(g_st.message, sizeof(g_st.message), "Preparing the box...");
     pthread_mutex_unlock(&g_lock);
@@ -270,7 +277,15 @@ int HubdFwBegin(uint32_t hash, const wchar_t* path, const unsigned char* img, un
 
 void HubdFwBoxBack(uint32_t hash, const EmuFirmwareInfo* fw) {
     char m[200];
-    if (!HubdFwBusy(hash) || g_st.phase != HUBD_FW_RESTARTING) return;
+    int back;
+    // RESTARTING, or past its wait with the whole image written (a replug
+    // after the two minutes): still a success.
+    pthread_mutex_lock(&g_lock);
+    back = g_st.hash == hash &&
+           (g_st.phase == HUBD_FW_RESTARTING || (g_st.phase == HUBD_FW_FAILED && g_written));
+    if (back) { g_written = 0; g_hung = 0; }
+    pthread_mutex_unlock(&g_lock);
+    if (!back) return;
     if (fw && fw->valid) {
         snprintf(m, sizeof(m), "Done. The box now runs firmware %d.%02d (built %02d.%02d.%04d).",
                  fw->major, fw->minor, fw->day, fw->month, fw->year);
@@ -282,6 +297,29 @@ void HubdFwBoxBack(uint32_t hash, const EmuFirmwareInfo* fw) {
     }
     Release();
     Publish(HUBD_FW_DONE, m);
+}
+
+int HubdFwAwaitingBox(uint32_t hash) {
+    int r;
+    pthread_mutex_lock(&g_lock);
+    r = g_st.hash == hash && g_written &&
+        (g_st.phase == HUBD_FW_RESTARTING || g_st.phase == HUBD_FW_FAILED);
+    pthread_mutex_unlock(&g_lock);
+    return r;
+}
+
+// Still RESTARTING, the box still ours (nothing may talk to a box in that
+// state), the wait now the replug's (fw_flash.h).
+void HubdFwBoxHung(uint32_t hash) {
+    pthread_mutex_lock(&g_lock);
+    if (g_st.hash == hash && g_written && g_st.phase == HUBD_FW_RESTARTING && !g_hung) {
+        g_hung = 1;
+        g_back_by = EmuTickMs() + REPLUG_WITHIN_MS;
+        snprintf(g_st.message, sizeof(g_st.message), "%s",
+                 "The firmware was written and the box restarted, but it does not answer. Unplug the box and "
+                 "plug it in again: its new version shows here when it is back.");
+    }
+    pthread_mutex_unlock(&g_lock);
 }
 
 void HubdFwTick(void) {

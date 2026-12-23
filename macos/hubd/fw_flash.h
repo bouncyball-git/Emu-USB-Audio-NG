@@ -45,6 +45,22 @@ void HubdFwBoxBack(uint32_t hash, const EmuFirmwareInfo* fw);
 // Main queue, about once a second: the box that does not come back.
 void HubdFwTick(void);
 
+// THE BOX THAT COMES BACK HUNG. The 0202 reboots at Finish and re-enumerates
+// in the same second, then answers no request until it is unplugged
+// (Windows 2026-10-31, Linux 2026-12-23 twice: its alt setting timed out
+// for a minute; the re-enumeration's own bus reset does not clear it). The
+// 0404 and the Tracker Pre come back running. The daemon asks a returning
+// box its firmware version before anything else and, if it does not
+// answer, does not bring it up: the update stays RESTARTING, asks for the
+// replug at once and waits up to two minutes for it; the box seen after
+// the replug ends it Done. The same rule as the Windows flasher's WaitBack.
+//
+// 1 while the box with this hash is expected back from its update: its
+// image went in whole and it has not been seen running since.
+int  HubdFwAwaitingBox(uint32_t hash);
+// Main queue: it came back and does not answer. Once per update.
+void HubdFwBoxHung(uint32_t hash);
+
 #ifdef __cplusplus
 }
 #endif

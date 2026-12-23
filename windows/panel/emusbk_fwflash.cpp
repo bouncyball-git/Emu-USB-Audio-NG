@@ -186,19 +186,39 @@ LONG VersionWord(const EmuFirmwareInfo* fw) {
 // 0.3 s, but Windows re-enumerating and re-binding the driver takes longer.
 //
 // BOUNDED BY THE CLOCK, not by a count of attempts (2026-10-31). A box that
-// is back on the bus but answers nothing - the 0202 after its first flash,
-// until it was power-cycled - makes each firmware read wait out its own 1 s
-// timeout, and 37 attempts of that ran close to a minute while the dialog
-// said "restarting". The text the dialog shows during the wait promises the
-// same 20 s (EMUSBK_FW_RESTARTING, below).
+// is back on the bus but answers nothing makes each firmware read wait out
+// its own 1 s timeout, and 37 attempts of that ran close to a minute while
+// the dialog said "restarting". The text the dialog shows during the wait
+// promises the same 20 s (EMUSBK_FW_RESTARTING, below).
+//
+// THE BOX THAT COMES BACK HUNG (2026-12-23). The 0202 reboots at Finish and
+// re-enumerates, then answers nothing until it is unplugged - on Windows
+// (2026-10-31) and twice on Linux; the re-enumeration's own bus reset does
+// not clear it. The 0404 and the Tracker Pre come back running. So a box
+// that is CONNECTED but has not answered HUNG_READS reads in a row is asked
+// for the replug at once, and the wait becomes the replug's (REPLUG_MS): the
+// box after the replug ends the update Done. The same rule as the Linux and
+// Mac services (macos/hubd/fw_flash.h, HubdFwBoxHung).
 #define WAITBACK_MS 20000u
+#define REPLUG_MS   120000u
+#define HUNG_READS  2
 int WaitBack(const wchar_t* inst, EmuFirmwareInfo* fw) {
-    const ULONGLONG t0 = GetTickCount64();
+    ULONGLONG deadline = GetTickCount64() + WAITBACK_MS;
+    int silent = 0, hung = 0;
     Sleep(1500);                              // let it leave the bus first
-    while (GetTickCount64() - t0 < WAITBACK_MS) {
+    while (GetTickCount64() < deadline) {
         wchar_t path[512];
-        if (FindBox(inst, path, _countof(path), NULL) && EmuBoxReadFirmware(path, fw) == 0) {
-            return 1;
+        if (FindBox(inst, path, _countof(path), NULL)) {
+            if (EmuBoxReadFirmware(path, fw) == 0) return 1;
+            if (!hung && ++silent >= HUNG_READS) {
+                hung = 1;
+                deadline = GetTickCount64() + REPLUG_MS;
+                Publish(EMUSBK_FW_RESTARTING, L"The firmware was written and the box restarted, but it does "
+                                              L"not answer. Unplug the box and plug it in again: its new "
+                                              L"version shows here when it is back.");
+            }
+        } else {
+            silent = 0;                       // not connected (being replugged): waited for
         }
         Sleep(500);
     }
@@ -299,9 +319,8 @@ DWORD WINAPI Worker(LPVOID) {
             goto out;
         }
 
-        // The 0202 did not come back by itself after its flash (2026-10-31):
-        // it re-enumerated but answered nothing until it was unplugged and
-        // plugged in again. Say so while waiting, not only after.
+        // The 0202 comes back answering nothing until it is replugged
+        // (WaitBack): say what to do while waiting, not only after.
         Publish(EMUSBK_FW_RESTARTING, L"The box is restarting\x2026 If it does not come back "
                                       L"within 20 seconds, unplug the box and plug it in again.");
         EmuFirmwareInfo after;
