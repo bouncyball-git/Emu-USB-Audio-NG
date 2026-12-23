@@ -1,0 +1,15 @@
+v8.04
+
+* S/PDIF input no longer muted when internally synced
+S/PDIF input is no longer muted if the system is set to
+internal clock source and the S/PDIF input clock is the
+same as the system clock.
+
+* Persistent settings no longer store 176.4kHz and 192kHz
+The 176.4kHz and 192kHz samples rates are no longer stored
+on power-off. Now, the system defaults to 44.1kHz.
+
+* Firmware revision numbers are now unified for all E-MU Audio
+USB products.
+
+Copyright (c) 2007 E-MU Systems. All rights reserved.

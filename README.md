@@ -183,8 +183,8 @@ Right-click a box on the Devices tab for more:
 - **Output delay…** holds back the mixer's audio to the box, up to 1.5 s,
   for speakers at different distances or in other rooms. See step 7.
 - **Update firmware…** writes E-MU's own firmware (8.04) to a 0404,
-  Tracker Pre or 0202. Only a file whose SHA-256 matches firmware known to flash
-  correctly is sent. Not for the 0204, a box in an aggregate, or a box in
+  Tracker Pre or 0202 - the file is in `firmware/`. Only a file whose SHA-256
+  matches firmware known to flash correctly is sent. Not for the 0204, a box in an aggregate, or a box in
   use.
 - **Forget device**, **Dump descriptor** and **Reset device** are on the
   same menu.
@@ -868,6 +868,8 @@ Two parts carry their own notices: `third_party/r8brain/`, the
 r8brain-free-src resampler (MIT, its README), and the files of
 `windows/kernel/bridge/` that come from Microsoft's ACX AudioCodec sample
 (MIT, `windows/kernel/bridge/LICENSE-Microsoft-sample.txt`).
+`firmware/` is not under the GPL at all: it is E-MU's firmware image,
+unmodified, with E-MU's notice (`firmware/README.md`).
 The libusbK-derived files of the transport driver keep their original
 headers.
 

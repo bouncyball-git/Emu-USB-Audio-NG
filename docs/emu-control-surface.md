@@ -968,7 +968,7 @@ status reads, every one `00 00 00 00`.
 - **Implemented** as the panel's "Update firmware…" (2026-10-29):
   `engine/emusbk_fwupdate.{h,c}` sends exactly the requests above, only for
   an image whose SHA-256 matches one seen flash correctly (E-MU's package,
-  from its updater; not kept in the repository). Our code has flashed 8.04 onto a 0404 once
+  from its updater, is in the repo's `firmware/` folder). Our code has flashed 8.04 onto a 0404 once
   (5.0 s writing, back in 1.4 s).
 
 The `UsbAudio` subfolder beside the updater is the InstallShield package

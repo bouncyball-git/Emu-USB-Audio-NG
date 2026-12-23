@@ -157,7 +157,7 @@ reads **4.03, built 13.07.2006** — raw
 the third 0404 shipped with before it was flashed to 8.04.
 
 **Flashed to 8.04 the same day** with the panel's *Update firmware…*
-(E-MU's image from its updater, which lists the 0202 among
+(E-MU's image in [`firmware/`](../firmware/), which lists the 0202 among
 its targets). It now reads **8.04, built 19.11.2007** - the same 32 bytes
 as the 0404's and the Tracker Pre's 8.04. Its descriptors are unchanged;
 on the 0.5 ms alts its capture now starts with two all-zero packets (the
